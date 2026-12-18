@@ -1,0 +1,50 @@
+# CONTEXTO CALIENTE DEL PROYECTO • Locos por los Dardos (Límite Estricto: < 8 KB)
+
+> **Directiva de Quota:** Este es el **único** archivo de lectura obligatoria al iniciar sesión. El historial cerrado vive en `Agent/archive/` y **NO debe leerse** salvo consulta puntual con búsqueda por palabra clave.
+
+## 1. Stack & Infraestructura
+- **Core:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide React, PeerJS (WebRTC P2P), Canvas Confetti.
+- **DB & Backend:** Supabase PostgreSQL (`ref: pufyeabrvrlikbgkjplz`, pooler `6543` / direct `5432`), `pg` / Supabase JS, API Routes con `ETag`/`Cache-Control` Edge para proteger *Vercel Fast Origin Transfer*.
+- **Pagos & PWA:** Mercado Pago Checkout Pro + IPN Webhook; Service Worker `sw.js` v2 (Network-First HTML).
+
+## 2. Mapa Compacto de Rutas y Módulos
+### Páginas (`src/app/`)
+- `/` — Landing, Hero de torneos, accesos rápidos, ranking previo y sedes.
+- `/torneos` — Listado de torneos activos, ligas e historial (`TournamentManager.tsx`).
+- `/torneos/nuevo` — Página dedicada (sin modal) para crear torneo con *Calm Sport UI* y revelación progresiva estilo N01.
+- `/torneos/[id]` — Página dedicada del torneo (Resumen, Inscriptos, Cuadro/Zonas, Podio) con URL compartible.
+- `/torneos/[id]/configuracion` — Página dedicada de configuración integral del torneo (reemplaza `EditTournamentModal`).
+- `/torneos/[id]/inscripcion` — Página dedicada de inscripción y acreditación al torneo (reemplaza modales pesados de inscripción).
+- `/torneos/tv-bracket` — Vista pantalla completa para TV 32" sin scroll (`NakkaTvBracketView.tsx`).
+- `/anotador` y `/anotador/camara-popout` — Marcador táctil en vivo X01 + Cricket (`DartScorer`, `X01Board`, `CricketBoard`) y 2ª pantalla TV WebRTC.
+- `/jugadores` y `/jugadores/[id]` — Directorio federal/internacional (`PlayerDirectory`) y página pública de ficha + carta coleccionable (`UltimateDartsCard`).
+- `/ranking` — Ranking nacional y cartelera de récords (`NationalRankings`, `MortalKombatStats`).
+- `/perfil` — Registro, perfil deportivo y métricas separadas en 4 ámbitos (`RegisterAndProfile`).
+- `/asociacion` y `/reglamento` — Organigrama institucional, datos bancarios y reglamento oficial / baremo.
+- `/superadmin` — Panel exclusivo `SUPERADMIN` (Inscriptos Presencial, Cuotas, Demografía, Vitrinas, Comisión Directiva).
+- `/tienda` — E-commerce preservado en código (oculto temporalmente de la navegación).
+
+### APIs (`src/app/api/`) y Librerías (`src/lib/`)
+- **APIs:** `/api/torneos` (CRUD + RBAC creator/coAdmin/deskToken + ETag), `/api/jugadores` (PII masked + `RECORD_MATCH`), `/api/inscripciones`, `/api/salas` (salas 1v1), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
+- **UI Kit (`src/components/ui/`):** `CalmSelect.tsx` (`SelectDropdown` para elección única y `MultiSelectCheckboxDropdown` para elección múltiple con casillas de verificación).
+- **Libs clave:** `bracket-engine.ts` (KO Simple, Doble Eliminación con Gran Final Reset `de_gf_2`, `resolveCompetitorUnits` para duplas), `storage.ts` (offline-first + reconciliación + desduplicación canónica de partidas), `webrtc-room.ts` (video 500kbps / audio 40kbps), `server-auth.ts` / `client-auth.ts`, `sound-effects.ts` (Web Speech + Clemens 180).
+
+## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)
+1. **Calm Sport UI (Cero Estrés Visual):** Prohibido anidar cajas con bordes neón de múltiples colores o filtrar jerga técnica interna al usuario (ej. *"Opción C"*, *"Nakka Security"*). Usar fondos oscuros sobrios (`#07090e` / `#0f1422`), bordes neutros (`border-slate-800`), un solo color de acento funcional y **revelación progresiva** (filas colapsadas que solo expanden sub-opciones al activarse, estilo N01).
+2. **Política de Controles de Selección:**
+   - Elección única (3+ opciones) en formularios/filtros $\rightarrow$ `SelectDropdown`.
+   - Elección múltiple en formularios/filtros $\rightarrow$ `MultiSelectCheckboxDropdown` (desplegable con checkboxes).
+   - Binarios Sí/No $\rightarrow$ Checkbox limpio de 1 clic en 1 línea (nunca desplegable de 2 opciones).
+   - Tableros en vivo (`X01Board`, `CricketBoard`) $\rightarrow$ Botones táctiles directos de 1 toque (nunca desplegables en tiro).
+3. **Política Anti-Modales:** Formularios de configuración, creación, inscripción y fichas viven en **rutas dedicadas** o paneles colapsables inline. Solo se admiten emergentes compactos para: (a) confirmaciones destructivas, (b) login contextual rápido, (c) resumen final post-partido y (d) popover rápido de acción sobre un cruce de la llave (`MatchDispatcher`). Prohibido `window.alert()` / `window.confirm()`.
+4. **Identidad & Layout:** `BrandLogo` mantiene +25% de tamaño para Darderos MDQ. `AppSidebar` en desktop opera por hover puro (`lg:pl-20` fijo, 0 layout shift).
+5. **Separación Estricta de Estadísticas (4 Ámbitos):** `INDIVIDUAL`, `LOCAL_LEAGUE` / `STANDALONE_TOURNAMENT` (aisladas por `byCompetitionId`), `NATIONAL_LEAGUE` (Online `1x`, Presencial Oficial `2x`), y `BOT` (100% aislado de métricas humanas).
+6. **Seguridad & Cuota Vercel:** Nunca guardar avatares Base64 crudos pesados ni incrustarlos en `tournaments.data` (`sanitizeTournamentPayload`). Respetar `isAuthorizedAdmin()` / tokens en mutaciones y nunca hacer bypass de OTP en login ni acceder a Superadmin fuera de `marianodeux@gmail.com`.
+
+## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
+- [x] **Fase 0:** Arquitectura Hot/Cold en `Agent/` (< 8 KB) + reglas bajo demanda en `.agents/rules/`.
+- [x] **Fase 1:** Componentes universales `SelectDropdown` y `MultiSelectCheckboxDropdown` (*Calm Sport UI*).
+- [x] **Fase 2:** Desmodalización de Torneos (`/torneos/nuevo`, `/torneos/[id]`, `/torneos/[id]/configuracion`, `/torneos/[id]/inscripcion`) y ficha pública `/jugadores/[id]`.
+- [ ] **Fase 3:** Desmodalización de `MatchGameSettings.tsx` (eliminar sus 5 modales internos) y modularización progresiva de monolitos (`TournamentManager.tsx`, `superadmin/page.tsx`, `X01Board.tsx`).
+- [ ] **Fase 4 (Escala Mundial):** Normalización SQL atómica de partidos (`tournament_matches` fila a fila + Supabase Realtime para evitar *Lost Updates* en JSONB), internacionalización `next-intl` + multimoneda (Stripe + MP) + husos horarios UTC, gestión de dianas numeradas en club (*Board Assignment + Chalker*) y ELO Matchmaking 1v1.
+- [ ] **Exportación Física:** Generación de PDF/PNG imprimible del cuadro de torneo para cartelera de club.

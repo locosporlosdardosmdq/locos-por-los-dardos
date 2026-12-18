@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { 
   Tournament, 
   TournamentFormat, 
@@ -44,20 +45,16 @@ import { matchBroadcast, BroadcastMatchPayload } from '@/lib/broadcast';
 import { getAdminRequestHeaders } from '@/lib/client-auth';
 import { findCanonicalPlayer } from '@/lib/players-data';
 import { UltimateDartsCardData } from '@/components/jugadores/UltimateDartsCard';
-import { PlayerDetailModal } from '@/components/jugadores/PlayerDetailModal';
 import { TournamentBracket } from './TournamentBracket';
 import { TournamentGroupStage, GroupMatch } from './TournamentGroupStage';
 import { MatchDispatcherModal } from './MatchDispatcherModal';
-import { PlayerEnrollModal } from './PlayerEnrollModal';
 import { WebcamSetupModal } from './WebcamSetupModal';
 import { AdminMatchModal } from './AdminMatchModal';
 import { SlotAssignModal } from './SlotAssignModal';
 import { CreateLeagueModal } from './CreateLeagueModal';
 import { LeagueManager } from './LeagueManager';
-import { EditTournamentModal } from './EditTournamentModal';
 import { EditLeagueModal } from './EditLeagueModal';
 import { NakkaTvBracketView } from './NakkaTvBracketView';
-import { TournamentDetailModal } from './TournamentDetailModal';
 import { TournamentFormatAdvisor, TournamentFormatRecommendation } from './TournamentFormatAdvisor';
 import { DartScorer } from '@/components/anotador/DartScorer';
 import { 
@@ -217,6 +214,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
   initialTournamentId,
   initialEnroll
 }) => {
+  const router = useRouter();
   // Pestaña principal: Torneos Activos vs Ligas & Posiciones vs Historial
   const [mainTab, setMainTab] = useState<'ACTIVE_TAB' | 'LEAGUES_TAB' | 'HISTORY_TAB'>('ACTIVE_TAB');
 
@@ -262,9 +260,9 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
 
   const handleOpenPlayerDetail = (playerIdOrName: string, playerName?: string) => {
     const pData = findCanonicalPlayer(playerIdOrName, playerName);
-    if (pData) {
-      setSelectedPlayerForDetail(pData);
-      setShowPlayerDetailModal(true);
+    const targetId = pData?.id || playerIdOrName;
+    if (targetId) {
+      router.push(`/jugadores/${encodeURIComponent(targetId)}`);
     }
   };
 
@@ -335,7 +333,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
     };
   }, []);
 
-  // Soporte de enlace directo para ver torneo o auto-abrir inscripción
+  // Soporte de enlace directo para ver torneo o redirigir a inscripción dedicada
   useEffect(() => {
     if (!initialTournamentId) return;
     const target = tournaments.find((t) => t.id === initialTournamentId || t.slug === initialTournamentId);
@@ -343,20 +341,20 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
       setSelectedTournamentId(target.id);
       setActiveViewMode('DETAIL');
       if (initialEnroll) {
-        setShowEnrollModal(true);
+        router.replace(`/torneos/${encodeURIComponent(target.id)}/inscripcion`);
       }
     }
-  }, [initialTournamentId, initialEnroll, tournaments]);
+  }, [initialTournamentId, initialEnroll, tournaments, router]);
 
-  // Copiar links directos (Espectadores, Inscripción o Mesa de Control)
+  // Copiar links directos hacia rutas dedicadas (Espectadores, Inscripción o Mesa de Control)
   const handleCopyCustomLink = (type: 'SPECTATOR' | 'ENROLL' | 'DESK', tourney: Tournament, e?: React.MouseEvent) => {
     e?.stopPropagation();
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://locosporlosdardos.com.ar';
-    let url = `${origin}/torneos?id=${tourney.id}`;
+    let url = `${origin}/torneos/${encodeURIComponent(tourney.id)}`;
     if (type === 'ENROLL') {
-      url = `${origin}/torneos?id=${tourney.id}&joinToken=${tourney.joinToken || tourney.id}&inscribir=${tourney.id}`;
+      url = `${origin}/torneos/${encodeURIComponent(tourney.id)}/inscripcion?joinToken=${tourney.joinToken || tourney.id}`;
     } else if (type === 'DESK') {
-      url = `${origin}/torneos?id=${tourney.id}&deskToken=${tourney.deskToken || 'desk-' + tourney.id}`;
+      url = `${origin}/torneos/${encodeURIComponent(tourney.id)}?deskToken=${tourney.deskToken || 'desk-' + tourney.id}`;
     }
 
     if (navigator.clipboard) {
@@ -375,7 +373,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
   // Generar URL de WhatsApp para invitar e inscribirse directamente
   const getWhatsAppShareUrl = (tourney: Tournament) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://locosporlosdardos.com.ar';
-    const link = `${origin}/torneos?inscribir=${tourney.id}`;
+    const link = `${origin}/torneos/${encodeURIComponent(tourney.id)}/inscripcion`;
     const text = `🎯 *¡Inscripción Abierta para ${tourney.title}!* 🎯\nModalidad: ${tourney.format === 'DOUBLE_ELIMINATION' ? 'Doble Eliminación' : 'Eliminación Simple'}\n${tourney.isPaid ? `Premio: $${tourney.prizePoolArs?.toLocaleString('es-AR')} ARS` : 'Torneo Gratuito'}\n\n👉 *Inscríbete directamente aquí:* ${link}`;
     return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   };
@@ -2215,11 +2213,11 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
 
               <button
                 type="button"
-                onClick={() => setShowCreateModal(true)}
-                className="px-3 sm:px-4 py-2 sm:py-2.5 bg-[#ef4444] hover:bg-[#dc2626] text-white font-black rounded-xl text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-[#ef4444]/25 transition-all flex-1 sm:flex-none"
+                onClick={() => router.push('/torneos/nuevo')}
+                className="px-3 sm:px-4 py-2 sm:py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold rounded-lg text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none"
               >
-                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3] flex-shrink-0" />
-                <span>+ Crear Torneo</span>
+                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                <span>Nuevo torneo</span>
               </button>
             </div>
           </div>
@@ -2246,11 +2244,11 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setShowCreateModal(true)}
-                        className="px-4 py-2 bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-black rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-[#00e676]/20 transition-all"
+                        onClick={() => router.push('/torneos/nuevo')}
+                        className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors"
                       >
-                        <Plus className="w-4 h-4 stroke-[3]" />
-                        <span>Crear Nuevo Torneo</span>
+                        <Plus className="w-4 h-4" />
+                        <span>Crear nuevo torneo</span>
                       </button>
                     </div>
                   </div>
@@ -2269,11 +2267,11 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setShowCreateModal(true)}
-                        className="px-5 py-3 bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-black rounded-xl text-xs inline-flex items-center gap-2 shadow-xl shadow-[#00e676]/25 transition-all"
+                        onClick={() => router.push('/torneos/nuevo')}
+                        className="px-5 py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold rounded-lg text-xs inline-flex items-center gap-2 transition-colors"
                       >
-                        <Plus className="w-4 h-4 stroke-[3]" />
-                        <span>+ Crear Primer Torneo Oficial</span>
+                        <Plus className="w-4 h-4" />
+                        <span>Crear primer torneo oficial</span>
                       </button>
                     </div>
                   ) : (
@@ -2295,7 +2293,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                           {tournaments.map((t) => (
                             <tr 
                               key={t.id} 
-                              onClick={() => setTournamentForPublicDetail(t)}
+                              onClick={() => router.push(`/torneos/${encodeURIComponent(t.id)}`)}
                               className="hover:bg-[#141a29]/90 cursor-pointer transition-colors group"
                             >
                               <td className="py-4 px-4">
@@ -2431,15 +2429,15 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
 
                               <td className="py-4 px-4 text-right">
                                 <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                                  {/* Botón Detalle / Inscriptos para cualquier usuario */}
+                                  {/* Botón Detalle / Inscriptos en ruta dedicada */}
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setTournamentForPublicDetail(t);
+                                      router.push(`/torneos/${encodeURIComponent(t.id)}`);
                                     }}
-                                    className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-500 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm"
-                                    title="Ver Modalidad Completa y Padrón de Inscriptos"
+                                    className="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-xs flex items-center gap-1.5 transition-colors"
+                                    title="Abrir página del torneo"
                                   >
                                     <Users className="w-3.5 h-3.5 text-sky-400" />
                                     <span className="hidden md:inline">Detalle</span>
@@ -2485,10 +2483,9 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setSelectedTournamentId(t.id);
-                                      setActiveViewMode('DETAIL');
+                                      router.push(`/torneos/${encodeURIComponent(t.id)}`);
                                     }}
-                                    className="px-3 py-1.5 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-black text-xs flex items-center gap-1 shadow-md transition-all"
+                                    className="px-3 py-1.5 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-semibold text-xs flex items-center gap-1 transition-colors"
                                     title="Ver Cuadro y Partidas"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
@@ -2502,10 +2499,10 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                                         type="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          setTournamentToEdit(t);
+                                          router.push(`/torneos/${encodeURIComponent(t.id)}/configuracion`);
                                         }}
-                                        className="p-1.5 rounded-xl bg-blue-500/20 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/40 transition-colors"
-                                        title="Editar Torneo (Nombre, Fechas, Sede, Distancia, Premios)"
+                                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+                                        title="Configuración del Torneo"
                                       >
                                         <Pencil className="w-3.5 h-3.5" />
                                       </button>
@@ -2574,11 +2571,17 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => setActiveViewMode('TABLE')}
-                      className="px-4 py-2 rounded-xl bg-[#111622] hover:bg-[#1a2234] text-slate-300 font-bold text-xs border border-slate-700 flex items-center gap-2 transition-colors"
+                      onClick={() => {
+                        if (initialTournamentId) {
+                          router.push('/torneos');
+                        } else {
+                          setActiveViewMode('TABLE');
+                        }
+                      }}
+                      className="px-3.5 py-2 rounded-lg bg-[#0f1422] hover:bg-slate-800 text-slate-200 font-medium text-xs border border-slate-800 flex items-center gap-2 transition-colors"
                     >
-                      <ArrowLeft className="w-4 h-4 text-[#00e676]" />
-                      <span>← Volver a la Lista de Torneos Activos</span>
+                      <ArrowLeft className="w-4 h-4 text-slate-400" />
+                      <span>Volver a torneos</span>
                     </button>
 
                     {canManageTournament(currentTournament) && (
@@ -2738,11 +2741,11 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => setShowEnrollModal(true)}
-                            className="px-3.5 py-2 bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-black rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-[#00e676]/20 transition-all"
+                            onClick={() => router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/inscripcion`)}
+                            className="px-3.5 py-2 bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors"
                           >
                             <Users className="w-4 h-4" />
-                            <span>+ {isCurrentUserEnrolled ? 'Acreditar Jugador' : 'Inscribirme'}</span>
+                            <span>+ {isCurrentUserEnrolled ? 'Acreditar jugador' : 'Inscribirme'}</span>
                           </button>
                           {isCurrentUserEnrolled && (
                             <button
@@ -2795,12 +2798,12 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => setTournamentToEdit(currentTournament)}
-                            className="px-3 py-2 bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/40 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition-all"
-                            title="Editar nombre, sede, fechas, premios y parámetros de juego"
+                            onClick={() => router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/configuracion`)}
+                            className="px-3 py-2 bg-[#0f1422] hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                            title="Configuración del torneo"
                           >
-                            <Pencil className="w-4 h-4" />
-                            <span>Editar Torneo</span>
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Configuración</span>
                           </button>
 
                           {/* Botón rápido para alternar formato Eliminación Simple vs Fase de Grupos */}
@@ -3051,10 +3054,10 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                           </p>
                         </div>
                         <button
-                          onClick={() => setShowEnrollModal(true)}
-                          className="px-3 py-1.5 rounded-xl bg-[#00e676] text-[#07090e] font-black text-xs"
+                          onClick={() => router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/inscripcion`)}
+                          className="px-3 py-1.5 rounded-lg bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-semibold text-xs transition-colors"
                         >
-                          + Acreditar Nuevo
+                          + Acreditar nuevo
                         </button>
                       </div>
 
@@ -3492,836 +3495,11 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
         />
       )}
 
-      {/* MODAL: INSCRIPCIÓN / ACREDITACIÓN */}
-      <PlayerEnrollModal
-        isOpen={showEnrollModal}
-        onClose={() => setShowEnrollModal(false)}
-        tournament={currentTournament}
-        onEnrollPlayer={handleEnrollPlayer}
-      />
-
       {/* MODAL: WEBCAM */}
       <WebcamSetupModal
         isOpen={showWebcamModal}
         onClose={() => setShowWebcamModal(false)}
       />
-
-      {/* MODAL: CREAR TORNEO */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md overflow-y-auto p-3 sm:p-5 flex justify-center items-start sm:items-center">
-          <form
-            onSubmit={handleCreateTournament}
-            className="w-full max-w-3xl bg-[#07090e] border-2 border-[#ef4444] rounded-3xl p-5 sm:p-7 space-y-5 shadow-2xl my-auto max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y"
-          >
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-[#ef4444]" />
-                <h3 className="text-base font-black text-white">Crear Nuevo Torneo Oficial</h3>
-              </div>
-              <button type="button" onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="text-slate-300 font-bold block mb-1">Nombre del Torneo *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: Open Mar del Plata 2026 • Copa MDQ"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full bg-[#111622] border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                />
-              </div>
-
-              {/* MODALIDAD DE COMPETICIÓN & ASOCIACIÓN A LIGA */}
-              <div className="space-y-2 bg-[#111622] p-3 rounded-2xl border border-slate-800">
-                <label className="text-white font-black text-xs block mb-1">
-                  Modalidad del Torneo & Liga Asociada *
-                </label>
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                  {/* Opción 1: Torneo de Un Día */}
-                  <label
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      newCompetitionMode === 'STANDALONE_DAY'
-                        ? 'bg-[#00e676]/10 border-[#00e676] text-white ring-1 ring-[#00e676]/30'
-                        : 'bg-[#07090e] border-slate-800 text-slate-400 hover:border-slate-700'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="compMode"
-                      value="STANDALONE_DAY"
-                      checked={newCompetitionMode === 'STANDALONE_DAY'}
-                      onChange={() => setNewCompetitionMode('STANDALONE_DAY')}
-                      className="mt-0.5 text-[#00e676] focus:ring-0"
-                    />
-                    <div>
-                      <div className="text-xs font-black text-white flex items-center gap-1.5">
-                        <Target className="w-3.5 h-3.5 text-[#ef4444]" />
-                        <span>Torneo de Un Día (Sin Liga)</span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        Abierto o relámpago independiente.
-                      </div>
-                    </div>
-                  </label>
-
-                  {/* Opción 2: Torneo Local con Liga */}
-                  <label
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      newCompetitionMode === 'LOCAL_LEAGUE'
-                        ? 'bg-[#ffe600]/10 border-[#ffe600] text-white ring-1 ring-[#ffe600]/30'
-                        : 'bg-[#07090e] border-slate-800 text-slate-400 hover:border-slate-700'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="compMode"
-                      value="LOCAL_LEAGUE"
-                      checked={newCompetitionMode === 'LOCAL_LEAGUE'}
-                      onChange={() => setNewCompetitionMode('LOCAL_LEAGUE')}
-                      className="mt-0.5 text-[#ffe600] focus:ring-0"
-                    />
-                    <div className="w-full">
-                      <div className="text-xs font-black text-white flex items-center gap-1.5">
-                        <Shield className="w-3.5 h-3.5 text-[#ffe600]" />
-                        <span>Torneo Local (Liga Local)</span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        Puntuable de liga local (ej. MDQ).
-                      </div>
-                    </div>
-                  </label>
-
-                  {/* Opción 3: Torneo Nacional Oficial */}
-                  <label
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      newCompetitionMode === 'NATIONAL_LEAGUE'
-                        ? 'bg-[#38bdf8]/10 border-[#38bdf8] text-white ring-1 ring-[#38bdf8]/30'
-                        : 'bg-[#07090e] border-slate-800 text-slate-400 hover:border-slate-700'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="compMode"
-                      value="NATIONAL_LEAGUE"
-                      checked={newCompetitionMode === 'NATIONAL_LEAGUE'}
-                      onChange={() => setNewCompetitionMode('NATIONAL_LEAGUE')}
-                      className="mt-0.5 text-[#38bdf8] focus:ring-0"
-                    />
-                    <div>
-                      <div className="text-xs font-black text-white flex items-center gap-1.5">
-                        <Globe className="w-3.5 h-3.5 text-[#38bdf8]" />
-                        <span>Liga Nacional Oficial</span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        Clasifica a torneos internacionales.
-                      </div>
-                    </div>
-                  </label>
-                </div>
-
-                {/* Si seleccionó LOCAL_LEAGUE: selector de liga local y botón de crear nueva */}
-                {newCompetitionMode === 'LOCAL_LEAGUE' && (
-                  <div className="mt-2.5 pt-2.5 border-t border-slate-800 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-300">Seleccionar Liga Local:</span>
-                      <button
-                        type="button"
-                        onClick={() => setShowCreateLeagueModal(true)}
-                        className="text-[10px] text-[#ffe600] font-black hover:underline flex items-center gap-1"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>+ Crear Liga</span>
-                      </button>
-                    </div>
-                    <select
-                      value={newLeagueId}
-                      onChange={(e) => setNewLeagueId(e.target.value)}
-                      className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2.5 py-2 text-white focus:outline-none focus:border-[#ffe600] text-xs font-bold"
-                    >
-                      {leagues
-                        .filter((l) => l.scope === 'LOCAL')
-                        .map((l) => (
-                          <option key={l.id} value={l.id}>
-                            {l.name} ({l.city}, {l.season})
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                )}
-
-                {/* Si seleccionó NATIONAL_LEAGUE: selector de Online vs Presencial Oficial (x2) */}
-                {newCompetitionMode === 'NATIONAL_LEAGUE' && (
-                  <div className="mt-2.5 pt-2.5 border-t border-slate-800 space-y-2">
-                    <span className="text-[11px] font-bold text-slate-300 block">
-                      Tipo de Fecha de la Liga Nacional Oficial:
-                    </span>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewNationalStageType('ONLINE');
-                          setNewType('ONLINE');
-                        }}
-                        className={`p-2.5 rounded-xl border text-left transition-all ${
-                          newNationalStageType === 'ONLINE'
-                            ? 'bg-[#38bdf8]/20 border-[#38bdf8] text-white ring-1 ring-[#38bdf8]'
-                            : 'bg-[#07090e] border-slate-800 text-slate-400 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="text-xs font-black flex items-center gap-1 text-[#38bdf8]">
-                          <Globe className="w-3.5 h-3.5" />
-                          <span>Fecha Online</span>
-                        </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          Puntos regulares (1x)
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewNationalStageType('PRESENCIAL_OFICIAL');
-                          setNewType('PRESENCIAL');
-                        }}
-                        className={`p-2.5 rounded-xl border text-left transition-all ${
-                          newNationalStageType === 'PRESENCIAL_OFICIAL'
-                            ? 'bg-amber-500/20 border-amber-400 text-white ring-2 ring-amber-400 shadow-lg shadow-amber-500/20'
-                            : 'bg-[#07090e] border-slate-800 text-slate-400 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="text-xs font-black flex items-center gap-1 text-amber-300">
-                          <Zap className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Presencial Oficial</span>
-                        </div>
-                        <div className="text-[10px] text-amber-300/90 font-bold mt-0.5">
-                          ⚡ ¡DUPLICA PUNTOS (x2)!
-                        </div>
-                      </button>
-                    </div>
-
-                    {newNationalStageType === 'PRESENCIAL_OFICIAL' && (
-                      <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 flex items-start gap-1.5">
-                        <Flame className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Fecha Presencial en Sede:</strong> Los jugadores deben competir de manera presencial en las fechas oficiales para sumar el doble de puntos (x2) para el ranking clasificatorio internacional.
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Modalidad de Pista</label>
-                  <select
-                    value={newType}
-                    onChange={(e) => setNewType(e.target.value as any)}
-                    className="w-full bg-[#111622] border border-slate-700 rounded-xl px-2.5 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                  >
-                    <option value="PRESENCIAL">Presencial (En Club)</option>
-                    <option value="ONLINE">Online Conectado</option>
-                    <option value="MIXTO">Mixto / Híbrido (Presencial + Online)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Modalidad de Juego</label>
-                  <select
-                    value={newIsDoubles ? 'DOUBLES' : 'INDIVIDUAL'}
-                    onChange={(e) => setNewIsDoubles(e.target.value === 'DOUBLES')}
-                    className="w-full bg-[#111622] border border-slate-700 rounded-xl px-2.5 py-2 text-white font-bold focus:outline-none focus:border-[#00e676]"
-                  >
-                    <option value="INDIVIDUAL">👤 Individual (1 vs 1)</option>
-                    <option value="DOUBLES">👥 Por Parejas / Duplas (2 vs 2)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Formato de Competición *</label>
-                  <select
-                    value={newFormat}
-                    onChange={(e) => setNewFormat(e.target.value as any)}
-                    className="w-full bg-[#111622] border border-slate-700 rounded-xl px-2.5 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                  >
-                    <option value="SINGLE_ELIMINATION">Eliminación Simple (Cuadro)</option>
-                    <option value="DOUBLE_ELIMINATION">Doble Eliminación (Ganadores y Perdedores)</option>
-                    <option value="ROUND_ROBIN">Liga / Fase de Grupos</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* SI ES FORMATO LIGA / GRUPOS: CONFIGURACIÓN DE ZONAS (ESTILO OFICIAL) */}
-              {newFormat === 'ROUND_ROBIN' && (
-                <div className="bg-[#111622] p-3 rounded-2xl border border-[#00e676]/40 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-white font-black text-xs">
-                    <Users className="w-4 h-4 text-[#00e676]" />
-                    <span>Configuración de Zonas / Grupos (Liga)</span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-300 block mb-1">Nº de Grupos</label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="8"
-                        value={newGroupsCount}
-                        onChange={(e) => setNewGroupsCount(Math.max(1, Number(e.target.value)))}
-                        className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1.5 text-white text-xs text-center font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-300 block mb-1">Jugadores x Grupo</label>
-                      <input
-                        type="number"
-                        min="2"
-                        max="16"
-                        value={newPlayersPerGroup}
-                        onChange={(e) => setNewPlayersPerGroup(Math.max(2, Number(e.target.value)))}
-                        className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1.5 text-white text-xs text-center font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-300 block mb-1">Pasan a Playoffs</label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="4"
-                        value={newQualifiersPerGroup}
-                        onChange={(e) => setNewQualifiersPerGroup(Math.max(1, Number(e.target.value)))}
-                        className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1.5 text-white text-xs text-center font-bold"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5 pt-1 border-t border-slate-800 text-[11px]">
-                    <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={newDoubleRoundRobin}
-                        onChange={(e) => setNewDoubleRoundRobin(e.target.checked)}
-                        className="rounded border-slate-700 text-[#00e676] focus:ring-0"
-                      />
-                      <span>Ida y vuelta (partidos ida y revancha)</span>
-                    </label>
-                    <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={newTiebreakerDifference}
-                        onChange={(e) => setNewTiebreakerDifference(e.target.checked)}
-                        className="rounded border-slate-700 text-[#00e676] focus:ring-0"
-                      />
-                      <span>Priorizar diferencia de legs (+/-) en la clasificación</span>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {/* TOGGLE Y PANEL DE CONFIGURACIÓN DETALLADA POR INSTANCIA DE LLAVE */}
-              <div className="bg-[#111622] p-3 rounded-2xl border border-slate-800 space-y-3">
-                <button
-                  type="button"
-                  onClick={() => setShowDetailedConfig(!showDetailedConfig)}
-                  className="w-full flex items-center justify-between text-xs font-black text-white hover:text-[#00e676] transition-colors"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Trophy className="w-3.5 h-3.5 text-[#ffe600]" />
-                    <span>Configuración detallada por instancia de llave</span>
-                  </div>
-                  <span className="text-[10px] text-slate-400 font-bold">
-                    {showDetailedConfig ? '▲ Ocultar' : '▼ Configurar Distancia x Ronda'}
-                  </span>
-                </button>
-
-                {showDetailedConfig && (
-                  <div className="space-y-3 pt-2.5 border-t border-slate-800 animate-in fade-in">
-                    {/* Selector de Modo de Distancia: Solo Legs vs Sets */}
-                    <div className="bg-[#07090e] p-2.5 rounded-xl border border-slate-800 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-300">Medida de Distancia:</span>
-                        <div className="flex items-center gap-1 bg-[#111622] p-0.5 rounded-lg border border-slate-700">
-                          <button
-                            type="button"
-                            onClick={() => setNewDistanceMode('LEGS')}
-                            className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all ${
-                              newDistanceMode === 'LEGS'
-                                ? 'bg-[#00e676] text-black shadow-sm'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            🎯 Solo Legs
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setNewDistanceMode('SETS')}
-                            className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all ${
-                              newDistanceMode === 'SETS'
-                                ? 'bg-[#ffe600] text-black shadow-sm'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            🏆 Sets + Legs
-                          </button>
-                        </div>
-                      </div>
-
-                      {newDistanceMode === 'SETS' ? (
-                        <div className="p-2.5 rounded-lg bg-[#ffe600]/10 border border-[#ffe600]/25 text-[11px] text-slate-300 flex items-center justify-between gap-2">
-                          <div>
-                            <span className="text-white font-bold block">Legs requeridos por Set:</span>
-                            <span className="text-[10px] text-slate-400">
-                              (Ej: 5 legs = gana el set quien consiga {Math.ceil(newLegsPerSet / 2)} legs)
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <input
-                              type="number"
-                              min="1"
-                              max="11"
-                              step="2"
-                              value={newLegsPerSet}
-                              onChange={(e) => setNewLegsPerSet(Math.max(1, Number(e.target.value)))}
-                              className="w-14 bg-[#07090e] border border-[#ffe600]/50 rounded-lg px-2 py-1 text-center font-black text-xs text-[#ffe600]"
-                            />
-                            <span className="text-[10px] text-slate-400 font-bold">Legs/Set</span>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-[10px] text-slate-400 leading-snug">
-                          Partidas a distancia directa por legs (ej: Al mejor de 5 legs = gana quien llegue primero a 3 legs).
-                        </div>
-                      )}
-                    </div>
-
-                    {newFormat === 'DOUBLE_ELIMINATION' ? (
-                      <div className="space-y-3">
-                        {/* CUADRO DE GANADORES */}
-                        <div className="space-y-1.5">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-[#00e676] flex items-center justify-between">
-                            <span>Cuadro de Ganadores (Por Arriba)</span>
-                            <span className="text-slate-500 font-normal">
-                              {newDistanceMode === 'SETS' ? 'Sets para ganar' : 'Legs al mejor de'}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-3 gap-2">
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5 font-bold">
-                                Cuartos ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                max="15"
-                                value={newQuarterLegs}
-                                onChange={(e) => setNewQuarterLegs(Number(e.target.value))}
-                                className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1 text-white text-xs text-center font-bold"
-                              />
-                              <span className="text-[9px] text-slate-500 block text-center mt-0.5">
-                                1º a {Math.ceil(newQuarterLegs / 2)}
-                              </span>
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5 font-bold">
-                                Semis ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                max="15"
-                                value={newSemiLegs}
-                                onChange={(e) => setNewSemiLegs(Number(e.target.value))}
-                                className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1 text-white text-xs text-center font-bold"
-                              />
-                              <span className="text-[9px] text-slate-500 block text-center mt-0.5">
-                                1º a {Math.ceil(newSemiLegs / 2)}
-                              </span>
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5 font-bold">
-                                Final Ganadores ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                max="15"
-                                value={newFinalsLegs}
-                                onChange={(e) => setNewFinalsLegs(Number(e.target.value))}
-                                className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1 text-white text-xs text-center font-bold"
-                              />
-                              <span className="text-[9px] text-slate-500 block text-center mt-0.5">
-                                1º a {Math.ceil(newFinalsLegs / 2)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* CUADRO DE PERDEDORES Y GRAN FINAL */}
-                        <div className="space-y-1.5 pt-1 border-t border-slate-800">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-[#ef4444] flex items-center justify-between">
-                            <span>Cuadro de Perdedores (Por Abajo) & Gran Final</span>
-                            <span className="text-slate-500 font-normal">
-                              {newDistanceMode === 'SETS' ? 'Sets para ganar' : 'Legs al mejor de'}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-3 gap-2">
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5 font-bold">
-                                Rondas Repesca ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                max="15"
-                                value={newLosersRoundLegs}
-                                onChange={(e) => setNewLosersRoundLegs(Number(e.target.value))}
-                                className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1 text-white text-xs text-center font-bold"
-                              />
-                              <span className="text-[9px] text-slate-500 block text-center mt-0.5">
-                                1º a {Math.ceil(newLosersRoundLegs / 2)}
-                              </span>
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-0.5 font-bold">
-                                Final Perdedores ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                max="15"
-                                value={newLosersFinalsLegs}
-                                onChange={(e) => setNewLosersFinalsLegs(Number(e.target.value))}
-                                className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1 text-white text-xs text-center font-bold"
-                              />
-                              <span className="text-[9px] text-slate-500 block text-center mt-0.5">
-                                1º a {Math.ceil(newLosersFinalsLegs / 2)}
-                              </span>
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-amber-400 block mb-0.5 font-black">
-                                Gran Final ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                max="19"
-                                value={newGrandFinalLegs}
-                                onChange={(e) => setNewGrandFinalLegs(Number(e.target.value))}
-                                className="w-full bg-[#07090e] border border-amber-500 rounded-xl px-2 py-1 text-amber-300 text-xs text-center font-black"
-                              />
-                              <span className="text-[9px] text-amber-400/90 font-bold block text-center mt-0.5">
-                                1º a {Math.ceil(newGrandFinalLegs / 2)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <label className="text-[10px] text-slate-400 block mb-0.5 font-bold">
-                            Cuartos ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="15"
-                            value={newQuarterLegs}
-                            onChange={(e) => setNewQuarterLegs(Number(e.target.value))}
-                            className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1 text-white text-xs text-center font-bold"
-                          />
-                          <span className="text-[9px] text-slate-500 block text-center mt-0.5">
-                            1º a {Math.ceil(newQuarterLegs / 2)}
-                          </span>
-                        </div>
-                        <div>
-                          <label className="text-[10px] text-slate-400 block mb-0.5 font-bold">
-                            Semifinales ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="15"
-                            value={newSemiLegs}
-                            onChange={(e) => setNewSemiLegs(Number(e.target.value))}
-                            className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-2 py-1 text-white text-xs text-center font-bold"
-                          />
-                          <span className="text-[9px] text-slate-500 block text-center mt-0.5">
-                            1º a {Math.ceil(newSemiLegs / 2)}
-                          </span>
-                        </div>
-                        <div>
-                          <label className="text-[10px] text-amber-400 block mb-0.5 font-black">
-                            Gran Final ({newDistanceMode === 'SETS' ? 'Sets' : 'Legs'})
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="19"
-                            value={newFinalsLegs}
-                            onChange={(e) => setNewFinalsLegs(Number(e.target.value))}
-                            className="w-full bg-[#07090e] border border-amber-500 rounded-xl px-2 py-1 text-amber-300 text-xs text-center font-black"
-                          />
-                          <span className="text-[9px] text-amber-400/90 font-bold block text-center mt-0.5">
-                            1º a {Math.ceil(newFinalsLegs / 2)}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Legs Base (Mejor de)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="19"
-                    value={newBestOfLegs}
-                    onChange={(e) => setNewBestOfLegs(Number(e.target.value))}
-                    className="w-full bg-[#111622] border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Cupo Máximo</label>
-                  <input
-                    type="number"
-                    min="4"
-                    max="64"
-                    value={newMaxParticipants}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setNewMaxParticipants(val);
-                      if (newIsPaid) {
-                        setNewPrizePool(Math.round(val * newEntryFee));
-                      }
-                    }}
-                    className="w-full bg-[#111622] border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-bold block mb-1">Sede / Club</label>
-                <input
-                  type="text"
-                  value={newVenue}
-                  onChange={(e) => setNewVenue(e.target.value)}
-                  className="w-full bg-[#111622] border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Ciudad</label>
-                  <input
-                    type="text"
-                    value={newCity}
-                    onChange={(e) => setNewCity(e.target.value)}
-                    className="w-full bg-[#111622] border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Provincia</label>
-                  <input
-                    type="text"
-                    value={newProvince}
-                    onChange={(e) => setNewProvince(e.target.value)}
-                    className="w-full bg-[#111622] border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#00e676]"
-                  />
-                </div>
-              </div>
-
-              {/* MODALIDAD DE INSCRIPCIÓN Y PREMIACIÓN */}
-              <div className="bg-[#111622] border border-slate-800 rounded-2xl p-3.5 space-y-3">
-                <label className="text-slate-300 font-bold text-xs block">
-                  Modalidad de Inscripción y Premiación
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewIsPaid(false);
-                      setNewEntryFee(0);
-                      setNewPrizePool(0);
-                    }}
-                    className={`py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                      !newIsPaid 
-                        ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/20' 
-                        : 'bg-[#07090e] text-slate-400 hover:text-white border border-slate-700'
-                    }`}
-                  >
-                    <span>🎉 Gratuito (Sin Costo)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewIsPaid(true);
-                      const defaultFee = 10000;
-                      setNewEntryFee(defaultFee);
-                      setNewPrizePool(newMaxParticipants * defaultFee);
-                    }}
-                    className={`py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                      newIsPaid 
-                        ? 'bg-amber-400 text-[#07090e] shadow-lg shadow-amber-400/20' 
-                        : 'bg-[#07090e] text-slate-400 hover:text-white border border-slate-700'
-                    }`}
-                  >
-                    <span>💰 Con Inscripción ($ ARS)</span>
-                  </button>
-                </div>
-
-                {newIsPaid ? (
-                  <div className="space-y-3 pt-2 border-t border-slate-800">
-                    <div>
-                      <label className="text-slate-300 font-bold block mb-1 text-xs">
-                        Inscripción ($ ARS)
-                      </label>
-                      <input
-                        type="number"
-                        min="500"
-                        step="500"
-                        value={newEntryFee}
-                        onChange={(e) => {
-                          const fee = Math.max(0, Number(e.target.value));
-                          setNewEntryFee(fee);
-                          if (newHasCashPrizes) {
-                            setNewPrizePool(Math.round(newMaxParticipants * fee));
-                          }
-                        }}
-                        className="w-full bg-[#07090e] border border-slate-700 rounded-xl px-3 py-2 text-white text-xs font-bold focus:outline-none focus:border-amber-400"
-                      />
-                    </div>
-
-                    {/* SELECTOR: ¿SE ENTREGAN PREMIOS EN EFECTIVO O SOLO TROFEOS? */}
-                    <div className="bg-[#07090e] border border-slate-800 rounded-xl p-2.5 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-300">
-                          Premios en Efectivo ($ ARS):
-                        </span>
-                        <div className="flex items-center gap-1 bg-[#111622] p-0.5 rounded-lg border border-slate-700">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNewHasCashPrizes(true);
-                              if (newPrizePool === 0) {
-                                setNewPrizePool(newMaxParticipants * newEntryFee);
-                              }
-                            }}
-                            className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all ${
-                              newHasCashPrizes
-                                ? 'bg-amber-400 text-black shadow-sm'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            💵 Sí (Con Pozo en Efectivo)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNewHasCashPrizes(false);
-                              setNewPrizePool(0);
-                            }}
-                            className={`px-2.5 py-1 rounded-md text-[10px] font-black transition-all ${
-                              !newHasCashPrizes
-                                ? 'bg-[#00e676] text-black shadow-sm'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            🏆 No (Solo Trofeos / Puntos)
-                          </button>
-                        </div>
-                      </div>
-
-                      {!newHasCashPrizes ? (
-                        <div className="p-2.5 bg-blue-500/10 border border-blue-500/25 rounded-lg text-[10px] text-blue-200 leading-relaxed">
-                          🛡️ <strong>Sin Premios en Efectivo:</strong> La inscripción ($ {newEntryFee.toLocaleString('es-AR')}) cubre costos de salón, logística, asado o copas. El torneo premiará oficialmente con trofeos, medallas y puntos para el ranking federado.
-                        </div>
-                      ) : (
-                        <div className="space-y-2.5 pt-1 border-t border-slate-800/80">
-                          <div>
-                            <label className="text-slate-300 font-bold block mb-1 text-xs">
-                              Pozo Estimado ($ ARS)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              step="1000"
-                              value={newPrizePool}
-                              onChange={(e) => setNewPrizePool(Math.max(0, Number(e.target.value)))}
-                              className="w-full bg-[#111622] border border-slate-700 rounded-xl px-3 py-2 text-[#00e676] text-xs font-black focus:outline-none focus:border-[#00e676]"
-                            />
-                          </div>
-                          <p className="text-[10px] text-slate-400 flex items-center justify-between">
-                            <span>⚡ Auto-calculado: Cupo ({newMaxParticipants}) × Inscripción (${newEntryFee.toLocaleString('es-AR')}) = ${(newMaxParticipants * newEntryFee).toLocaleString('es-AR')}</span>
-                            <span className="text-amber-400 font-semibold">(Editable)</span>
-                          </p>
-
-                          {/* DESGLOSE OFICIAL: 60% 1º, 30% 2º, 10% 3º */}
-                          <div className="bg-[#111622] border border-amber-500/30 rounded-xl p-2.5">
-                            <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-                              <span>🏆 Distribución Oficial de Premios</span>
-                              <span className="text-slate-400 font-normal">Pozo: ${newPrizePool.toLocaleString('es-AR')} ARS</span>
-                            </div>
-                            <div className="grid grid-cols-3 gap-1.5 text-center">
-                              <div className="bg-[#07090e] border border-amber-500/40 rounded-lg p-2">
-                                <div className="text-[10px] font-black text-amber-400">🥇 1º Puesto (60%)</div>
-                                <div className="text-xs font-black text-white mt-1">
-                                  ${Math.round(newPrizePool * 0.60).toLocaleString('es-AR')}
-                                </div>
-                              </div>
-                              <div className="bg-[#07090e] border border-slate-600 rounded-lg p-2">
-                                <div className="text-[10px] font-black text-slate-300">🥈 2º Puesto (30%)</div>
-                                <div className="text-xs font-black text-white mt-1">
-                                  ${Math.round(newPrizePool * 0.30).toLocaleString('es-AR')}
-                                </div>
-                              </div>
-                              <div className="bg-[#07090e] border border-amber-700/40 rounded-lg p-2">
-                                <div className="text-[10px] font-black text-amber-600">🥉 3º Puesto (10%)</div>
-                                <div className="text-xs font-black text-white mt-1">
-                                  ${Math.round(newPrizePool * 0.10).toLocaleString('es-AR')}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3 bg-[#07090e] border border-emerald-500/20 rounded-xl text-center">
-                    <span className="text-xs font-bold text-emerald-400">
-                      🎉 Torneo abierto gratuito sin costo de inscripción. Se disputarán puntos de ranking y medallas federativas.
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <button
-                type="submit"
-                className="flex-1 py-3 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-black text-xs uppercase tracking-wider shadow-lg transition-all"
-              >
-                PUBLICAR Y ABRIR TORNEO
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="px-4 py-3 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700 transition-colors"
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
 
       {/* MODAL: CREAR NUEVA LIGA OFICIAL */}
       <CreateLeagueModal
@@ -4335,21 +3513,6 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
         creatorName={currentUser.fullName || currentUser.nickname}
       />
 
-      {/* MODAL: DETALLE Y FICHA OFICIAL DEL JUGADOR */}
-      <PlayerDetailModal
-        player={selectedPlayerForDetail}
-        isOpen={showPlayerDetailModal}
-        onClose={() => setShowPlayerDetailModal(false)}
-        onNavigateToEvent={(eventType, targetId, targetTab) => {
-          if (eventType === 'LEAGUE') {
-            setMainTab('LEAGUES_TAB');
-          } else {
-            setMainTab('HISTORY_TAB');
-            setSelectedHistoryTournamentId(targetId);
-          }
-        }}
-      />
-
       {/* MODAL: ASIGNACIÓN DE SLOT ESTILO NAKKA N01 */}
       <SlotAssignModal
         isOpen={Boolean(slotAssignTarget)}
@@ -4359,16 +3522,6 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
         enrolledPlayers={tournamentEnrolledList}
         communityPlayers={communityPlayers}
         onAssign={handleConfirmSlotAssign}
-      />
-
-      {/* MODAL: EDITAR CONFIGURACIÓN DEL TORNEO */}
-      <EditTournamentModal
-        isOpen={Boolean(tournamentToEdit)}
-        onClose={() => setTournamentToEdit(null)}
-        tournament={tournamentToEdit}
-        leagues={leagues}
-        isAdmin={canManageTournament(tournamentToEdit)}
-        onSaveTournament={handleSaveEditedTournament}
       />
 
       {/* MODAL: EDITAR CONFIGURACIÓN DE LA LIGA */}
@@ -4389,23 +3542,6 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
         </div>
       )}
 
-      {/* MODAL: DETALLE DE MODALIDAD Y JUGADORES INSCRIPTOS (PÚBLICO / JUGADORES) */}
-      <TournamentDetailModal
-        isOpen={Boolean(tournamentForPublicDetail)}
-        onClose={() => setTournamentForPublicDetail(null)}
-        tournament={tournamentForPublicDetail}
-        currentUser={currentUser}
-        onEnrollClick={(t) => {
-          setTournamentForPublicDetail(null);
-          setSelectedTournamentId(t.id);
-          setShowEnrollModal(true);
-        }}
-        onViewBracketClick={(t) => {
-          setTournamentForPublicDetail(null);
-          setSelectedTournamentId(t.id);
-          setActiveViewMode('DETAIL');
-        }}
-      />
     </div>
   );
 };

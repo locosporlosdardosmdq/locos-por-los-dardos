@@ -29,6 +29,7 @@ interface PlayerDetailModalProps {
   player: UltimateDartsCardData | null;
   isOpen: boolean;
   onClose: () => void;
+  mode?: 'modal' | 'page';
   onNavigateToEvent?: (eventType: 'TOURNAMENT' | 'LEAGUE', targetId: string, targetTab: string) => void;
 }
 
@@ -36,6 +37,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
   player,
   isOpen,
   onClose,
+  mode = 'modal',
   onNavigateToEvent
 }) => {
   const router = useRouter();
@@ -85,16 +87,40 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
     : player.avg;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-[#07090e] border-2 border-[#ffe600] rounded-3xl p-5 sm:p-7 space-y-6 shadow-2xl shadow-black max-h-[92vh] overflow-y-auto">
-        {/* Botón Cerrar */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 z-20 text-slate-400 hover:text-white p-2 rounded-xl bg-[#111622] hover:bg-slate-800 transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <div
+      className={
+        mode === 'page'
+          ? 'w-full max-w-4xl mx-auto py-2 sm:py-4'
+          : 'fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto'
+      }
+    >
+      <div
+        className={
+          mode === 'page'
+            ? 'relative w-full bg-[#0b0f19] border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6'
+            : 'relative w-full max-w-3xl bg-[#07090e] border border-slate-700 rounded-2xl p-5 sm:p-7 space-y-6 shadow-2xl shadow-black max-h-[92vh] overflow-y-auto'
+        }
+      >
+        {mode === 'page' ? (
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-1.5 rounded-lg bg-[#0f1422] hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200 transition-colors"
+            >
+              ← Volver al directorio
+            </button>
+            <span className="text-xs text-slate-400">Ficha oficial de jugador</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-4 right-4 z-20 text-slate-400 hover:text-white p-2 rounded-xl bg-[#111622] hover:bg-slate-800 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
 
         {/* Encabezado del Jugador */}
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 border-b border-slate-800 pb-5">

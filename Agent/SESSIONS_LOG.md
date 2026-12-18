@@ -1,0 +1,17 @@
+# Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
+> Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
+
+## [Sesión 68] - 2026-12-18
+- **Objetivo:** Reforma Hot/Cold de `Agent/` (< 8 KB) para optimizar quota, kit base *Calm Sport UI* con desplegables simples y múltiples con checkboxes, y desmodalización de Torneos y Jugadores.
+- **Cambios:** Creados `Agent/CONTEXT.md` (~5.6 KB), `Agent/archive/*` y `.agents/rules/*`; creado `src/components/ui/CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); creado `TournamentSettingsForm.tsx` con revelación progresiva estilo N01; rutas dedicadas `/torneos/nuevo`, `/torneos/[id]`, `/torneos/[id]/configuracion`, `/torneos/[id]/inscripcion` y `/jugadores/[id]`; removidos 5 modales pesados (-871 líneas en `TournamentManager.tsx`) y actualizado `PlayerDirectory.tsx`.
+- **Estado:** Validado con TypeScript (`npx tsc --noEmit`) y sincronizado en rama `dev`.
+
+## [Sesión 67] - 2026-11-23
+- **Objetivo:** Autoajuste SVG en cartas `UltimateDartsCard`, categoría explícita por AVG, filtro dinámico de países y segmentadores en `/superadmin`.
+- **Cambios:** Clamping `textLength` en SVG de cartas; `effectiveCategory` derivado de AVG; estilizado oscuro en `<select>` para Windows Chrome; 5 filtros demográficos en padrón de Superadmin.
+- **Estado:** `tsc --noEmit` OK (0 errores).
+
+## [Sesión 66] - 2026-11-21
+- **Objetivo:** Refactor motor de llaves estilo N01, Doble Eliminación con Gran Final Reset, consolidación de duplas y gobernanza de torneos.
+- **Cambios:** `resolveCompetitorUnits` y `de_gf_2` en `bracket-engine.ts`; ámbitos jerárquicos, PIN de torneo, tokens de inscripción/mesa y co-admins; retiro de bypass sin OTP y 6 archivos muertos.
+- **Estado:** `tsc --noEmit` OK (0 errores).

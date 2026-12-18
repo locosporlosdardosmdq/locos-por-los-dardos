@@ -1,34 +1,25 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
-import { ARGENTINE_PROVINCES, PLAYER_CATEGORIES, getCountryFlag, calculateCategory, COUNTRIES } from '@/lib/constants';
+import { useRouter } from 'next/navigation';
+import { ARGENTINE_PROVINCES, getCountryFlag, calculateCategory } from '@/lib/constants';
 import { UltimateDartsCard, UltimateDartsCardData, RankingMode } from './UltimateDartsCard';
 import { CANONICAL_PLAYERS } from '@/lib/players-data';
-import { 
-  Users, 
-  Search, 
-  MapPin, 
-  Trophy, 
-  Flame, 
-  Target, 
-  ShieldCheck, 
-  ArrowUpRight,
-  Filter,
-  Medal,
-  Activity,
-  Calendar,
-  Sparkles,
-  ChevronDown,
+import { getCurrentPlayerProfile } from '@/lib/storage';
+import {
+  SelectDropdown,
+  MultiSelectCheckboxDropdown,
+  CalmCheckboxRow,
+  CalmSelectOption,
+} from '@/components/ui/CalmSelect';
+import {
+  Search,
+  Trophy,
+  ShieldCheck,
   RefreshCw,
-  Globe
 } from 'lucide-react';
 
-import { getCurrentPlayerProfile } from '@/lib/storage';
-
-import { PlayerDetailModal } from './PlayerDetailModal';
-
-function mapPlayerToCard(p: any): UltimateDartsCardData {
+export function mapPlayerToCard(p: any): UltimateDartsCardData {
   const effectiveAvg = p.stats?.overallAvg ?? p.estimatedAvg ?? p.avg ?? 40.0;
   return {
     id: p.id,
@@ -61,15 +52,46 @@ function mapPlayerToCard(p: any): UltimateDartsCardData {
     presentialRank: p.presentialRank ?? undefined,
     tournamentsWonList: p.tournamentsWonList || [],
     recentHistory: p.recentHistory || [],
-    status: p.status || 'ACTIVE'
+    status: p.status || 'ACTIVE',
   };
 }
+
+const RANKING_OPTIONS: CalmSelectOption<RankingMode>[] = [
+  {
+    value: 'AVG',
+    label: 'Mayor promedio 501 (AVG App)',
+    description: 'Ordenado por rendimiento estadístico en partidas oficiales.',
+  },
+  {
+    value: 'LIGA_ARG',
+    label: 'Liga Argentina (Circuito Federal)',
+    description: 'Puntaje acumulado nacional.',
+  },
+  {
+    value: 'LIGA_MDQ',
+    label: 'Liga Marplatense',
+    description: 'Campeonato regular Club Darderos Mar del Plata.',
+  },
+  {
+    value: 'PRESENCIAL_MDQ',
+    label: 'Torneos Presenciales MDQ',
+    description: 'Fechas presenciales oficiales del circuito anual.',
+  },
+];
+
+const CATEGORY_OPTIONS: CalmSelectOption<string>[] = [
+  { value: 'ELITE', label: 'Elite Pro (70+ AVG)' },
+  { value: 'AVANZADA', label: 'Avanzada (55 - 69.9 AVG)' },
+  { value: 'INTERMEDIA', label: 'Intermedia (40 - 54.9 AVG)' },
+  { value: 'PRINCIPIANTE', label: 'Principiante (< 40 AVG)' },
+];
 
 interface PlayerDirectoryProps {
   initialPlayers?: UltimateDartsCardData[];
 }
 
 export const PlayerDirectory: React.FC<PlayerDirectoryProps> = ({ initialPlayers }) => {
+  const router = useRouter();
   const [playersList, setPlayersList] = useState<UltimateDartsCardData[]>(() => {
     if (initialPlayers && initialPlayers.length > 0) {
       return initialPlayers;
@@ -80,17 +102,16 @@ export const PlayerDirectory: React.FC<PlayerDirectoryProps> = ({ initialPlayers
     }
     return CANONICAL_PLAYERS;
   });
+
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCountry, setSelectedCountry] = useState('TODOS');
-  const [selectedProvince, setSelectedProvince] = useState('TODAS');
-  const [selectedCategory, setSelectedCategory] = useState<string>('TODAS');
+  const [selectedProvinces, setSelectedProvinces] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [rankingMode, setRankingMode] = useState<RankingMode>('AVG');
   const [onlyMdqLeague, setOnlyMdqLeague] = useState(false);
-  const [selectedPlayerForDetail, setSelectedPlayerForDetail] = useState<UltimateDartsCardData | null>(null);
 
-  // Países detectados dinámicamente según el padrón de jugadores registrados
-  const availableCountries = useMemo(() => {
+  const countryOptions: CalmSelectOption<string>[] = useMemo(() => {
     const map = new Map<string, { code: string; name: string; flag: string; count: number }>();
     playersList.forEach((p) => {
       const countryName = p.nationality || 'Argentina';
@@ -101,26 +122,37 @@ export const PlayerDirectory: React.FC<PlayerDirectoryProps> = ({ initialPlayers
       }
       map.get(countryName)!.count += 1;
     });
-    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+    const dynamic = Array.from(map.values())
+      .sort((a, b) => b.count - a.count)
+      .map((c) => ({
+        value: c.name,
+        label: `${c.flag} ${c.name} (${c.count})`,
+      }));
+    return [
+      { value: 'TODOS', label: `Todos los países (${playersList.length})` },
+      ...dynamic,
+    ];
   }, [playersList]);
 
-  // Provincias detectadas dinámicamente según el país seleccionado
-  const availableProvinces = useMemo(() => {
-    if (selectedCountry !== 'TODOS' && selectedCountry.toLowerCase() !== 'argentina' && selectedCountry.toUpperCase() !== 'AR') {
-      // Para otros países, obtener las provincias/regiones registradas por jugadores de ese país
+  const provinceOptions: CalmSelectOption<string>[] = useMemo(() => {
+    if (
+      selectedCountry !== 'TODOS' &&
+      selectedCountry.toLowerCase() !== 'argentina' &&
+      selectedCountry.toUpperCase() !== 'AR'
+    ) {
       const set = new Set<string>();
       playersList
         .filter((p) => p.nationality === selectedCountry || p.countryCode === selectedCountry)
         .forEach((p) => {
           if (p.province) set.add(p.province);
         });
-      return Array.from(set).sort();
+      return Array.from(set)
+        .sort()
+        .map((p) => ({ value: p, label: p }));
     }
-    // Para Argentina (o Todos los países), listar todas las provincias oficiales
-    return ARGENTINE_PROVINCES;
+    return ARGENTINE_PROVINCES.map((p) => ({ value: p, label: p }));
   }, [playersList, selectedCountry]);
 
-  // Cargar jugadores desde /api/jugadores
   const loadCloudPlayers = React.useCallback(async () => {
     try {
       setIsLoading(true);
@@ -129,17 +161,14 @@ export const PlayerDirectory: React.FC<PlayerDirectoryProps> = ({ initialPlayers
       const data = await res.json();
       if (data.players && Array.isArray(data.players) && data.players.length > 0) {
         const mapped = data.players.map(mapPlayerToCard);
-        
-        // Incluir perfil local si no estuviera en la nube todavía
         const local = getCurrentPlayerProfile(null);
         if (local && local.nickname) {
-          const exists = mapped.some((p: UltimateDartsCardData) => 
-            p.nickname.toLowerCase() === local.nickname.toLowerCase() ||
-            (local.email && p.id === local.id)
+          const exists = mapped.some(
+            (p: UltimateDartsCardData) =>
+              p.nickname.toLowerCase() === local.nickname.toLowerCase() ||
+              (local.email && p.id === local.id)
           );
-          if (!exists) {
-            mapped.push(mapPlayerToCard(local));
-          }
+          if (!exists) mapped.push(mapPlayerToCard(local));
         }
         setPlayersList(mapped);
       }
@@ -151,319 +180,216 @@ export const PlayerDirectory: React.FC<PlayerDirectoryProps> = ({ initialPlayers
   }, []);
 
   React.useEffect(() => {
-    // Si ya recibimos jugadores hidratados desde el servidor, evitar re-fetch redundante
     if (!initialPlayers || initialPlayers.length <= 1) {
       loadCloudPlayers();
     }
-
-    const handleProfileUpdate = () => {
-      loadCloudPlayers();
-    };
+    const handleProfileUpdate = () => loadCloudPlayers();
     window.addEventListener('lpld_profile_updated', handleProfileUpdate);
     return () => window.removeEventListener('lpld_profile_updated', handleProfileUpdate);
   }, [loadCloudPlayers, initialPlayers]);
 
-  // Filtrado y Ordenamiento
   const filteredAndSortedPlayers = useMemo(() => {
-    let result = playersList.filter((player) => {
-      const matchesSearch = 
-        player.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        player.nickname.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        player.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        player.club.toLowerCase().includes(searchTerm.toLowerCase());
+    const result = playersList.filter((player) => {
+      const q = searchTerm.toLowerCase();
+      const matchesSearch =
+        !q ||
+        player.name.toLowerCase().includes(q) ||
+        player.nickname.toLowerCase().includes(q) ||
+        player.city.toLowerCase().includes(q) ||
+        player.club.toLowerCase().includes(q);
 
-      const matchesCountry = selectedCountry === 'TODOS' || 
-        player.nationality === selectedCountry || 
+      const matchesCountry =
+        selectedCountry === 'TODOS' ||
+        player.nationality === selectedCountry ||
         player.countryCode === selectedCountry;
 
-      const matchesProvince = selectedProvince === 'TODAS' || player.province === selectedProvince;
-      const matchesCategory = selectedCategory === 'TODAS' || player.category === selectedCategory;
+      const matchesProvince =
+        selectedProvinces.length === 0 || selectedProvinces.includes(player.province);
 
-      // Filtro especial si se desea ver exclusivamente a jugadores de la Liga Marplatense
-      const matchesMdqExclusive = !onlyMdqLeague || 
-        player.club.includes('Darderos Mar del Plata') || 
-        player.city === 'Mar del Plata' || 
-        (player.mdqLeaguePoints && player.mdqLeaguePoints > 0);
+      const matchesCategory =
+        selectedCategories.length === 0 || selectedCategories.includes(player.category);
 
-      // Excluir jugadores suspendidos o dados de baja
+      const matchesMdqExclusive =
+        !onlyMdqLeague ||
+        player.club.includes('Darderos Mar del Plata') ||
+        player.city === 'Mar del Plata' ||
+        Boolean(player.mdqLeaguePoints && player.mdqLeaguePoints > 0);
+
       const isActive = !player.status || player.status === 'ACTIVE';
 
-      return isActive && matchesSearch && matchesCountry && matchesProvince && matchesCategory && matchesMdqExclusive;
+      return (
+        isActive &&
+        matchesSearch &&
+        matchesCountry &&
+        matchesProvince &&
+        matchesCategory &&
+        matchesMdqExclusive
+      );
     });
 
-    // Ordenamiento estricto según la competencia seleccionada
     return result.sort((a, b) => {
-      if (rankingMode === 'AVG') {
-        return b.avg - a.avg;
-      }
-      if (rankingMode === 'LIGA_ARG') {
-        return (b.nationalPoints || 0) - (a.nationalPoints || 0);
-      }
-      if (rankingMode === 'LIGA_MDQ') {
-        return (b.mdqLeaguePoints || 0) - (a.mdqLeaguePoints || 0);
-      }
-      if (rankingMode === 'PRESENCIAL_MDQ') {
+      if (rankingMode === 'AVG') return b.avg - a.avg;
+      if (rankingMode === 'LIGA_ARG') return (b.nationalPoints || 0) - (a.nationalPoints || 0);
+      if (rankingMode === 'LIGA_MDQ') return (b.mdqLeaguePoints || 0) - (a.mdqLeaguePoints || 0);
+      if (rankingMode === 'PRESENCIAL_MDQ')
         return (b.presentialPoints || 0) - (a.presentialPoints || 0);
-      }
       return 0;
     });
-  }, [playersList, searchTerm, selectedCountry, selectedProvince, selectedCategory, rankingMode, onlyMdqLeague]);
+  }, [
+    playersList,
+    searchTerm,
+    selectedCountry,
+    selectedProvinces,
+    selectedCategories,
+    rankingMode,
+    onlyMdqLeague,
+  ]);
 
   return (
     <div className="space-y-6">
-      {/* SELECTOR PRINCIPAL DE CRITERIO DE COMPETICIÓN / RANKING (4 MODALIDADES) */}
-      <div className="bg-[#0f1422] border border-[#1e2638] rounded-3xl p-4 sm:p-5 shadow-2xl space-y-4">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div>
-            <span className="text-[11px] font-black text-amber-400 uppercase tracking-widest flex items-center gap-1.5 mb-1">
-              <Flame className="w-4 h-4 fill-amber-400 text-amber-400" />
-              <span>Criterio Oficial de Ordenamiento & Competición</span>
-            </span>
-            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
-              Clasificación y Cartas Coleccionables 2026
-            </h2>
-          </div>
-
-          {/* Botones / Chips de Selección de Ranking */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto">
-            {/* 1. Mayor AVG en la App */}
-            <button
-              type="button"
-              onClick={() => {
-                setRankingMode('AVG');
-                setOnlyMdqLeague(false);
-              }}
-              className={`px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
-                rankingMode === 'AVG'
-                  ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/25 ring-2 ring-[#00e676]/50'
-                  : 'bg-[#07090e] text-slate-300 hover:text-white border border-[#1e2638] hover:border-slate-600'
-              }`}
-            >
-              <Target className="w-4 h-4 stroke-[2.5]" />
-              <span>Mayor AVG (App)</span>
-            </button>
-
-            {/* 2. Liga Argentina */}
-            <button
-              type="button"
-              onClick={() => {
-                setRankingMode('LIGA_ARG');
-                setOnlyMdqLeague(false);
-              }}
-              className={`px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
-                rankingMode === 'LIGA_ARG'
-                  ? 'bg-[#38bdf8] text-[#07090e] shadow-lg shadow-[#38bdf8]/25 ring-2 ring-[#38bdf8]/50'
-                  : 'bg-[#07090e] text-slate-300 hover:text-white border border-[#1e2638] hover:border-slate-600'
-              }`}
-            >
-              <span className="text-base select-none leading-none">🇦🇷</span>
-              <span>Liga Argentina</span>
-            </button>
-
-            {/* 3. Liga Marplatense */}
-            <button
-              type="button"
-              onClick={() => setRankingMode('LIGA_MDQ')}
-              className={`px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
-                rankingMode === 'LIGA_MDQ'
-                  ? 'bg-[#ffe600] text-[#07090e] shadow-lg shadow-[#ffe600]/25 ring-2 ring-[#ffe600]/50'
-                  : 'bg-[#07090e] text-slate-300 hover:text-white border border-[#1e2638] hover:border-slate-600'
-              }`}
-            >
-              <span className="text-base select-none leading-none">🌊</span>
-              <span>Liga Marplatense</span>
-            </button>
-
-            {/* 4. Torneos Oficiales Presenciales en Mar del Plata */}
-            <button
-              type="button"
-              onClick={() => {
-                setRankingMode('PRESENCIAL_MDQ');
-                setOnlyMdqLeague(false);
-              }}
-              className={`px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
-                rankingMode === 'PRESENCIAL_MDQ'
-                  ? 'bg-[#ef4444] text-white shadow-lg shadow-[#ef4444]/25 ring-2 ring-[#ef4444]/50'
-                  : 'bg-[#07090e] text-slate-300 hover:text-white border border-[#1e2638] hover:border-slate-600'
-              }`}
-            >
-              <Trophy className="w-4 h-4 stroke-[2.5]" />
-              <span>Presenciales MDQ</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Barra de Contexto y Toggle de Liga Marplatense */}
-        <div className="pt-3 border-t border-[#1e2638] flex flex-col md:flex-row items-start md:items-center justify-between text-xs text-slate-400 gap-3">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#00e676] animate-pulse"></span>
-            {rankingMode === 'AVG' && (
-              <span>
-                Ordenando por <strong>Mayor Promedio 501 (AVG)</strong> registrado en las partidas del anotador oficial de la App.
-              </span>
-            )}
-            {rankingMode === 'LIGA_ARG' && (
-              <span>
-                Ordenando por <strong>Puntos Acumulados de la Liga Argentina</strong> (Circuito Federal con partidas y torneos oficiales).
-              </span>
-            )}
-            {rankingMode === 'LIGA_MDQ' && (
-              <span>
-                Ordenando por la <strong>Liga Marplatense Oficial</strong> (Puntaje de campeonato regular en Club Darderos Mar del Plata).
-              </span>
-            )}
-            {rankingMode === 'PRESENCIAL_MDQ' && (
-              <span>
-                Ordenando por desempeño en <strong>Torneos Oficiales Presenciales</strong> (Se disputan dos fechas al año en Mar del Plata: Gran Open y Copa Costa Atlántica).
-              </span>
-            )}
-          </div>
-
-          {/* Toggle para filtrar exclusivamente miembros de la Liga Marplatense */}
-          {rankingMode === 'LIGA_MDQ' && (
-            <label className="flex items-center gap-2 cursor-pointer bg-[#07090e] px-3 py-1.5 rounded-xl border border-[#ffe600]/40 text-[#ffe600] font-bold text-xs select-none">
-              <input
-                type="checkbox"
-                checked={onlyMdqLeague}
-                onChange={(e) => setOnlyMdqLeague(e.target.checked)}
-                className="w-4 h-4 accent-[#ffe600] rounded cursor-pointer"
-              />
-              <span>Solo jugadores de la Liga MDQ</span>
+      {/* BARRA UNIFICADA DE FILTROS Y ORDENAMIENTO (CALM SPORT UI) */}
+      <div className="bg-[#0b0f19] border border-slate-800/90 rounded-xl p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          {/* Búsqueda */}
+          <div className="lg:col-span-3">
+            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              Buscar jugador
             </label>
-          )}
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Nombre, apodo o club..."
+                className="w-full h-10 bg-[#0f1422] border border-slate-800 focus:border-slate-500 rounded-lg pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors"
+              />
+            </div>
+          </div>
 
-          {rankingMode === 'PRESENCIAL_MDQ' && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#ef4444]/15 border border-[#ef4444]/30 text-[#fca5a5] font-bold text-[11px]">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Circuito 2 Fechas Anuales en MDQ</span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* FILTROS ADICIONALES: BUSCADOR Y SELECTORES */}
-      <div className="bg-[#0f1422] border border-[#1e2638] rounded-3xl p-5 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Barra de Búsqueda */}
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por nombre, apodo o club..."
-            className="w-full bg-[#07090e] border border-[#1e2638] rounded-2xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00e676]"
-          />
-        </div>
-
-        {/* Selectores País, Provincia & Categoría */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          {/* Selector Dinámico de País */}
-          <div className="flex items-center gap-1.5 bg-[#07090e] border border-[#1e2638] rounded-2xl px-3 py-2 text-xs">
-            <Globe className="w-4 h-4 text-sky-400 flex-shrink-0" />
-            <select
-              value={selectedCountry}
-              onChange={(e) => {
-                setSelectedCountry(e.target.value);
-                setSelectedProvince('TODAS');
+          {/* Criterio de Ordenamiento (SelectDropdown) */}
+          <div className="lg:col-span-3">
+            <SelectDropdown
+              label="Ordenar clasificación por"
+              value={rankingMode}
+              onChange={(val) => {
+                setRankingMode(val);
+                if (val !== 'LIGA_MDQ') setOnlyMdqLeague(false);
               }}
-              className="bg-[#07090e] text-white font-bold text-xs focus:outline-none cursor-pointer [&>option]:bg-[#0f1422] [&>option]:text-white"
-            >
-              <option value="TODOS" className="bg-[#0f1422] text-white">🌍 Todos los Países ({playersList.length})</option>
-              {availableCountries.map((c) => (
-                <option key={c.name} value={c.name} className="bg-[#0f1422] text-white">
-                  {c.flag} {c.name} ({c.count})
-                </option>
-              ))}
-            </select>
+              options={RANKING_OPTIONS}
+            />
           </div>
 
-          {/* Selector de Provincia / Región */}
-          <div className="flex items-center gap-1.5 bg-[#07090e] border border-[#1e2638] rounded-2xl px-3 py-2 text-xs">
-            <MapPin className="w-4 h-4 text-[#00e676] flex-shrink-0" />
-            <select
-              value={selectedProvince}
-              onChange={(e) => setSelectedProvince(e.target.value)}
-              className="bg-[#07090e] text-white font-bold text-xs focus:outline-none cursor-pointer [&>option]:bg-[#0f1422] [&>option]:text-white"
-            >
-              <option value="TODAS" className="bg-[#0f1422] text-white">
-                {selectedCountry === 'TODOS' || selectedCountry.toLowerCase() === 'argentina' || selectedCountry === 'AR' 
-                  ? 'Toda la Argentina' 
-                  : 'Todas las Regiones'}
-              </option>
-              {availableProvinces.map((p) => (
-                <option key={p} value={p} className="bg-[#0f1422] text-white">
-                  {p}
-                </option>
-              ))}
-            </select>
+          {/* País (SelectDropdown) */}
+          <div className="lg:col-span-2">
+            <SelectDropdown
+              label="País"
+              value={selectedCountry}
+              onChange={(val) => {
+                setSelectedCountry(val);
+                setSelectedProvinces([]);
+              }}
+              options={countryOptions}
+            />
           </div>
 
-          {/* Selector de Categoría */}
-          <div className="flex items-center gap-1.5 bg-[#07090e] border border-[#1e2638] rounded-2xl px-3 py-2 text-xs">
-            <Trophy className="w-4 h-4 text-[#0284c7] flex-shrink-0" />
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="bg-[#07090e] text-white font-bold text-xs focus:outline-none cursor-pointer [&>option]:bg-[#0f1422] [&>option]:text-white"
-            >
-              <option value="TODAS" className="bg-[#0f1422] text-white">Todas las Categorías</option>
-              <option value="ELITE" className="bg-[#0f1422] text-white">🏆 Elite Pro (70+ AVG)</option>
-              <option value="AVANZADA" className="bg-[#0f1422] text-white">🎯 Avanzada (55-69.9)</option>
-              <option value="INTERMEDIA" className="bg-[#0f1422] text-white">⚡ Intermedia (40-54.9)</option>
-              <option value="PRINCIPIANTE" className="bg-[#0f1422] text-white">🌱 Principiante (&lt; 40 AVG)</option>
-            </select>
+          {/* Provincias / Regiones (MultiSelectCheckboxDropdown) */}
+          <div className="lg:col-span-2">
+            <MultiSelectCheckboxDropdown
+              label="Provincia / Región"
+              values={selectedProvinces}
+              onChange={setSelectedProvinces}
+              options={provinceOptions}
+              placeholder="Todas las regiones"
+              allSelectedLabel="Todas las regiones"
+              searchable
+            />
           </div>
 
-          {/* Botón Actualizar Padrón en la Nube */}
-          <button
-            type="button"
-            onClick={() => loadCloudPlayers()}
-            disabled={isLoading}
-            className="flex items-center gap-1.5 bg-[#07090e] hover:bg-[#1a2234] border border-[#1e2638] hover:border-[#00e676] rounded-2xl px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer disabled:opacity-50"
-            title="Recargar y sincronizar jugadores de la nube"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#00e676] ${isLoading ? 'animate-spin' : ''}`} />
-            <span>{isLoading ? 'Actualizando...' : 'Actualizar'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* METADATOS Y CONTADOR DE CARTAS */}
-      <div className="flex flex-wrap items-center justify-between text-xs text-slate-400 px-1 gap-2">
-        <div className="flex items-center gap-2">
-          <span>Mostrando <strong>{filteredAndSortedPlayers.length}</strong> cartas oficiales</span>
-          <span className="text-slate-600">•</span>
-          <span className="text-amber-400 font-bold flex items-center gap-1">
-            <Trophy className="w-3.5 h-3.5" />
-            Colección Oficial Ultimate Darts 2026
-          </span>
+          {/* Categorías (MultiSelectCheckboxDropdown) */}
+          <div className="lg:col-span-2">
+            <MultiSelectCheckboxDropdown
+              label="Categorías"
+              values={selectedCategories}
+              onChange={setSelectedCategories}
+              options={CATEGORY_OPTIONS}
+              placeholder="Todas"
+              allSelectedLabel="Todas"
+              maxSummaryItems={1}
+            />
+          </div>
         </div>
 
-        <span className="flex items-center gap-1 text-[#00e676]">
-          <ShieldCheck className="w-4 h-4" />
-          <span>Federación Oficial Locos por los Dardos & Darderos MDQ</span>
-        </span>
+        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-4">
+            <span>
+              Mostrando <strong className="text-slate-200">{filteredAndSortedPlayers.length}</strong>{' '}
+              jugadores activos
+            </span>
+
+            {rankingMode === 'LIGA_MDQ' && (
+              <div className="py-0">
+                <CalmCheckboxRow
+                  checked={onlyMdqLeague}
+                  onChange={setOnlyMdqLeague}
+                  label="Mostrar solo miembros de Liga Marplatense"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline-flex items-center gap-1 text-slate-400">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#00e676]" />
+              <span>Padrón Oficial Federado</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => loadCloudPlayers()}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 bg-[#0f1422] hover:bg-slate-800 border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>{isLoading ? 'Sincronizando...' : 'Actualizar'}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* GRILLA DE CARTAS COLECCIONABLES ULTIMATE DARTS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10 justify-items-center pt-2">
-        {filteredAndSortedPlayers.map((player, index) => (
-          <UltimateDartsCard 
-            key={player.id} 
-            player={player} 
-            rankingMode={rankingMode}
-            displayRank={index + 1}
-            onViewFicha={(p) => setSelectedPlayerForDetail(p)}
-          />
-        ))}
-      </div>
-
-      {/* MODAL FICHA DEPORTIVA COMPLETA DEL JUGADOR */}
-      <PlayerDetailModal
-        player={selectedPlayerForDetail}
-        isOpen={!!selectedPlayerForDetail}
-        onClose={() => setSelectedPlayerForDetail(null)}
-      />
+      {filteredAndSortedPlayers.length === 0 ? (
+        <div className="p-10 text-center bg-[#0b0f19] border border-slate-800/80 rounded-xl space-y-2">
+          <Trophy className="w-7 h-7 text-slate-600 mx-auto" />
+          <p className="text-sm font-medium text-slate-300">
+            No se encontraron jugadores con los filtros seleccionados.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm('');
+              setSelectedCountry('TODOS');
+              setSelectedProvinces([]);
+              setSelectedCategories([]);
+            }}
+            className="text-xs text-sky-400 hover:text-sky-300 underline"
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10 justify-items-center pt-2">
+          {filteredAndSortedPlayers.map((player, index) => (
+            <UltimateDartsCard
+              key={player.id}
+              player={player}
+              rankingMode={rankingMode}
+              displayRank={index + 1}
+              onViewFicha={(p) => router.push(`/jugadores/${encodeURIComponent(p.id)}`)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

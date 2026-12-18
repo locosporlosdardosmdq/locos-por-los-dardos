@@ -4,12 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { MatchDispatcherModal } from './MatchDispatcherModal';
 import { TournamentBracketMatch } from '@/lib/types';
 import { generateSingleElimination, getNextPowerOfTwo, Participant } from '@/lib/bracket-engine';
-import { 
-  Users, 
-  Trophy, 
-  Shuffle, 
-  Play, 
-  CheckCircle2, 
+import {
+  Users,
+  Trophy,
+  Shuffle,
+  Play,
+  CheckCircle2,
   ArrowRight,
   Target,
   Dices,
@@ -215,12 +215,12 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
       const updatedMatches = current.matches.map((m) =>
         m.id === matchId
           ? {
-              ...m,
-              scoreP1,
-              scoreP2,
-              status: 'FINISHED' as const,
-              winnerId
-            }
+            ...m,
+            scoreP1,
+            scoreP2,
+            status: 'FINISHED' as const,
+            winnerId
+          }
           : m
       );
 
@@ -332,11 +332,10 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
               </span>
             )}
 
-            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-              isDrawn 
-                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' 
-                : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-            }`}>
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${isDrawn
+              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+              : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+              }`}>
               {isDrawn ? '✓ Grupos Sorteados y Activos' : '⏳ Pendiente de Sorteo'}
             </span>
           </div>
@@ -383,11 +382,10 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
           <button
             type="button"
             onClick={() => setSelectedGroupIndex(-1)}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-              selectedGroupIndex === -1
-                ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${selectedGroupIndex === -1
+              ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/20'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
           >
             <Layers className="w-3.5 h-3.5" />
             <span>Ver Todas las Zonas (Vista Agrupada)</span>
@@ -397,16 +395,14 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
               key={idx}
               type="button"
               onClick={() => setSelectedGroupIndex(idx)}
-              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
-                selectedGroupIndex === idx
-                  ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
+              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${selectedGroupIndex === idx
+                ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/20'
+                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
             >
               <span>Zona {String.fromCharCode(65 + idx)}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                selectedGroupIndex === idx ? 'bg-black/20 text-black' : 'bg-slate-800 text-slate-400'
-              }`}>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${selectedGroupIndex === idx ? 'bg-black/20 text-black' : 'bg-slate-800 text-slate-400'
+                }`}>
                 {zonesState[idx]?.players?.length || 4}
               </span>
             </button>
@@ -542,23 +538,21 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
                         return (
                           <tr
                             key={p.id}
-                            className={`transition-colors ${
-                              isClassified ? 'bg-[#00e676]/5 hover:bg-[#00e676]/10' : 'hover:bg-[#111622]'
-                            }`}
+                            className={`transition-colors ${isClassified ? 'bg-[#00e676]/5 hover:bg-[#00e676]/10' : 'hover:bg-[#111622]'
+                              }`}
                           >
                             <td className="py-2.5 px-3 text-center">
                               <span
-                                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-black ${
-                                  idx === 0
-                                    ? 'bg-[#eab308] text-black shadow-sm shadow-[#eab308]/40'
-                                    : idx === 1 && qualifiersCount >= 2
+                                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-black ${idx === 0
+                                  ? 'bg-[#eab308] text-black shadow-sm shadow-[#eab308]/40'
+                                  : idx === 1 && qualifiersCount >= 2
                                     ? 'bg-slate-300 text-black'
                                     : idx === 2 && qualifiersCount >= 3
-                                    ? 'bg-amber-700 text-white'
-                                    : isClassified
-                                    ? 'bg-emerald-500/80 text-black font-extrabold'
-                                    : 'bg-slate-800 text-slate-400'
-                                }`}
+                                      ? 'bg-amber-700 text-white'
+                                      : isClassified
+                                        ? 'bg-emerald-500/80 text-black font-extrabold'
+                                        : 'bg-slate-800 text-slate-400'
+                                  }`}
                               >
                                 {idx + 1}
                               </span>
@@ -579,9 +573,8 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
                             <td className="py-2.5 px-2 text-center">{p.legsFor}</td>
                             <td className="py-2.5 px-2 text-center">{p.legsAgainst}</td>
                             <td
-                              className={`py-2.5 px-2 text-center font-black ${
-                                diff > 0 ? 'text-[#00e676]' : diff < 0 ? 'text-[#ef4444]' : 'text-slate-400'
-                              }`}
+                              className={`py-2.5 px-2 text-center font-black ${diff > 0 ? 'text-[#00e676]' : diff < 0 ? 'text-[#ef4444]' : 'text-slate-400'
+                                }`}
                             >
                               {diff > 0 ? `+${diff}` : diff}
                             </td>
@@ -616,20 +609,18 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
                       <div
                         key={m.id}
                         onClick={() => setActiveDispatchMatch({ match: m, zoneIndex: zoneIdx })}
-                        className={`p-3 rounded-2xl border transition-all cursor-pointer group shadow-md ${
-                          isFinished
-                            ? 'bg-[#0f1422] border-slate-800 hover:border-slate-600'
-                            : 'bg-[#0f1422] border-[#ef4444]/40 hover:border-[#00e676]'
-                        }`}
+                        className={`p-3 rounded-2xl border transition-all cursor-pointer group shadow-md ${isFinished
+                          ? 'bg-[#0f1422] border-slate-800 hover:border-slate-600'
+                          : 'bg-[#0f1422] border-[#ef4444]/40 hover:border-[#00e676]'
+                          }`}
                       >
                         <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5">
                           <span className="font-bold">Legs al mejor de {bestOfLegs}</span>
                           <span
-                            className={`px-2 py-0.5 rounded-full font-black text-[9px] ${
-                              isFinished
-                                ? 'bg-slate-800 text-slate-400'
-                                : 'bg-[#ef4444]/20 text-[#ef4444] animate-pulse'
-                            }`}
+                            className={`px-2 py-0.5 rounded-full font-black text-[9px] ${isFinished
+                              ? 'bg-slate-800 text-slate-400'
+                              : 'bg-[#ef4444]/20 text-[#ef4444] animate-pulse'
+                              }`}
                           >
                             {isFinished ? 'FINALIZADO' : 'POR JUGAR'}
                           </span>

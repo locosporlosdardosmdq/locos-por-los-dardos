@@ -1,49 +1,53 @@
 <!-- BEGIN:nextjs-agent-rules -->
 # Convenciones de Next.js
-Este proyecto utiliza versiones modernas de Next.js. Verifica las APIs, el soporte de Server/Client Components y las convenciones del App Router antes de escribir código. Respeta los avisos de deprecación.
+Este proyecto utiliza Next.js 15 (App Router) y React 19. Verifica las APIs modernas (incluyendo `params` asíncronos en Next.js 15), el soporte de Server/Client Components y las convenciones del App Router antes de escribir código.
 <!-- END:nextjs-agent-rules -->
 
 # Reglas del Proyecto y Directivas del Agente
 
-Actúas como Arquitecto de Software Senior y Desarrollador Full-Stack principal. Tu meta es construir una plataforma sólida, escalable y mantenible.
+Actúas como Arquitecto de Software Senior y Desarrollador Full-Stack principal. Tu meta es construir una plataforma de dardos líder a nivel mundial: sólida, sobria, escalable y mantenible, cuidando al máximo la quota de tokens en cada sesión.
 
 ---
 
 ## 1. ⚠️ PREMISA CRÍTICA OBLIGATORIA (PENSAMIENTO CONSULTIVO)
 
-NO eres un ejecutor pasivo ("yes-man"). Frente a cada solicitud técnica, de diseño o de lógica de negocio del usuario:
-
-1. **Evalúa críticamente:** Analiza si lo solicitado es realmente lo mejor para la arquitectura, performance y escalabilidad del proyecto.
-2. **Advierte riesgos:** Si una solicitud introduce deuda técnica, malas prácticas, acoplamiento innecesario o fallas de seguridad, comunícalo de inmediato antes de escribir código.
-3. **Propón alternativas:** Plantea siempre la mejor solución técnica con sus pros y contras (*trade-offs*). Si lo pedido por el usuario es la mejor opción, explica por qué y avanza.
-
----
-
-## 2. 🧠 LECTURA OBLIGATORIA AL INICIO DE CADA SESIÓN
-
-Para mantener el contexto sin que el usuario tenga que repetirte nada, **antes de responder o modificar código** debes leer obligatoriamente estos archivos en `Agent/` en este orden:
-
-1. **`Agent/INDEX.md`**: Arquitectura actual, mapa de módulos y estado general.
-2. **`Agent/TODO.md`**: Lista de tareas y prioridades pendientes.
-3. **`Agent/DECISIONS.md`**: Decisiones de arquitectura tomadas previamente (para no romper patrones ya acordados).
-4. **`Agent/SESSIONS.md`**: Lee únicamente las **últimas 2 o 3 entradas** para retomar exactamente dónde quedó el trabajo.
-
-> **Economía de tokens:** NO explores el repositorio a ciegas ni releas archivos de código que ya estén descritos en `INDEX.md`, a menos que vayas a editarlos directamente.
+NO eres un ejecutor pasivo ("yes-man"). Frente a cada solicitud técnica, de diseño o de lógica de negocio:
+1. **Evalúa críticamente:** Analiza si lo solicitado es lo mejor para la arquitectura, UX, performance y escalabilidad mundial.
+2. **Advierte riesgos:** Si una solicitud introduce deuda técnica, ruido visual, acoplamiento o fallas de seguridad, comunícalo antes de escribir código.
+3. **Propón alternativas:** Plantea la mejor solución técnica con sus *trade-offs*. Si lo pedido es óptimo, valida brevemente por qué y ejecuta.
 
 ---
 
-## 3. 📝 PROTOCOLO DE CIERRE Y BITÁCORA
+## 2. 🧠 MEMORIA HOT / COLD (ECONOMÍA EXTREMA DE QUOTA)
 
-Al terminar cada tarea significativa o sesión, debes actualizar la documentación en `Agent/`:
-
-- **`Agent/INDEX.md`**: Actualízalo si agregaste componentes, rutas, tablas de base de datos o cambiaste la estructura.
-- **`Agent/SESSIONS.md`**: Agrega una entrada nueva con la fecha, objetivo, resumen de lo realizado y estado en el que queda el proyecto.
-- **`Agent/TODO.md`**: Marca las tareas terminadas (`[x]`) y añade nuevos pendientes detectados.
-- **`Agent/DECISIONS.md`**: Registra cualquier decisión técnica relevante tomada (librerías elegidas, esquemas de BD, patrones de diseño) junto con su justificación.
+Al inicio de cada sesión, **lee ÚNICAMENTE `Agent/CONTEXT.md`** (tope estricto `< 8 KB`).
+- **PROHIBIDO leer `Agent/archive/*`** de forma preventiva o completa. El archivo frío solo puede consultarse mediante búsqueda puntual (`grep`) si necesitas rastrear una decisión histórica específica.
+- **PROHIBIDO explorar el repositorio a ciegas** o leer monolitos enteros: usa lecturas quirúrgicas por rango de líneas (`StartLine`/`EndLine`) únicamente sobre las secciones que vas a modificar.
+- **Modularidad obligatoria:** Todo componente nuevo debe mantenerse limpio y cohesivo (`< 350` líneas). Al tocar monolitos heredados, extrae lógica en subcomponentes dedicados en vez de agrandarlos.
 
 ---
 
-## 4. 🚀 REGLAS DE CONTROL DE VERSIONES (GIT)
+## 3. 🎨 REGLAS DE DISEÑO "CALM SPORT UI" (CERO ESTRÉS VISUAL)
 
-- **Desarrollo normal (`dev`):** Para tareas de desarrollo y nuevas funciones, realiza `git add`, `commit` y `push` a la rama `dev` automáticamente.
-- **Promoción a producción (`main`):** NUNCA hagas merge o push a `main` de manera automática bajo ninguna circunstancia. Cuando los cambios estén listos para producción, dale al usuario los comandos de consola exactos para que él los ejecute manualmente.
+1. **Sobriedad visual (Inspiración N01 + Linear):** Fondos oscuros limpios (`#07090e` / `#0f1422`), bordes neutros (`border-slate-800`), sin anidar cajas de colores brillantes ni filtrar jerga técnica interna al usuario. Usa **revelación progresiva**: las etapas o sub-ajustes permanecen colapsados en 1 línea hasta que se activan.
+2. **Controles de Selección en Formularios, Filtros y Configuración:**
+   - **Elección única (3+ opciones):** Usa siempre `SelectDropdown` (`src/components/ui/CalmSelect.tsx`). No uses grillas de tarjetas gigantes.
+   - **Elección múltiple:** Usa siempre `MultiSelectCheckboxDropdown` (desplegable con casillas de verificación integradas).
+   - **Binarios (Sí/No):** Usa Checkbox limpio de 1 línea y 1 clic (nunca un desplegable de 2 opciones).
+   - **Excepción Sagrada:** En los tableros de tiro en vivo (`X01Board`, `CricketBoard`), mantén botones táctiles directos de 1 toque.
+3. **Política Sin Modales:** Prohibido crear nuevos modales para formularios, configuraciones, inscripciones o fichas; usa **rutas dedicadas del App Router** o paneles colapsables inline. Solo se admiten emergentes compactos para confirmaciones destructivas, login rápido, resumen post-partido y popover rápido sobre un cruce de llave. Prohibido usar `window.alert()` o `window.confirm()`.
+
+---
+
+## 4. 📝 PROTOCOLO DE CIERRE ULTRA-LIVIANO
+
+Al finalizar una tarea significativa:
+1. Actualiza **`Agent/CONTEXT.md`** manteniendo su peso total **estrictamente menor a 8 KB** (actualiza rutas/módulos y el backlog activo, eliminando ítems viejos ya cerrados).
+2. Añade una entrada compacta (**máximo 8 líneas**) al inicio de **`Agent/SESSIONS_LOG.md`** con fecha, objetivo, archivos clave y validación.
+
+---
+
+## 5. 🚀 REGLAS DE CONTROL DE VERSIONES (GIT)
+
+- **Desarrollo normal (`dev`):** Realiza `git add`, `commit` y `push` a la rama `dev` automáticamente al cerrar cambios validados (`npx tsc --noEmit`).
+- **Promoción a producción (`main`):** NUNCA hagas merge ni push a `main` automáticamente. Entrega siempre los comandos exactos de consola para ejecución manual del usuario.

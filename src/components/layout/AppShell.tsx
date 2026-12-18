@@ -7,6 +7,7 @@ import { AppSidebar } from './AppSidebar';
 import { AppBottomNav } from './AppBottomNav';
 import { CartDrawer } from '@/components/tienda/CartDrawer';
 import { OnboardingProfileModal } from '@/components/perfil/OnboardingProfileModal';
+import { ChallengeNotificationBanner } from '@/components/anotador/ChallengeNotificationBanner';
 import { useCart } from '@/app/providers';
 import { getActiveMatchSession, ActiveMatchSession } from '@/lib/storage';
 import { Play, Target, ArrowRight } from 'lucide-react';
@@ -40,6 +41,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     <div className="min-h-screen bg-[#07090e] text-white flex flex-col font-sans antialiased">
       {/* Modal obligatorio de primer ingreso si el usuario no ha completado su perfil */}
       <OnboardingProfileModal />
+
+      {/* Escucha global de desafíos 1 vs 1 dirigidos específicamente al usuario conectado */}
+      <ChallengeNotificationBanner />
 
       {/* Menú lateral con colapso/expansión gobernado 100% por Hover del Mouse en PC */}
       <AppSidebar

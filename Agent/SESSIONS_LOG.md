@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 70] - 2026-12-18
+- **Objetivo:** Columna central `DARDOS` (3, 6, 9...), armado dual automático de zonas (por cantidad de zonas o por jugadores por zona), sistema *Desafiar a un jugador* con notificación dirigida y configurador de Cámara USB/Micrófono en `/perfil`.
+- **Cambios:** `MatchScoreSheetTable.tsx` con columna `DARDOS`; `groupSizingMode` (`BY_ZONES` | `BY_PLAYERS_PER_ZONE`) en `TournamentSettingsForm.tsx` y `TournamentGroupStage.tsx` sin relleno fantasma; creados `/api/desafios`, `ChallengePlayerPanel.tsx` y `ChallengeNotificationBanner.tsx`; creado `OnlineHardwareSettingsPanel.tsx` en `/perfil` conectado a `X01Board.tsx`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores).
+
 ## [Sesión 69] - 2026-12-18
 - **Objetivo:** Restaurar visibilidad de fotos en `/jugadores`, estudio común Darderos MDQ + recorte IA de fondo en navegador, cupo total claro por zonas, dardos de cierre (1/2/3) + tabla a 2 columnas en `/anotador` y retención perpetua de torneos/ligas oficiales.
 - **Cambios:** Reparado mapeo `photoUrl` en `server-players.ts`, `api/jugadores/route.ts` y `PlayerDirectory.tsx`; backdrop Darderos MDQ en `UltimateDartsCard.tsx` y `portrait-cutout.ts` en `RegisterAndProfile.tsx`; `Cupo total del torneo` con cálculo por zonas en `TournamentSettingsForm.tsx`; creados `CheckoutDartsPrompt.tsx` y `MatchScoreSheetTable.tsx` integrados en `X01Board.tsx`; retención permanente oficial + tabla `player_match_history` en `storage.ts` y `api/jugadores/route.ts`.

@@ -536,10 +536,13 @@ export const X01Board: React.FC<X01BoardProps> = ({
         mobileStreamRef.current = null;
       }
 
-      // Constraints de video optimizados (480p / 720p 20fps) para evitar saturar subida en conexiones residenciales y 4G
+      const savedAudioId =
+        typeof window !== 'undefined' ? localStorage.getItem('lpld_audio_device_id') || '' : '';
+
+      // Constraints de video optimizados (480p / 720p 20fps), compatible con cámaras USB de aros tipo Autodarts
       const videoConstraints: MediaTrackConstraints = selectedCameraDeviceId
         ? { 
-            deviceId: { exact: selectedCameraDeviceId }, 
+            deviceId: { ideal: selectedCameraDeviceId }, 
             width: { ideal: 854, max: 1280 }, 
             height: { ideal: 480, max: 720 },
             frameRate: { ideal: 20, max: 24 }
@@ -586,11 +589,18 @@ export const X01Board: React.FC<X01BoardProps> = ({
       navigator.mediaDevices
         .getUserMedia({ 
           video: videoConstraints, 
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
+          audio: savedAudioId
+            ? {
+                deviceId: { ideal: savedAudioId },
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+              }
+            : {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+              }
         })
         .then((stream) => {
           mobileStreamRef.current = stream;

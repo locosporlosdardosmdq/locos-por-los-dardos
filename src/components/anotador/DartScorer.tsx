@@ -15,12 +15,14 @@ interface DartScorerProps {
   initialConfig?: Partial<MatchConfig>;
   onTournamentMatchFinished?: (result: any) => void;
   initialOnlineRoomCode?: string;
+  autoJoinOnlineRoom?: boolean;
 }
 
 export const DartScorer: React.FC<DartScorerProps> = ({
   initialConfig,
   onTournamentMatchFinished,
-  initialOnlineRoomCode
+  initialOnlineRoomCode,
+  autoJoinOnlineRoom
 }) => {
   // Configuración por defecto
   const localUser = getCurrentPlayerProfile(USER_ICEMAN);
@@ -347,6 +349,7 @@ export const DartScorer: React.FC<DartScorerProps> = ({
             soundFxEnabled={soundFxEnabled}
             onToggleSoundFx={() => setSoundFxEnabled(!soundFxEnabled)}
             initialOnlineRoomCode={initialConfig?.onlineRoomCode || initialOnlineRoomCode}
+            autoJoinOnlineRoom={autoJoinOnlineRoom}
           />
         </div>
       ) : activeConfig.gameType === 'X01' ? (

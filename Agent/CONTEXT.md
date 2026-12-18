@@ -19,14 +19,14 @@
 - `/anotador` y `/anotador/camara-popout` — Marcador táctil en vivo X01 + Cricket (`DartScorer`, `X01Board`, `CricketBoard`) y 2ª pantalla TV WebRTC.
 - `/jugadores` y `/jugadores/[id]` — Directorio federal/internacional (`PlayerDirectory`) y página pública de ficha + carta coleccionable (`UltimateDartsCard`).
 - `/ranking` — Ranking nacional y cartelera de récords (`NationalRankings`, `MortalKombatStats`).
-- `/perfil` — Registro, perfil deportivo y métricas separadas en 4 ámbitos (`RegisterAndProfile`).
+- `/perfil` — Registro, perfil deportivo, métricas separadas en 4 ámbitos (`RegisterAndProfile`) y pestaña **Cámara & Audio Online** (`OnlineHardwareSettingsPanel`, compatible con cámaras USB de aros Autodarts + rotación + medidor de voz).
 - `/asociacion` y `/reglamento` — Organigrama institucional, datos bancarios y reglamento oficial / baremo.
 - `/superadmin` — Panel exclusivo `SUPERADMIN` (Inscriptos Presencial, Cuotas, Demografía, Vitrinas, Comisión Directiva).
 - `/tienda` — E-commerce preservado en código (oculto temporalmente de la navegación).
 
 ### APIs (`src/app/api/`) y Librerías (`src/lib/`)
-- **APIs:** `/api/torneos` (CRUD + RBAC creator/coAdmin/deskToken + ETag), `/api/jugadores` (PII masked + `RECORD_MATCH`), `/api/inscripciones`, `/api/salas` (salas 1v1), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
-- **UI Kit & Anotador Modular:** `CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); `CheckoutDartsPrompt.tsx` (selector táctil 1/2/3 dardos según mínimo matemático del cierre) y `MatchScoreSheetTable.tsx` (planilla de visitas a 2 columnas lado a lado).
+- **APIs:** `/api/torneos` (CRUD + RBAC + ETag), `/api/jugadores` (PII masked + `RECORD_MATCH` + tabla SQL `player_match_history`), `/api/inscripciones`, `/api/salas` (salas 1v1), `/api/desafios` (notificaciones 1v1 dirigidas a jugador específico), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
+- **UI Kit & Anotador Modular:** `CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); `CheckoutDartsPrompt.tsx` (1/2/3 dardos al cierre), `MatchScoreSheetTable.tsx` (planilla 2 columnas con columna central `DARDOS` 3, 6, 9...), `ChallengePlayerPanel.tsx` y `ChallengeNotificationBanner.tsx`.
 - **Libs clave:** `bracket-engine.ts` (KO Simple, Doble Eliminación con Gran Final Reset `de_gf_2`, `resolveCompetitorUnits` para duplas), `portrait-cutout.ts` (recorte IA de silueta en navegador vía MediaPipe WebP transparente 0 costo servidor), `storage.ts` (retención permanente 100% de torneos/ligas oficiales + últimas 100 individuales + 30 bot local), `webrtc-room.ts`, `server-auth.ts`, `sound-effects.ts`.
 
 ## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)

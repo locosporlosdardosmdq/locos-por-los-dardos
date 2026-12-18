@@ -66,6 +66,9 @@ interface TournamentGroupStageProps {
   tournamentTitle: string;
   bestOfLegs: number;
   groupsCount?: number;
+  groupSizingMode?: 'BY_ZONES' | 'BY_PLAYERS_PER_ZONE';
+  playersPerGroup?: number;
+  tournamentStatus?: string;
   qualifiersPerGroup?: number;
   enrolledPlayers?: GroupEnrolledPlayer[];
   isDoubles?: boolean;
@@ -82,6 +85,9 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
   tournamentTitle,
   bestOfLegs,
   groupsCount = 2,
+  groupSizingMode = 'BY_ZONES',
+  playersPerGroup = 4,
+  tournamentStatus = 'REGISTRATION_OPEN',
   qualifiersPerGroup = 2,
   enrolledPlayers = [],
   isDoubles = false,
@@ -109,14 +115,29 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
     return [];
   });
 
+  // Resolver cantidad efectiva de zonas (fija o calculada dinámicamente según jugadores por zona)
+  const activeCompetitorCount = (isDoublesTournament && pairsList.length > 0) ? pairsList.length : enrolledPlayers.length;
+  const computedDynamicZones =
+    groupSizingMode === 'BY_PLAYERS_PER_ZONE' && playersPerGroup >= 3 && activeCompetitorCount >= 3
+      ? Math.min(
+          Math.max(1, Math.floor(activeCompetitorCount / 3)),
+          Math.max(1, Math.round(activeCompetitorCount / playersPerGroup))
+        )
+      : groupsCount;
+
   // Almacenar el estado de TODAS las zonas
   const [zonesState, setZonesState] = useState<Record<number, ZoneData>>(() => {
     if (savedGroupData?.zonesState && Object.keys(savedGroupData.zonesState).length > 0) {
       return savedGroupData.zonesState;
     }
     const pool = (isDoublesTournament && pairsList.length > 0) ? pairsList : enrolledPlayers;
-    return initializeAllZones(pool, groupsCount);
+    return initializeAllZones(pool, computedDynamicZones, tournamentStatus === 'REGISTRATION_OPEN');
   });
+
+  const effectiveGroupsCount =
+    isDrawn && Object.keys(zonesState).length > 0
+      ? Object.keys(zonesState).length
+      : computedDynamicZones;
 
   useEffect(() => {
     setQualifiersCount(qualifiersPerGroup);
@@ -128,7 +149,14 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
       const generatedPairs = buildPairsFromEnrolled(enrolledPlayers);
       setPairsList(generatedPairs);
       if (!isDrawn) {
-        const initialZones = initializeAllZones(generatedPairs, groupsCount);
+        const dynZ =
+          groupSizingMode === 'BY_PLAYERS_PER_ZONE' && playersPerGroup >= 3 && generatedPairs.length >= 3
+            ? Math.min(
+                Math.max(1, Math.floor(generatedPairs.length / 3)),
+                Math.max(1, Math.round(generatedPairs.length / playersPerGroup))
+              )
+            : groupsCount;
+        const initialZones = initializeAllZones(generatedPairs, dynZ, tournamentStatus === 'REGISTRATION_OPEN');
         setZonesState(initialZones);
       }
     }
@@ -149,8 +177,14 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
     const newPairs = buildPairsFromEnrolled(shuffled);
     setPairsList(newPairs);
 
-    // Automáticamente sortear las nuevas parejas en las zonas
-    const newZones = distributeIntoZones(newPairs, groupsCount);
+    const targetZones =
+      groupSizingMode === 'BY_PLAYERS_PER_ZONE' && playersPerGroup >= 3 && newPairs.length >= 3
+        ? Math.min(
+            Math.max(1, Math.floor(newPairs.length / 3)),
+            Math.max(1, Math.round(newPairs.length / playersPerGroup))
+          )
+        : groupsCount;
+    const newZones = distributeIntoZones(newPairs, targetZones, false);
     setZonesState(newZones);
     setIsDrawn(true);
 
@@ -181,9 +215,17 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
       }
     }
 
-    // Barajar competidores con Fisher-Yates
+    const targetZones =
+      groupSizingMode === 'BY_PLAYERS_PER_ZONE' && playersPerGroup >= 3 && competitorPool.length >= 3
+        ? Math.min(
+            Math.max(1, Math.floor(competitorPool.length / 3)),
+            Math.max(1, Math.round(competitorPool.length / playersPerGroup))
+          )
+        : groupsCount;
+
+    // Barajar competidores y distribuir sin rellenar con "Por Acreditar" ficticios
     const shuffled = [...competitorPool].sort(() => Math.random() - 0.5);
-    const newZones = distributeIntoZones(shuffled, groupsCount);
+    const newZones = distributeIntoZones(shuffled, targetZones, false);
 
     setZonesState(newZones);
     setIsDrawn(true);
@@ -197,7 +239,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
       });
     }
 
-    alert(`¡Sorteo de Grupos realizado con éxito! Se distribuyeron ${competitorPool.length} participantes equitativamente en ${groupsCount} zonas.`);
+    alert(`¡Sorteo de Grupos realizado con éxito! Se distribuyeron ${competitorPool.length} participantes equitativamente en ${targetZones} zonas.`);
   };
 
   // Partido seleccionado para el dispatcher modal con su zona de origen
@@ -281,7 +323,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
     const zoneRankings: Record<number, GroupPlayer[]> = {};
     const allQualifiedList: GroupPlayer[] = [];
 
-    for (let i = 0; i < groupsCount; i++) {
+    for (let i = 0; i < effectiveGroupsCount; i++) {
       const zoneData = zonesState[i];
       if (zoneData) {
         const sorted = [...zoneData.players].sort((a, b) => {
@@ -305,7 +347,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
     // Generar los cruces de playoffs cruzados (Cross-Seeding)
     const playoffMatches = generatePlayoffCrossMatches(
       zoneRankings,
-      groupsCount,
+      effectiveGroupsCount,
       qualifiersCount,
       tournamentId,
       bestOfLegs
@@ -322,7 +364,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#00e676]/15 text-[#00e676] border border-[#00e676]/30 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5" />
-              <span>Fase de Grupos • Round Robin ({groupsCount} Zonas)</span>
+              <span>Fase de Grupos • Round Robin ({effectiveGroupsCount} Zonas)</span>
             </span>
 
             {isDoublesTournament && (
@@ -390,7 +432,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
             <Layers className="w-3.5 h-3.5" />
             <span>Ver Todas las Zonas (Vista Agrupada)</span>
           </button>
-          {Array.from({ length: groupsCount }).map((_, idx) => (
+          {Array.from({ length: effectiveGroupsCount }).map((_, idx) => (
             <button
               key={idx}
               type="button"
@@ -439,7 +481,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
               title="Generar los cruces de playoffs en base a las posiciones de cada grupo y armar la llave eliminatoria"
             >
               <Trophy className="w-4 h-4 fill-black" />
-              <span>Armar Llave de Playoffs ({qualifiersCount * groupsCount} Equipos)</span>
+              <span>Armar Llave de Playoffs ({qualifiersCount * effectiveGroupsCount} Equipos)</span>
               <ArrowRight className="w-4 h-4 stroke-[2.5]" />
             </button>
           )}
@@ -448,7 +490,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
 
       {/* RENDERIZADO DE ZONAS Y SUS PARTIDAS AGRUPADAS */}
       <div className="space-y-6">
-        {(selectedGroupIndex === -1 ? Array.from({ length: groupsCount }).map((_, idx) => idx) : [selectedGroupIndex]).map((zoneIdx) => {
+        {(selectedGroupIndex === -1 ? Array.from({ length: effectiveGroupsCount }).map((_, idx) => idx) : [selectedGroupIndex]).map((zoneIdx) => {
           const zoneData = zonesState[zoneIdx] || { players: [], matches: [] };
           const players = zoneData.players;
           const matches = zoneData.matches;
@@ -706,7 +748,8 @@ function buildPairsFromEnrolled(enrolled: GroupEnrolledPlayer[]): GroupEnrolledP
 // Distribuir competidores en Zonas equitativas y generar Round Robin
 function distributeIntoZones(
   competitors: GroupEnrolledPlayer[],
-  totalZones: number
+  totalZones: number,
+  allowPreviewPlaceholders: boolean = true
 ): Record<number, ZoneData> {
   const state: Record<number, ZoneData> = {};
   const zonePlayersMap: Record<number, GroupPlayer[]> = {};
@@ -715,7 +758,7 @@ function distributeIntoZones(
     zonePlayersMap[i] = [];
   }
 
-  // Distribución equitativa
+  // Distribución equitativa sobre los jugadores realmente anotados
   competitors.forEach((c, idx) => {
     const zIdx = idx % totalZones;
     zonePlayersMap[zIdx].push({
@@ -730,22 +773,24 @@ function distributeIntoZones(
     });
   });
 
-  // Asegurar mínimo de 4 cupos por zona para una fase de grupos competitiva
+  // Solo mostrar placeholders "Por Acreditar" si aún no hay suficientes inscriptos reales en fase abierta (< 2 por zona)
   for (let z = 0; z < totalZones; z++) {
     const players = zonePlayersMap[z];
-    const target = Math.max(4, players.length);
-    while (players.length < target) {
-      const slotNum = players.length + 1;
-      players.push({
-        id: `slot-z${z}-${slotNum}`,
-        name: `Por Acreditar #${slotNum}`,
-        matchesPlayed: 0,
-        matchesWon: 0,
-        matchesLost: 0,
-        legsFor: 0,
-        legsAgainst: 0,
-        points: 0
-      });
+    if (allowPreviewPlaceholders && players.length < 2) {
+      const target = 3;
+      while (players.length < target) {
+        const slotNum = players.length + 1;
+        players.push({
+          id: `slot-z${z}-${slotNum}`,
+          name: `Por Acreditar #${slotNum}`,
+          matchesPlayed: 0,
+          matchesWon: 0,
+          matchesLost: 0,
+          legsFor: 0,
+          legsAgainst: 0,
+          points: 0
+        });
+      }
     }
 
     const matches = buildRoundRobinMatches(players, z);
@@ -756,8 +801,12 @@ function distributeIntoZones(
 }
 
 // Inicialización de zonas (fallback si no se ha sorteado)
-function initializeAllZones(enrolled: GroupEnrolledPlayer[], totalZones: number): Record<number, ZoneData> {
-  return distributeIntoZones(enrolled, totalZones);
+function initializeAllZones(
+  enrolled: GroupEnrolledPlayer[],
+  totalZones: number,
+  allowPreviewPlaceholders: boolean = true
+): Record<number, ZoneData> {
+  return distributeIntoZones(enrolled, totalZones, allowPreviewPlaceholders);
 }
 
 // Generar todos los cruces Round Robin (todos contra todos) del grupo

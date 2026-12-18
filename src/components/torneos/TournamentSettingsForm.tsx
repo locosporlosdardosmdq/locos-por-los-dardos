@@ -118,11 +118,32 @@ const NATIONAL_STAGE_OPTIONS: CalmSelectOption<NationalStageType>[] = [
 
 const BASE_QUOTA_NUMBERS = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64];
 
+const GROUP_SIZING_MODE_OPTIONS: CalmSelectOption<'BY_ZONES' | 'BY_PLAYERS_PER_ZONE'>[] = [
+  {
+    value: 'BY_ZONES',
+    label: 'Por cantidad de zonas',
+    description: 'Fija cuántas zonas habrá y reparte a los anotados equitativamente.',
+  },
+  {
+    value: 'BY_PLAYERS_PER_ZONE',
+    label: 'Por jugadores por zona',
+    description: 'Calcula cuántas zonas abrir según los anotados reales.',
+  },
+];
+
+const PLAYERS_PER_GROUP_OPTIONS: CalmSelectOption<string>[] = [
+  { value: '3', label: 'Zonas de ~3 (3 partidos por zona)' },
+  { value: '4', label: 'Zonas de ~4 (6 partidos por zona • estándar)' },
+  { value: '5', label: 'Zonas de ~5 (10 partidos por zona)' },
+  { value: '6', label: 'Zonas de ~6 (15 partidos por zona)' },
+];
+
 const GROUPS_COUNT_OPTIONS: CalmSelectOption<string>[] = [
   { value: '1', label: '1 grupo único (todos contra todos)' },
   { value: '2', label: '2 zonas (A y B)' },
   { value: '3', label: '3 zonas (A, B y C)' },
   { value: '4', label: '4 zonas (A, B, C y D)' },
+  { value: '6', label: '6 zonas (A hasta F)' },
   { value: '8', label: '8 zonas (A hasta H)' },
 ];
 
@@ -274,6 +295,12 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
   );
   const [groupsCount, setGroupsCount] = useState<number>(
     initialTournament?.groupsCount || 2
+  );
+  const [groupSizingMode, setGroupSizingMode] = useState<'BY_ZONES' | 'BY_PLAYERS_PER_ZONE'>(
+    initialTournament?.groupSizingMode || 'BY_ZONES'
+  );
+  const [playersPerGroup, setPlayersPerGroup] = useState<number>(
+    initialTournament?.playersPerGroup || 4
   );
   const [qualifiersPerGroup, setQualifiersPerGroup] = useState<number>(
     initialTournament?.qualifiersPerGroup || 2
@@ -595,7 +622,18 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         outMode: 'DOUBLE_OUT',
         bestOfLegs: baseTargetLegs,
         roundLegsConfig: effectiveRoundConfig,
-        groupsCount,
+        groupsCount:
+          groupSizingMode === 'BY_PLAYERS_PER_ZONE'
+            ? Math.max(
+                1,
+                Math.round(
+                  (isDoubles ? Math.max(1, Math.floor(maxParticipants / 2)) : maxParticipants) /
+                    Math.max(3, playersPerGroup)
+                )
+              )
+            : groupsCount,
+        groupSizingMode,
+        playersPerGroup,
         qualifiersPerGroup,
         maxParticipants,
         registeredCount: 1,
@@ -711,7 +749,22 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         maxParticipants,
         bestOfLegs: baseTargetLegs,
         roundLegsConfig: effectiveRoundConfig,
-        groupsCount: format === 'ROUND_ROBIN' ? groupsCount : initialTournament.groupsCount,
+        groupsCount:
+          format === 'ROUND_ROBIN'
+            ? groupSizingMode === 'BY_PLAYERS_PER_ZONE'
+              ? Math.max(
+                  1,
+                  Math.round(
+                    (isDoubles
+                      ? Math.max(1, Math.floor(Math.max(enrolledCount, maxParticipants) / 2))
+                      : Math.max(enrolledCount || maxParticipants, 3)) /
+                      Math.max(3, playersPerGroup)
+                  )
+                )
+              : groupsCount
+            : initialTournament.groupsCount,
+        groupSizingMode: format === 'ROUND_ROBIN' ? groupSizingMode : initialTournament.groupSizingMode,
+        playersPerGroup: format === 'ROUND_ROBIN' ? playersPerGroup : initialTournament.playersPerGroup,
         qualifiersPerGroup:
           format === 'ROUND_ROBIN' ? qualifiersPerGroup : initialTournament.qualifiersPerGroup,
         isPaid,
@@ -1017,14 +1070,33 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
             }}
             label="Fase de grupos (Round Robin + Playoffs)"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <SelectDropdown
                 size="sm"
-                label="Cantidad de zonas"
-                value={String(groupsCount)}
-                onChange={(v) => setGroupsCount(Number(v))}
-                options={GROUPS_COUNT_OPTIONS}
+                label="Criterio de armado"
+                value={groupSizingMode}
+                onChange={setGroupSizingMode}
+                options={GROUP_SIZING_MODE_OPTIONS}
               />
+
+              {groupSizingMode === 'BY_ZONES' ? (
+                <SelectDropdown
+                  size="sm"
+                  label="Cantidad de zonas"
+                  value={String(groupsCount)}
+                  onChange={(v) => setGroupsCount(Number(v))}
+                  options={GROUPS_COUNT_OPTIONS}
+                />
+              ) : (
+                <SelectDropdown
+                  size="sm"
+                  label="Jugadores por zona"
+                  value={String(playersPerGroup)}
+                  onChange={(v) => setPlayersPerGroup(Number(v))}
+                  options={PLAYERS_PER_GROUP_OPTIONS}
+                />
+              )}
+
               <SelectDropdown
                 size="sm"
                 label="Clasificados por zona"
@@ -1044,11 +1116,17 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
               {(() => {
                 const totalUnits = isDoubles ? Math.max(1, Math.floor(maxParticipants / 2)) : maxParticipants;
                 const unitLabel = isDoubles ? 'parejas' : 'jugadores';
-                const perZone = Math.max(1, Math.round(totalUnits / Math.max(1, groupsCount)));
-                const totalAdvancing = groupsCount * qualifiersPerGroup;
-                return `Distribución con cupo completo: ${maxParticipants} jugadores totales${
-                  isDoubles ? ` (${totalUnits} parejas)` : ''
-                } → ${groupsCount} ${groupsCount === 1 ? 'zona' : 'zonas'} de ~${perZone} ${unitLabel} (clasifican ${totalAdvancing} ${unitLabel} a Playoffs con cruce olímpico).`;
+                const estZones =
+                  groupSizingMode === 'BY_PLAYERS_PER_ZONE'
+                    ? Math.max(1, Math.round(totalUnits / Math.max(3, playersPerGroup)))
+                    : groupsCount;
+                const perZone = Math.max(1, Math.round(totalUnits / Math.max(1, estZones)));
+                const totalAdvancing = estZones * qualifiersPerGroup;
+                return groupSizingMode === 'BY_PLAYERS_PER_ZONE'
+                  ? `Cálculo dinámico sobre inscriptos reales (objetivo ~${playersPerGroup} ${unitLabel} por zona). Con cupo máximo de ${maxParticipants} jugadores: ~${estZones} zonas (avanzan ${totalAdvancing} a Playoffs).`
+                  : `Reparto automático equitativo de los inscriptos reales en ${groupsCount} ${
+                      groupsCount === 1 ? 'zona' : 'zonas'
+                    }. Con cupo completo (${maxParticipants} jugadores): ~${perZone} ${unitLabel} por zona (avanzan ${totalAdvancing} a Playoffs).`;
               })()}
             </p>
           </CalmCheckboxRow>

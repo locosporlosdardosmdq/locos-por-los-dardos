@@ -148,8 +148,8 @@ export const MatchScoreSheetTable: React.FC<MatchScoreSheetTableProps> = ({
           <thead className="bg-[#111622] text-slate-300 text-[11px] font-semibold sticky top-0 z-10 border-b border-slate-800">
             <tr>
               <th className="py-2.5 px-3 text-center w-[42%] truncate">{p1Name}</th>
-              <th className="py-2.5 px-2 text-center w-[16%] text-slate-500 font-mono text-[10px]">
-                VISITA
+              <th className="py-2.5 px-2 text-center w-[16%] text-slate-400 font-mono text-[10px]">
+                DARDOS
               </th>
               <th className="py-2.5 px-3 text-center w-[42%] truncate">{p2Name}</th>
             </tr>
@@ -176,8 +176,8 @@ export const MatchScoreSheetTable: React.FC<MatchScoreSheetTableProps> = ({
                     <td className="py-2 px-3 text-center border-r border-slate-800/50">
                       {renderCell(row.p1)}
                     </td>
-                    <td className="py-2 px-2 text-center text-[10px] font-mono text-slate-500">
-                      #{row.visitNumber}
+                    <td className="py-2 px-2 text-center text-[11px] font-mono font-semibold text-slate-400 bg-[#0d121f]/60">
+                      {row.dartCountMark}
                     </td>
                     <td className="py-2 px-3 text-center border-l border-slate-800/50">
                       {renderCell(row.p2)}

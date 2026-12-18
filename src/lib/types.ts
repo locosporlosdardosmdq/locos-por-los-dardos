@@ -434,6 +434,7 @@ export interface Tournament {
   bestOfLegs: number;
   roundLegsConfig?: RoundLegsConfig;
   groupsCount?: number;
+  groupSizingMode?: 'BY_ZONES' | 'BY_PLAYERS_PER_ZONE';
   playersPerGroup?: number;
   qualifiersPerGroup?: number;
   doubleRoundRobin?: boolean;

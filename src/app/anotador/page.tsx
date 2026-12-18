@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 function AnotadorContent() {
   const searchParams = useSearchParams();
   const salaCode = searchParams.get('sala') || searchParams.get('room') || undefined;
+  const autoJoin = searchParams.get('autoJoin') === '1';
 
   return (
     <div className="w-full max-w-[1700px] mx-auto px-1 sm:px-4 lg:px-6 py-1 sm:py-6 space-y-2 sm:space-y-4">
@@ -35,7 +36,7 @@ function AnotadorContent() {
       </div>
 
       {/* Componente Núcleo del Anotador */}
-      <DartScorer initialOnlineRoomCode={salaCode} />
+      <DartScorer initialOnlineRoomCode={salaCode} autoJoinOnlineRoom={autoJoin} />
     </div>
   );
 }

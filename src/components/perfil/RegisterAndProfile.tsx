@@ -33,6 +33,7 @@ import {
 } from '@/lib/storage';
 import { UltimateDartsCard, UltimateDartsCardData } from '@/components/jugadores/UltimateDartsCard';
 import { LoginModal } from '@/components/perfil/LoginModal';
+import { OnlineHardwareSettingsPanel } from '@/components/perfil/OnlineHardwareSettingsPanel';
 import { processPlayerPortrait } from '@/lib/portrait-cutout';
 import { InvitePlayersModal } from '@/components/comunidad/InvitePlayersModal';
 import { MatchPdcStatsModal } from '@/components/anotador/MatchPdcStatsModal';
@@ -65,7 +66,7 @@ import {
 } from 'lucide-react';
 
 export const RegisterAndProfile: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'PROFILE' | 'REGISTER_EDIT'>('PROFILE');
+  const [activeTab, setActiveTab] = useState<'PROFILE' | 'REGISTER_EDIT' | 'HARDWARE'>('PROFILE');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [profile, setProfile] = useState<PlayerProfile>(() => {
@@ -642,6 +643,17 @@ export const RegisterAndProfile: React.FC = () => {
             <Edit3 className="w-4 h-4" />
             <span>Ficha / Modificar Datos</span>
           </button>
+          <button
+            onClick={() => setActiveTab('HARDWARE')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-black transition-all ${
+              activeTab === 'HARDWARE'
+                ? 'bg-[#00b853] text-[#0d0e12] shadow-md shadow-[#00b853]/20'
+                : 'text-[#b8ad98] hover:text-white hover:bg-[#242836]'
+            }`}
+          >
+            <Camera className="w-4 h-4" />
+            <span>Cámara & Audio Online</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -699,7 +711,9 @@ export const RegisterAndProfile: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'PROFILE' ? (
+      {activeTab === 'HARDWARE' ? (
+        <OnlineHardwareSettingsPanel />
+      ) : activeTab === 'PROFILE' ? (
         /* VISTA DE PERFIL & ESTADÍSTICAS */
         <div className="space-y-6">
           {/* Header Tarjeta del Jugador en Gris Oscuro con halo Verde Diana */}

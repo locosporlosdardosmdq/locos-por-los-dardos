@@ -27,6 +27,7 @@ interface OnlineRoomModalProps {
   currentMatchConfig: MatchConfig;
   onRoomReady: (room: OnlineRoom, localPlayerIndex: 0 | 1) => void;
   initialCode?: string;
+  autoJoin?: boolean;
 }
 
 export const OnlineRoomModal: React.FC<OnlineRoomModalProps> = ({
@@ -34,7 +35,8 @@ export const OnlineRoomModal: React.FC<OnlineRoomModalProps> = ({
   onClose,
   currentMatchConfig,
   onRoomReady,
-  initialCode
+  initialCode,
+  autoJoin
 }) => {
   const [tab, setTab] = useState<'CREATE' | 'JOIN'>('CREATE');
   const [createdRoom, setCreatedRoom] = useState<OnlineRoom | null>(null);
@@ -54,12 +56,78 @@ export const OnlineRoomModal: React.FC<OnlineRoomModalProps> = ({
     avatarUrl: activeProfile.avatarUrl || activeProfile.photoUrl || '/images/iceman-perfil.png'
   };
 
+  const autoJoinAttemptedRef = React.useRef(false);
+
+  const executeJoinByCode = async (rawCode: string) => {
+    const cleanCode = normalizeRoomCode(rawCode);
+    if (!cleanCode) {
+      setErrorMsg('Por favor ingresa un código de sala válido.');
+      return;
+    }
+
+    setIsJoining(true);
+    setErrorMsg(null);
+
+    let joinedSuccess = false;
+
+    try {
+      const handler = await joinPeerRoom(
+        cleanCode,
+        localPlayer,
+        (readyRoom) => {
+          if (!joinedSuccess) {
+            joinedSuccess = true;
+            setActiveWebRtcHandler(handler);
+            setIsJoining(false);
+            onRoomReady(readyRoom, 1);
+          }
+        },
+        () => {},
+        () => {}
+      );
+      if (handler) setActiveWebRtcHandler(handler);
+    } catch {}
+
+    try {
+      const res = await fetch('/api/salas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'JOIN',
+          code: cleanCode,
+          guestPlayer: localPlayer,
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.room) {
+        if (!joinedSuccess) {
+          joinedSuccess = true;
+          onRoomReady(data.room, 1);
+        }
+      } else if (!joinedSuccess) {
+        setErrorMsg(data.error || 'La sala especificada no está disponible o ya caducó.');
+      }
+    } catch {
+      if (!joinedSuccess) {
+        setErrorMsg('Error de conexión al intentar unirse a la sala.');
+      }
+    } finally {
+      if (!joinedSuccess) {
+        setIsJoining(false);
+      }
+    }
+  };
+
   useEffect(() => {
     if (initialCode) {
       setTab('JOIN');
       setJoinCodeInput(initialCode.toUpperCase());
+      if (autoJoin && isOpen && !autoJoinAttemptedRef.current) {
+        autoJoinAttemptedRef.current = true;
+        executeJoinByCode(initialCode.toUpperCase());
+      }
     }
-  }, [initialCode]);
+  }, [initialCode, autoJoin, isOpen]);
 
   // Sondeo para el creador esperando que se una el rival
   useEffect(() => {
@@ -132,74 +200,7 @@ export const OnlineRoomModal: React.FC<OnlineRoomModalProps> = ({
 
   const handleJoinRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanCode = normalizeRoomCode(joinCodeInput);
-    if (!cleanCode) {
-      setErrorMsg('Por favor ingresa un código de sala válido.');
-      return;
-    }
-
-    setIsJoining(true);
-    setErrorMsg(null);
-
-    let joinedSuccess = false;
-
-    // 1. Intento paralelo inmediato por WebRTC P2P
-    try {
-      const handler = await joinPeerRoom(
-        cleanCode,
-        localPlayer,
-        (readyRoom) => {
-          if (!joinedSuccess) {
-            joinedSuccess = true;
-            setActiveWebRtcHandler(handler);
-            setIsJoining(false);
-            onRoomReady(readyRoom, 1); // Local es P2 (Guest)
-          }
-        },
-        () => {},
-        (webrtcErr) => {
-          console.log('[WebRTC Guest Notice]:', webrtcErr);
-        }
-      );
-      if (handler) {
-        setActiveWebRtcHandler(handler);
-      }
-    } catch (err) {
-      // Ignorar, fallback a HTTP API
-    }
-
-    // 2. Consulta concurrente vía API REST
-    try {
-      const res = await fetch('/api/salas', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'JOIN',
-          code: cleanCode,
-          guestPlayer: localPlayer
-        })
-      });
-
-      const data = await res.json();
-      if (data.success && data.room) {
-        if (!joinedSuccess) {
-          joinedSuccess = true;
-          onRoomReady(data.room, 1); // Local es P2 (Guest)
-        }
-      } else {
-        if (!joinedSuccess) {
-          setErrorMsg(data.error || 'La sala especificada no está disponible o ya caducó.');
-        }
-      }
-    } catch (e: any) {
-      if (!joinedSuccess) {
-        setErrorMsg('Error de conexión al intentar unirse a la sala.');
-      }
-    } finally {
-      if (!joinedSuccess) {
-        setIsJoining(false);
-      }
-    }
+    await executeJoinByCode(joinCodeInput);
   };
 
   const roomLink = typeof window !== 'undefined' && createdRoom 

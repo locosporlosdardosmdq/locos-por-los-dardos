@@ -13,6 +13,7 @@ import { DEFAULT_NEW_PLAYER, USER_ICEMAN } from '@/lib/constants';
 import { getCurrentPlayerProfile, fetchRegisteredPlayersFromCloud } from '@/lib/storage';
 import { CANONICAL_PLAYERS } from '@/lib/players-data';
 import { OnlineRoomModal } from './OnlineRoomModal';
+import { ChallengePlayerPanel } from './ChallengePlayerPanel';
 import { OnlineRoom } from '@/lib/online-rooms';
 import { 
   ArrowLeft, 
@@ -44,6 +45,7 @@ interface MatchGameSettingsProps {
   soundFxEnabled: boolean;
   onToggleSoundFx: () => void;
   initialOnlineRoomCode?: string;
+  autoJoinOnlineRoom?: boolean;
 }
 
 export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
@@ -54,7 +56,8 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
   onToggleVoiceCaller,
   soundFxEnabled,
   onToggleSoundFx,
-  initialOnlineRoomCode
+  initialOnlineRoomCode,
+  autoJoinOnlineRoom
 }) => {
   // Modo de juego principal
   const [gameType, setGameType] = useState<GameType>(initialConfig?.gameType || 'X01');
@@ -331,6 +334,44 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
         <Globe className="w-5 h-5 text-[#38bdf8] animate-pulse" />
         <span>🌐 GENERAR O UNIRSE A SALA ONLINE (1 VS 1)</span>
       </button>
+
+      {/* Panel Desplegable: Desafiar a un Jugador con Notificación Dirigida */}
+      <ChallengePlayerPanel
+        localPlayer={player1}
+        communityPlayers={registeredCommunityPlayers}
+        currentMatchConfig={{
+          gameType,
+          cricketMode: gameType === 'CRICKET' ? cricketMode : undefined,
+          startingScore: startScore,
+          outMode: doubleOut ? 'DOUBLE_OUT' : 'SINGLE_OUT',
+          inputFormat,
+          distanceType,
+          bestOfSets: setsCount,
+          bestOfLegs: legsCount,
+          doubleIn,
+          twoClearLegs,
+          isDoubles,
+          isVsCpu: false,
+          cpuDifficulty: 'MEDIUM',
+          player1,
+          player2,
+          player1Name: player1.name,
+          player2Name: player2.name,
+        }}
+        onRoomReady={(room, localPlayerIndex) => {
+          const roomConfig: MatchConfig = {
+            ...room.config,
+            isOnlineRoom: true,
+            onlineRoomCode: room.code,
+            localPlayerIndex,
+            player1: room.player1,
+            player2: room.player2 || player2,
+            player1Name: room.player1.name,
+            player2Name: room.player2?.name || player2.name,
+          };
+          onStartMatch(roomConfig);
+        }}
+      />
 
       {/* Botón Principal START (Verde Diana dominante) */}
       <button
@@ -968,6 +1009,7 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
           onStartMatch(roomConfig);
         }}
         initialCode={initialOnlineRoomCode}
+        autoJoin={autoJoinOnlineRoom}
       />
     </div>
   );

@@ -7,6 +7,8 @@ import { getSuggestedCheckout } from '@/lib/constants';
 import { saveActiveMatchSession, clearActiveMatchSession, ActiveMatchSession, buildLegsBreakdownFromTurnHistory } from '@/lib/storage';
 import { formatCardPlayerName } from '@/components/jugadores/UltimateDartsCard';
 import { ExitMatchModal } from './ExitMatchModal';
+import { CheckoutDartsPrompt, getMinimumCheckoutDarts } from './CheckoutDartsPrompt';
+import { MatchScoreSheetTable } from './MatchScoreSheetTable';
 import confetti from 'canvas-confetti';
 import { 
   ArrowLeft, 
@@ -66,6 +68,7 @@ export interface TurnRecord {
   remainingBefore: number;
   remainingAfter: number;
   isBust: boolean;
+  dartsUsed?: 1 | 2 | 3;
   timeStr: string;
   timestamp?: number;
 }
@@ -262,6 +265,11 @@ export const X01Board: React.FC<X01BoardProps> = ({
 
   // Modal de opciones para Volver / Stand By / Abandonar
   const [showExitModal, setShowExitModal] = useState<boolean>(false);
+  // Selector táctil en línea de dardos utilizados al cerrar un leg (1, 2 o 3)
+  const [pendingCheckout, setPendingCheckout] = useState<{
+    score: number;
+    minDarts: 1 | 2;
+  } | null>(null);
 
   // Cámara y Micrófono en dispositivo móvil/PC (Doble Diana P2P estilo Nakka N01)
   const [showMobileCamera, setShowMobileCamera] = useState<boolean>(() => !!config.isOnlineRoom);
@@ -1094,7 +1102,11 @@ export const X01Board: React.FC<X01BoardProps> = ({
   const BOGEY_CHECKOUTS = [159, 162, 163, 165, 166, 168, 169];
 
   // Procesar entrada de puntuación con validación estricta del reglamento oficial
-  const submitScore = (score: number, fromRemoteSync: boolean = false) => {
+  const submitScore = (
+    score: number,
+    fromRemoteSync: boolean = false,
+    explicitCheckoutDarts?: 1 | 2 | 3
+  ) => {
     // 1. Rango físico de 3 dardos (el máximo posible es 180: T20 + T20 + T20)
     if (isNaN(score) || score < 0 || score > 180) {
       showFeedback('Puntuación inválida (máximo 180 en 3 dardos)', '#ef4444');
@@ -1125,6 +1137,41 @@ export const X01Board: React.FC<X01BoardProps> = ({
         setTypedInput('');
         return;
       }
+    }
+
+    // 3b. Si es cierre válido de un jugador humano local, preguntar en cuántos dardos cerró (cuando sea posible en < 3 dardos)
+    const isValidCheckoutAttempt =
+      newRemaining === 0 &&
+      !(
+        config.outMode === 'DOUBLE_OUT' &&
+        (score === 1 || score > 170 || BOGEY_CHECKOUTS.includes(score))
+      );
+
+    let checkoutDartsUsed: 1 | 2 | 3 = 3;
+    if (isValidCheckoutAttempt) {
+      const minDarts = getMinimumCheckoutDarts(score, config.outMode);
+      const isCurrentTurnBot = Boolean(config.isVsCpu && currentTurn === 1);
+
+      if (!fromRemoteSync && !isCurrentTurnBot && explicitCheckoutDarts === undefined) {
+        if (minDarts === 1 || minDarts === 2) {
+          setPendingCheckout({ score, minDarts });
+          setTypedInput('');
+          return;
+        }
+        checkoutDartsUsed = 3;
+      } else if (explicitCheckoutDarts) {
+        checkoutDartsUsed = explicitCheckoutDarts;
+      } else if (isCurrentTurnBot) {
+        checkoutDartsUsed =
+          minDarts === 1 && Math.random() < 0.45
+            ? 1
+            : minDarts <= 2 && Math.random() < 0.5
+            ? 2
+            : 3;
+      }
+    }
+    if (pendingCheckout) {
+      setPendingCheckout(null);
     }
 
     // Si es una partida online y el tiro es del usuario local, sincronizar con el servidor y WebRTC
@@ -1248,9 +1295,11 @@ export const X01Board: React.FC<X01BoardProps> = ({
       if (voiceCallerEnabled) VoiceCaller.speakScore(score);
     }
 
-    // Acumuladores
+    // Acumuladores (usa la cantidad exacta de dardos del cierre: 1, 2 o 3; o 3 en visita regular)
+    const visitDartsUsed: 1 | 2 | 3 = newRemaining === 0 ? checkoutDartsUsed : 3;
+
     const newDartsLeg = [...dartsThrownLeg] as [number, number];
-    newDartsLeg[currentTurn] += 3;
+    newDartsLeg[currentTurn] += visitDartsUsed;
     setDartsThrownLeg(newDartsLeg);
 
     const newTotalPoints = [...totalPointsMatch] as [number, number];
@@ -1258,7 +1307,7 @@ export const X01Board: React.FC<X01BoardProps> = ({
     setTotalPointsMatch(newTotalPoints);
 
     const newTotalDarts = [...totalDartsMatch] as [number, number];
-    newTotalDarts[currentTurn] += 3;
+    newTotalDarts[currentTurn] += visitDartsUsed;
     setTotalDartsMatch(newTotalDarts);
 
     // First 9 tracking
@@ -1268,7 +1317,7 @@ export const X01Board: React.FC<X01BoardProps> = ({
       newF9Pts[currentTurn] += score;
       setFirst9Points(newF9Pts);
 
-      newF9Darts[currentTurn] += 3;
+      newF9Darts[currentTurn] += Math.min(visitDartsUsed, 9 - dartsThrownLeg[currentTurn]);
       setFirst9Darts(newF9Darts);
     }
 
@@ -1290,6 +1339,7 @@ export const X01Board: React.FC<X01BoardProps> = ({
       remainingBefore: currentScore,
       remainingAfter: newRemaining,
       isBust: false,
+      dartsUsed: visitDartsUsed,
       timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     const nextTurnHistory = [newValidTurn, ...turnHistory];
@@ -1297,7 +1347,7 @@ export const X01Board: React.FC<X01BoardProps> = ({
 
     // ¿LEG GANADO?
     if (newRemaining === 0) {
-      handleLegWin(score, {
+      handleLegWin(score, visitDartsUsed, {
         updatedScores,
         newTotalPoints,
         newTotalDarts,
@@ -1313,6 +1363,7 @@ export const X01Board: React.FC<X01BoardProps> = ({
   // Victoria de Leg
   const handleLegWin = (
     checkoutScore: number,
+    checkoutDarts: 1 | 2 | 3 = 3,
     latest?: {
       updatedScores: [number, number];
       newTotalPoints: [number, number];
@@ -1333,8 +1384,8 @@ export const X01Board: React.FC<X01BoardProps> = ({
       setHighestCheckout(newHighCo);
     }
 
-    // Best Leg
-    const dartsThisLeg = dartsThrownLeg[currentTurn] + 3;
+    // Best Leg (cantidad real exacta de dardos empleados para ganar este leg)
+    const dartsThisLeg = dartsThrownLeg[currentTurn] + checkoutDarts;
     const newBestLeg = [...bestLegDarts] as [number, number];
     if (dartsThisLeg < newBestLeg[currentTurn]) {
       newBestLeg[currentTurn] = dartsThisLeg;
@@ -2580,6 +2631,15 @@ export const X01Board: React.FC<X01BoardProps> = ({
             </span>
           </div>
         </div>
+      ) : pendingCheckout ? (
+        <CheckoutDartsPrompt
+          playerName={currentTurn === 0 ? p1Display : p2Display}
+          checkoutScore={pendingCheckout.score}
+          minDarts={pendingCheckout.minDarts}
+          dartsBeforeVisit={dartsThrownLeg[currentTurn]}
+          onConfirmDarts={(dartsUsed) => submitScore(pendingCheckout.score, false, dartsUsed)}
+          onCancel={() => setPendingCheckout(null)}
+        />
       ) : (
         /* TECLADO ERGONÓMICO DE 5 COLUMNAS IDÉNTICO A LA CAPTURA */
         <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
@@ -3144,51 +3204,12 @@ export const X01Board: React.FC<X01BoardProps> = ({
         </div>
       </div>
 
-      {/* Tabla de visitas scrollable */}
-      <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-800 bg-[#0b0e17]">
-        {turnHistory.length === 0 ? (
-          <div className="py-8 text-center text-slate-500 text-xs font-semibold">
-            Todavía no se registraron visitas en esta partida.
-          </div>
-        ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#111622] text-slate-400 text-[10px] uppercase font-bold sticky top-0 border-b border-slate-800">
-              <tr>
-                <th className="py-2 px-3">#</th>
-                <th className="py-2 px-3">Jugador</th>
-                <th className="py-2 px-3 text-center">Tiro</th>
-                <th className="py-2 px-3 text-right">Queda</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60 font-semibold">
-              {turnHistory.map((t, idx) => (
-                <tr key={t.id || idx} className="hover:bg-slate-800/30 transition-colors">
-                  <td className="py-2 px-3 text-slate-500 text-[11px] font-mono">
-                    {turnHistory.length - idx}
-                  </td>
-                  <td className="py-2 px-3 text-white truncate max-w-[120px]">
-                    {t.playerName}
-                  </td>
-                  <td className="py-2 px-3 text-center">
-                    {t.isBust ? (
-                      <span className="text-[#ef4444] font-black">BUST</span>
-                    ) : t.score === 180 ? (
-                      <span className="text-[#00e676] font-black animate-pulse">180!</span>
-                    ) : (
-                      <span className={t.score >= 100 ? 'text-[#00e676] font-black' : 'text-slate-200'}>
-                        {t.score}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2 px-3 text-right text-slate-400 font-mono">
-                    {t.remainingAfter}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {/* Tabla de visitas a 2 columnas (Jugador 1 | Visita | Jugador 2) */}
+      <MatchScoreSheetTable
+        turnHistory={turnHistory}
+        p1Name={p1Display}
+        p2Name={p2Display}
+      />
 
       {/* Botón inferior para volver */}
       <button

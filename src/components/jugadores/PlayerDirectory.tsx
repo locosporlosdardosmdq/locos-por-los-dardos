@@ -21,12 +21,19 @@ import {
 
 export function mapPlayerToCard(p: any): UltimateDartsCardData {
   const effectiveAvg = p.stats?.overallAvg ?? p.estimatedAvg ?? p.avg ?? 40.0;
+  const realPhoto =
+    p.photoUrl && !p.photoUrl.includes('/logos/logo-mdq')
+      ? p.photoUrl
+      : p.avatarUrl && !p.avatarUrl.includes('/logos/logo-mdq')
+      ? p.avatarUrl
+      : undefined;
+
   return {
     id: p.id,
     name: p.fullName || p.name || p.nickname || 'Jugador',
     nickname: p.nickname || p.fullName || 'Jugador',
-    avatarUrl: p.avatarUrl || '/logos/logo-mdq.png',
-    photoUrl: p.photoUrl || p.avatarUrl,
+    avatarUrl: realPhoto || p.avatarUrl || '/logos/logo-mdq.png',
+    photoUrl: realPhoto,
     logoUrl: p.logoUrl,
     nationality: p.nationality || 'Argentina',
     countryCode: p.countryCode || 'AR',

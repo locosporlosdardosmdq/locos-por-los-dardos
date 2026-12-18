@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 69] - 2026-12-18
+- **Objetivo:** Restaurar visibilidad de fotos en `/jugadores`, estudio común Darderos MDQ + recorte IA de fondo en navegador, cupo total claro por zonas, dardos de cierre (1/2/3) + tabla a 2 columnas en `/anotador` y retención perpetua de torneos/ligas oficiales.
+- **Cambios:** Reparado mapeo `photoUrl` en `server-players.ts`, `api/jugadores/route.ts` y `PlayerDirectory.tsx`; backdrop Darderos MDQ en `UltimateDartsCard.tsx` y `portrait-cutout.ts` en `RegisterAndProfile.tsx`; `Cupo total del torneo` con cálculo por zonas en `TournamentSettingsForm.tsx`; creados `CheckoutDartsPrompt.tsx` y `MatchScoreSheetTable.tsx` integrados en `X01Board.tsx`; retención permanente oficial + tabla `player_match_history` en `storage.ts` y `api/jugadores/route.ts`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores).
+
 ## [Sesión 68] - 2026-12-18
 - **Objetivo:** Reforma Hot/Cold de `Agent/` (< 8 KB) para optimizar quota, kit base *Calm Sport UI* con desplegables simples y múltiples con checkboxes, y desmodalización de Torneos y Jugadores.
 - **Cambios:** Creados `Agent/CONTEXT.md` (~5.6 KB), `Agent/archive/*` y `.agents/rules/*`; creado `src/components/ui/CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); creado `TournamentSettingsForm.tsx` con revelación progresiva estilo N01; rutas dedicadas `/torneos/nuevo`, `/torneos/[id]`, `/torneos/[id]/configuracion`, `/torneos/[id]/inscripcion` y `/jugadores/[id]`; removidos 5 modales pesados (-871 líneas en `TournamentManager.tsx`) y actualizado `PlayerDirectory.tsx`.

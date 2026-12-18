@@ -510,31 +510,47 @@ export const UltimateDartsCard: React.FC<UltimateDartsCardProps> = ({
             <circle cx="240" cy="120" r="140" fill={theme.swirlColor} opacity="0.22" filter="blur(30px)" />
             <circle cx="80" cy="380" r="120" fill={theme.swirlColor} opacity="0.15" filter="blur(30px)" />
 
-            {/* RETRATO FOTOGRÁFICO DEL JUGADOR (Posicionado a la derecha, pose PDC) */}
-            {player.photoUrl ? (
-              <g>
-                {/* FONDO DE FOTO UNIFICADO PARA TODOS LOS JUGADORES (Estudio fotográfico oficial para PNG transparente) */}
-                <path 
-                  d="M 85,25 C 130,12 250,12 315,30 L 315,260 C 250,270 140,270 85,255 Z" 
-                  fill={`url(#${photoBackdropId})`} 
-                />
-                {/* Halo sutil de iluminación deportiva */}
-                <circle cx="205" cy="115" r="95" fill={theme.accentColor} opacity="0.10" filter="blur(20px)" />
+            {/* FONDO DE ESTUDIO COMÚN AFÍN A DARDEROS MDQ (Sutil, unifica todas las cartas sin competir con el retrato) */}
+            <g>
+              <path 
+                d="M 85,25 C 130,12 250,12 315,30 L 315,260 C 250,270 140,270 85,255 Z" 
+                fill={`url(#${photoBackdropId})`} 
+              />
+              {/* Anillos concéntricos sutiles de diana de competición */}
+              <circle cx="205" cy="135" r="102" fill="none" stroke="#ef4444" strokeWidth="1" opacity="0.10" />
+              <circle cx="205" cy="135" r="76" fill="none" stroke="#00e676" strokeWidth="0.9" opacity="0.08" />
+              <circle cx="205" cy="135" r="48" fill="none" stroke="#ffffff" strokeWidth="0.6" opacity="0.06" />
+              {/* Sello institucional sutil Darderos MDQ en segundo plano */}
+              <image
+                href="/logos/logo-mdq.png"
+                x="130"
+                y="58"
+                width="150"
+                height="150"
+                opacity="0.09"
+                preserveAspectRatio="xMidYMid meet"
+              />
+              {/* Halo suave de iluminación deportiva */}
+              <circle cx="205" cy="115" r="95" fill={theme.accentColor} opacity="0.10" filter="blur(20px)" />
+            </g>
 
+            {/* RETRATO FOTOGRÁFICO DEL JUGADOR (Posicionado a la derecha, pose PDC) */}
+            {(player.photoUrl || (player.avatarUrl && !player.avatarUrl.includes('/logos/logo-mdq'))) ? (
+              <g>
                 <image 
-                  href={player.photoUrl} 
+                  href={player.photoUrl || player.avatarUrl} 
                   x="85" 
                   y="20" 
                   width="240" 
                   height="260" 
-                  preserveAspectRatio="xMidYMin slice"
+                  preserveAspectRatio="xMidYMin meet"
                 />
                 {/* Degradado inferior para fundir el corte del torso */}
                 <rect x="0" y="195" width="340" height="75" fill={`url(#${fadeGradId})`} />
               </g>
             ) : (
               <g>
-                <rect x="130" y="55" width="140" height="170" rx="20" fill="#000000" opacity="0.4" />
+                <rect x="130" y="55" width="140" height="170" rx="20" fill="#000000" opacity="0.35" />
                 <text 
                   x="200" 
                   y="155" 

@@ -9,8 +9,16 @@ export function mapDbRowToCard(row: any): UltimateDartsCardData {
     row.email?.toLowerCase() === 'marianodeux@gmail.com' ||
     row.full_name?.toLowerCase().includes('mariano deux');
 
+  const isGenericOrIceman = (u?: string | null) =>
+    !u || u.includes('iceman') || u.includes('/logos/logo-mdq');
+
+  const realPhoto = !isGenericOrIceman(row.photo_url)
+    ? row.photo_url
+    : !isGenericOrIceman(row.avatar_url)
+    ? row.avatar_url
+    : undefined;
+
   const cleanAvatar = row.avatar_url && !row.avatar_url.includes('iceman') ? row.avatar_url : undefined;
-  const cleanPhoto = row.photo_url && !row.photo_url.includes('iceman') ? row.photo_url : undefined;
 
   const avg = parseFloat(row.overall_avg || row.initial_estimated_avg || '40.0');
 
@@ -25,10 +33,10 @@ export function mapDbRowToCard(row: any): UltimateDartsCardData {
     nickname: row.nickname || row.full_name || 'Jugador',
     avatarUrl: isIcemanRow 
       ? (row.avatar_url || '/images/iceman-perfil.png') 
-      : (cleanAvatar || cleanPhoto || '/logos/logo-mdq.png'),
+      : (realPhoto && realPhoto.startsWith('data:image/') ? undefined : (realPhoto || cleanAvatar || '/logos/logo-mdq.png')),
     photoUrl: isIcemanRow 
       ? (row.photo_url || '/images/iceman-perfil.png') 
-      : (cleanPhoto && cleanPhoto.startsWith('data:image/') && (cleanPhoto === cleanAvatar || !cleanAvatar) ? undefined : cleanPhoto),
+      : realPhoto,
     logoUrl: row.logo_url || (isIcemanRow ? '/logos/logo-iceman-card.png' : undefined),
     nationality: row.nationality || 'Argentina',
     countryCode: row.country_code || 'AR',

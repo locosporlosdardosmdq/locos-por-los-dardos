@@ -33,6 +33,7 @@ import {
 } from '@/lib/storage';
 import { UltimateDartsCard, UltimateDartsCardData } from '@/components/jugadores/UltimateDartsCard';
 import { LoginModal } from '@/components/perfil/LoginModal';
+import { processPlayerPortrait } from '@/lib/portrait-cutout';
 import { InvitePlayersModal } from '@/components/comunidad/InvitePlayersModal';
 import { MatchPdcStatsModal } from '@/components/anotador/MatchPdcStatsModal';
 import { 
@@ -422,52 +423,58 @@ export const RegisterAndProfile: React.FC = () => {
   }, [profile, savedOfficialMatches, selectedLocalCompetitionId]);
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [autoRemoveBg, setAutoRemoveBg] = useState(true);
+  const [photoCutoutStatus, setPhotoCutoutStatus] = useState<string | null>(null);
   const [customPhoto, setCustomPhoto] = useState<string | null>(() => {
     return profile.photoUrl || null;
   });
+
+  const applyProcessedPortrait = async (rawSrc: string, removeBg: boolean) => {
+    setUploadingPhoto(true);
+    setPhotoCutoutStatus(removeBg ? 'Recortando silueta y optimizando retrato...' : 'Optimizando retrato...');
+    try {
+      const { dataUrl, backgroundRemoved } = await processPlayerPortrait(rawSrc, {
+        removeBackground: removeBg,
+        width: 240,
+        height: 312,
+      });
+      setCustomPhoto(dataUrl);
+      const updatedProfile = { ...profile, photoUrl: dataUrl, avatarUrl: dataUrl };
+      setProfile(updatedProfile);
+      saveCurrentPlayerProfile(updatedProfile);
+      setPhotoCutoutStatus(
+        backgroundRemoved
+          ? 'Silueta recortada y montada sobre fondo oficial Darderos MDQ.'
+          : 'Foto guardada y sincronizada en tu carta oficial.'
+      );
+    } catch (err) {
+      console.warn('[RegisterAndProfile] Error procesando foto:', err);
+      setPhotoCutoutStatus('No se pudo procesar la imagen seleccionada.');
+    } finally {
+      setUploadingPhoto(false);
+      setTimeout(() => setPhotoCutoutStatus(null), 4500);
+    }
+  };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setUploadingPhoto(true);
     const reader = new FileReader();
     reader.onload = (event) => {
-      const img = new window.Image();
-      img.onload = () => {
-        // Redimensionar y formatear a 240x312 px (estándar ligero WebP para máximo ahorro de datos)
-        const canvas = document.createElement('canvas');
-        canvas.width = 240;
-        canvas.height = 312;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.clearRect(0, 0, 240, 312);
-          
-          const scale = Math.max(240 / img.width, 312 / img.height);
-          const x = (240 - img.width * scale) / 2;
-          const y = (312 - img.height * scale) / 2;
-          
-          ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
-          
-          // Usar WebP a 72% de calidad con fallback seguro a JPEG
-          let dataUrl = canvas.toDataURL('image/webp', 0.72);
-          if (!dataUrl.startsWith('data:image/webp')) {
-            dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-          }
-          
-          setCustomPhoto(dataUrl);
-          const updatedProfile = { ...profile, photoUrl: dataUrl, avatarUrl: dataUrl };
-          setProfile(updatedProfile);
-          saveCurrentPlayerProfile(updatedProfile);
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('lpld_profile_updated', { detail: updatedProfile }));
-          }
-        }
-        setUploadingPhoto(false);
-      };
-      img.src = event.target?.result as string;
+      const src = event.target?.result as string;
+      if (src) {
+        applyProcessedPortrait(src, autoRemoveBg);
+      }
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleCutoutExistingPhoto = () => {
+    const src = customPhoto || profile.photoUrl || profile.avatarUrl;
+    if (!src || src.includes('/logos/logo-mdq')) return;
+    applyProcessedPortrait(src, true);
   };
 
   const handleRemovePhoto = () => {
@@ -844,13 +851,23 @@ export const RegisterAndProfile: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-[#b8ad98] leading-relaxed">
-                  Para que tu carta luzca profesional al estilo PDC, sube tu foto (selfie, foto con camiseta o fondo transparente). El sistema la optimizará automáticamente para tu ficha oficial.
+                  Sube cualquier selfie o foto con camiseta: la aplicación recorta automáticamente el fondo para montarte sobre el estudio oficial de Darderos MDQ.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none pt-0.5">
+                  <input
+                    type="checkbox"
+                    checked={autoRemoveBg}
+                    onChange={(e) => setAutoRemoveBg(e.target.checked)}
+                    className="rounded border-slate-600 bg-[#0d0e12] accent-amber-400"
+                  />
+                  <span>Recortar el fondo de la foto automáticamente al subir</span>
+                </label>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <label className="cursor-pointer px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0d0e12] font-black text-xs flex items-center gap-2 transition-all shadow-md shadow-amber-400/20 active:scale-95">
                     <Upload className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>{uploadingPhoto ? 'Procesando foto...' : 'Subir Foto de Perfil'}</span>
+                    <span>{uploadingPhoto ? 'Recortando retrato...' : 'Subir Foto de Perfil'}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -859,6 +876,17 @@ export const RegisterAndProfile: React.FC = () => {
                       disabled={uploadingPhoto}
                     />
                   </label>
+
+                  {(customPhoto || (profile.photoUrl && !profile.photoUrl.includes('/logos/logo-mdq'))) && (
+                    <button
+                      type="button"
+                      disabled={uploadingPhoto}
+                      onClick={handleCutoutExistingPhoto}
+                      className="px-3 py-2 rounded-xl bg-[#0f1422] hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors disabled:opacity-50"
+                    >
+                      Recortar fondo actual
+                    </button>
+                  )}
 
                   {customPhoto && (
                     <button
@@ -871,6 +899,10 @@ export const RegisterAndProfile: React.FC = () => {
                     </button>
                   )}
                 </div>
+
+                {photoCutoutStatus && (
+                  <p className="text-[11px] text-[#00e676] pt-1">{photoCutoutStatus}</p>
+                )}
               </div>
             </div>
 

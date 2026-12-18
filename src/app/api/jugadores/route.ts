@@ -81,8 +81,16 @@ export async function GET(request: NextRequest) {
       // Verificación estricta por email verificado de Mariano Deux
       const isIcemanRow = row.email?.toLowerCase() === 'marianodeux@gmail.com';
       
+      const isGenericOrIceman = (u?: string | null) =>
+        !u || u.includes('iceman') || u.includes('/logos/logo-mdq');
+
+      const realPhoto = !isGenericOrIceman(row.photo_url)
+        ? row.photo_url
+        : !isGenericOrIceman(row.avatar_url)
+        ? row.avatar_url
+        : undefined;
+
       const cleanAvatar = row.avatar_url && !row.avatar_url.includes('iceman') ? row.avatar_url : undefined;
-      const cleanPhoto = row.photo_url && !row.photo_url.includes('iceman') ? row.photo_url : undefined;
 
       const birthDateStr = row.birth_date
         ? (row.birth_date instanceof Date ? row.birth_date.toISOString().split('T')[0] : String(row.birth_date).split('T')[0])
@@ -104,10 +112,10 @@ export async function GET(request: NextRequest) {
         countryCode: row.country_code || 'AR',
         avatarUrl: isIcemanRow 
           ? (row.avatar_url || '/images/iceman-perfil.png') 
-          : (cleanAvatar || cleanPhoto),
+          : (realPhoto && realPhoto.startsWith('data:image/') ? undefined : (realPhoto || cleanAvatar)),
         photoUrl: isIcemanRow 
           ? (row.photo_url || '/images/iceman-perfil.png') 
-          : (cleanPhoto && cleanPhoto.startsWith('data:image/') && (cleanPhoto === cleanAvatar || !cleanAvatar) ? undefined : cleanPhoto),
+          : realPhoto,
         logoUrl: row.logo_url || (isIcemanRow ? '/logos/logo-iceman-card.png' : undefined),
         estimatedAvg: parseFloat(row.initial_estimated_avg || '45.0'),
         category: row.category || 'INTERMEDIA',
@@ -233,6 +241,51 @@ export async function POST(request: NextRequest) {
       const match: SavedMatch = body.match;
       if (match.isVsCpu || !Array.isArray(match.players) || match.players.length < 2) {
         return NextResponse.json({ success: true, skipped: true });
+      }
+
+      // Archivo relacional permanente en PostgreSQL (garantiza retención perpetua de torneos nacionales, presenciales y ligas)
+      try {
+        await pool.query(`
+          CREATE TABLE IF NOT EXISTS player_match_history (
+            id TEXT PRIMARY KEY,
+            match_signature TEXT UNIQUE NOT NULL,
+            competition_scope TEXT NOT NULL,
+            tournament_id TEXT,
+            league_id TEXT,
+            modality TEXT,
+            is_double_points BOOLEAN DEFAULT FALSE,
+            player1_name TEXT,
+            player2_name TEXT,
+            played_at TIMESTAMPTZ DEFAULT NOW(),
+            payload JSONB NOT NULL
+          );
+          CREATE INDEX IF NOT EXISTS idx_pmh_scope_date ON player_match_history (competition_scope, played_at DESC);
+        `);
+
+        const sig = match.matchSignature || `${match.id}_${match.date || ''}`;
+        const scope = match.competitionScope || (match.leagueId ? 'LOCAL_LEAGUE' : match.tournamentId ? 'STANDALONE_TOURNAMENT' : 'INDIVIDUAL');
+        await pool.query(
+          `INSERT INTO player_match_history (
+            id, match_signature, competition_scope, tournament_id, league_id,
+            modality, is_double_points, player1_name, player2_name, played_at, payload
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+          ON CONFLICT (match_signature) DO NOTHING;`,
+          [
+            match.id || `pmh_${Date.now()}`,
+            sig,
+            scope,
+            match.tournamentId || null,
+            match.leagueId || null,
+            match.modality || null,
+            Boolean(match.isDoublePoints),
+            match.players[0]?.name || null,
+            match.players[1]?.name || null,
+            match.date ? new Date(match.date).toISOString() : new Date().toISOString(),
+            JSON.stringify(match),
+          ]
+        );
+      } catch (archErr: any) {
+        console.warn('[API /api/jugadores] Warning archiving player_match_history:', archErr?.message);
       }
 
       const [profilesRes, scopedRes] = await Promise.all([

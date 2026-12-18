@@ -301,14 +301,21 @@ export function buildLegsBreakdownFromTurnHistory(
       const score = isBust ? 0 : (Number(t.score) || 0);
       const remAfter = Number(t.remainingAfter ?? startingScore);
 
+      const visitDarts =
+        !isBust &&
+        remAfter === 0 &&
+        (t.dartsUsed === 1 || t.dartsUsed === 2 || t.dartsUsed === 3)
+          ? t.dartsUsed
+          : 3;
+
       if (pIdx === 0) {
         p1VisitCount += 1;
-        dartsP1 += 3;
+        dartsP1 += visitDarts;
         pointsP1 += score;
         if (score > highVisitP1) highVisitP1 = score;
       } else {
         p2VisitCount += 1;
-        dartsP2 += 3;
+        dartsP2 += visitDarts;
         pointsP2 += score;
         if (score > highVisitP2) highVisitP2 = score;
       }
@@ -653,7 +660,7 @@ export function applyMatchToPlayerProfile(profile: any, match: SavedMatch): { up
     const hKey = `${(h.date || '').split('T')[0]}|${normalizeIdentityToken(h.opponentName)}|${h.scoreLegs}|${Number(h.avg || 0).toFixed(1)}`;
     return hKey !== itemDedupKey;
   });
-  const updatedHistory = [historyItem, ...filteredHistory].slice(0, 40);
+  const updatedHistory = partitionAndRetainHistory([historyItem, ...filteredHistory]);
 
   const updatedProfile = {
     ...profile,
@@ -666,6 +673,57 @@ export function applyMatchToPlayerProfile(profile: any, match: SavedMatch): { up
   return { updated: true, profile: updatedProfile };
 }
 
+
+const MAX_INDIVIDUAL_HISTORY = 100;
+const MAX_BOT_HISTORY = 30;
+
+function isOfficialCompetitionType(eventType?: string): boolean {
+  return (
+    eventType === 'NATIONAL_LEAGUE' ||
+    eventType === 'LOCAL_LEAGUE' ||
+    eventType === 'STANDALONE_TOURNAMENT' ||
+    eventType === 'TOURNAMENT' ||
+    eventType === 'LEAGUE'
+  );
+}
+
+/**
+ * Retención escalonada de historial:
+ * - Torneos Oficiales, Ligas Locales y Liga Nacional (Online y Presencial): 100% PERMANENTE (sin caducidad).
+ * - Partidas Individuales casuales (1 vs 1): conserva el detalle de las últimas 100 partidas.
+ */
+export function partitionAndRetainHistory(
+  items: PlayerHistoryDateItem[]
+): PlayerHistoryDateItem[] {
+  let casualCount = 0;
+  const retained: PlayerHistoryDateItem[] = [];
+
+  for (const item of items) {
+    if (isOfficialCompetitionType(item.eventType)) {
+      retained.push(item);
+    } else if (casualCount < MAX_INDIVIDUAL_HISTORY) {
+      casualCount += 1;
+      retained.push(item);
+    }
+  }
+  return retained;
+}
+
+function partitionAndRetainSavedMatches(matches: SavedMatch[]): SavedMatch[] {
+  let casualCount = 0;
+  const retained: SavedMatch[] = [];
+
+  for (const m of matches) {
+    const scope = resolveMatchScope(m);
+    if (scope !== 'INDIVIDUAL') {
+      retained.push(m);
+    } else if (casualCount < MAX_INDIVIDUAL_HISTORY) {
+      casualCount += 1;
+      retained.push(m);
+    }
+  }
+  return retained;
+}
 
 const STORAGE_KEYS = {
   MATCHES: 'lpld_matches_history_v1',
@@ -729,7 +787,7 @@ export function saveCompletedMatch(match: Omit<SavedMatch, 'id' | 'date'> & { id
         return duplicateBot;
       }
 
-      const updatedBot = [newMatch, ...existingBot].slice(0, 50);
+      const updatedBot = [newMatch, ...existingBot].slice(0, MAX_BOT_HISTORY);
       localStorage.setItem(STORAGE_KEYS.BOT_MATCHES, JSON.stringify(updatedBot));
       recalculateBotStatsFromMatches(updatedBot);
       return newMatch;
@@ -743,7 +801,7 @@ export function saveCompletedMatch(match: Omit<SavedMatch, 'id' | 'date'> & { id
     const matchToProcess = duplicateOfficial || newMatch;
 
     if (!duplicateOfficial) {
-      const updated = [newMatch, ...existing].slice(0, 80); // Mantenemos las últimas 80 partidas en local
+      const updated = partitionAndRetainSavedMatches([newMatch, ...existing]);
       localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(updated));
     } else if (newMatch.legsBreakdown && (!duplicateOfficial.legsBreakdown || duplicateOfficial.legsBreakdown.length === 0)) {
       // Si llega versión enriquecida con legsBreakdown, actualizar en local
@@ -1163,7 +1221,7 @@ export function reconcileSavedMatchesWithProfile(baseProfile?: any): any {
           mergedBots.push(bm);
         }
       }
-      localStorage.setItem(STORAGE_KEYS.BOT_MATCHES, JSON.stringify(mergedBots.slice(0, 50)));
+      localStorage.setItem(STORAGE_KEYS.BOT_MATCHES, JSON.stringify(mergedBots.slice(0, MAX_BOT_HISTORY)));
       recalculateBotStatsFromMatches(mergedBots);
     }
 

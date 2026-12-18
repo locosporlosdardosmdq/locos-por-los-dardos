@@ -26,8 +26,8 @@
 
 ### APIs (`src/app/api/`) y Librerías (`src/lib/`)
 - **APIs:** `/api/torneos` (CRUD + RBAC creator/coAdmin/deskToken + ETag), `/api/jugadores` (PII masked + `RECORD_MATCH`), `/api/inscripciones`, `/api/salas` (salas 1v1), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
-- **UI Kit (`src/components/ui/`):** `CalmSelect.tsx` (`SelectDropdown` para elección única y `MultiSelectCheckboxDropdown` para elección múltiple con casillas de verificación).
-- **Libs clave:** `bracket-engine.ts` (KO Simple, Doble Eliminación con Gran Final Reset `de_gf_2`, `resolveCompetitorUnits` para duplas), `storage.ts` (offline-first + reconciliación + desduplicación canónica de partidas), `webrtc-room.ts` (video 500kbps / audio 40kbps), `server-auth.ts` / `client-auth.ts`, `sound-effects.ts` (Web Speech + Clemens 180).
+- **UI Kit & Anotador Modular:** `CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); `CheckoutDartsPrompt.tsx` (selector táctil 1/2/3 dardos según mínimo matemático del cierre) y `MatchScoreSheetTable.tsx` (planilla de visitas a 2 columnas lado a lado).
+- **Libs clave:** `bracket-engine.ts` (KO Simple, Doble Eliminación con Gran Final Reset `de_gf_2`, `resolveCompetitorUnits` para duplas), `portrait-cutout.ts` (recorte IA de silueta en navegador vía MediaPipe WebP transparente 0 costo servidor), `storage.ts` (retención permanente 100% de torneos/ligas oficiales + últimas 100 individuales + 30 bot local), `webrtc-room.ts`, `server-auth.ts`, `sound-effects.ts`.
 
 ## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)
 1. **Calm Sport UI (Cero Estrés Visual):** Prohibido anidar cajas con bordes neón de múltiples colores o filtrar jerga técnica interna al usuario (ej. *"Opción C"*, *"Nakka Security"*). Usar fondos oscuros sobrios (`#07090e` / `#0f1422`), bordes neutros (`border-slate-800`), un solo color de acento funcional y **revelación progresiva** (filas colapsadas que solo expanden sub-opciones al activarse, estilo N01).
@@ -45,6 +45,7 @@
 - [x] **Fase 0:** Arquitectura Hot/Cold en `Agent/` (< 8 KB) + reglas bajo demanda en `.agents/rules/`.
 - [x] **Fase 1:** Componentes universales `SelectDropdown` y `MultiSelectCheckboxDropdown` (*Calm Sport UI*).
 - [x] **Fase 2:** Desmodalización de Torneos (`/torneos/nuevo`, `/torneos/[id]`, `/torneos/[id]/configuracion`, `/torneos/[id]/inscripcion`) y ficha pública `/jugadores/[id]`.
+- [x] **Fase 2b:** Restauración de fotos subidas + estudio común Darderos MDQ en cartas + recorte IA de fondo en navegador (`portrait-cutout.ts`), selector inteligente de dardos al cierre (1/2/3), planilla 2 columnas en `/anotador`, y retención SQL permanente de historial oficial (`player_match_history`).
 - [ ] **Fase 3:** Desmodalización de `MatchGameSettings.tsx` (eliminar sus 5 modales internos) y modularización progresiva de monolitos (`TournamentManager.tsx`, `superadmin/page.tsx`, `X01Board.tsx`).
-- [ ] **Fase 4 (Escala Mundial):** Normalización SQL atómica de partidos (`tournament_matches` fila a fila + Supabase Realtime para evitar *Lost Updates* en JSONB), internacionalización `next-intl` + multimoneda (Stripe + MP) + husos horarios UTC, gestión de dianas numeradas en club (*Board Assignment + Chalker*) y ELO Matchmaking 1v1.
+- [ ] **Fase 4 (Liderazgo Mundial):** Automatización de pistas en clubes (*Auto-Board + Perdedor Anota* con QR por diana), Matchmaking Online 1v1 por ELO con *AVG Verificado por Cámara*, Modo Tablet Apaisado Offline-First, Entrenador de Dobles (*Bob's 27* / *121*) e i18n global (`next-intl`).
 - [ ] **Exportación Física:** Generación de PDF/PNG imprimible del cuadro de torneo para cartelera de club.

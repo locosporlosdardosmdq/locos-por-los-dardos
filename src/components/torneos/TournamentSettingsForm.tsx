@@ -116,16 +116,7 @@ const NATIONAL_STAGE_OPTIONS: CalmSelectOption<NationalStageType>[] = [
   { value: 'PRESENCIAL_OFICIAL', label: 'Abierto Presencial Oficial (Puntaje Doble 2x)' },
 ];
 
-const QUOTA_OPTIONS: CalmSelectOption<string>[] = [
-  { value: '4', label: '4 competidores' },
-  { value: '8', label: '8 competidores' },
-  { value: '12', label: '12 competidores' },
-  { value: '16', label: '16 competidores' },
-  { value: '24', label: '24 competidores' },
-  { value: '32', label: '32 competidores' },
-  { value: '48', label: '48 competidores' },
-  { value: '64', label: '64 competidores' },
-];
+const BASE_QUOTA_NUMBERS = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64];
 
 const GROUPS_COUNT_OPTIONS: CalmSelectOption<string>[] = [
   { value: '1', label: '1 grupo único (todos contra todos)' },
@@ -403,6 +394,18 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
     initialTournament?.enrolledPlayers?.length ||
     initialTournament?.registeredCount ||
     0;
+
+  const quotaOptions: CalmSelectOption<string>[] = useMemo(() => {
+    const nums = Array.from(new Set([...BASE_QUOTA_NUMBERS, maxParticipants])).sort(
+      (a, b) => a - b
+    );
+    return nums.map((n) => ({
+      value: String(n),
+      label: isDoubles
+        ? `${n} jugadores totales (${Math.floor(n / 2)} parejas)`
+        : `${n} jugadores totales`,
+    }));
+  }, [maxParticipants, isDoubles]);
 
   const countryOptions: CalmSelectOption<string>[] = useMemo(
     () =>
@@ -1031,14 +1034,22 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
               />
               <SelectDropdown
                 size="sm"
-                label="Cupo máximo"
+                label="Cupo total del torneo"
                 value={String(maxParticipants)}
                 onChange={(v) => setMaxParticipants(Math.max(enrolledCount, Number(v)))}
-                options={QUOTA_OPTIONS}
+                options={quotaOptions}
               />
             </div>
             <p className="text-[11px] text-slate-400">
-              Los clasificados pasan automáticamente a Playoffs con cruce olímpico (1º Zona A vs 2º Zona B).
+              {(() => {
+                const totalUnits = isDoubles ? Math.max(1, Math.floor(maxParticipants / 2)) : maxParticipants;
+                const unitLabel = isDoubles ? 'parejas' : 'jugadores';
+                const perZone = Math.max(1, Math.round(totalUnits / Math.max(1, groupsCount)));
+                const totalAdvancing = groupsCount * qualifiersPerGroup;
+                return `Distribución con cupo completo: ${maxParticipants} jugadores totales${
+                  isDoubles ? ` (${totalUnits} parejas)` : ''
+                } → ${groupsCount} ${groupsCount === 1 ? 'zona' : 'zonas'} de ~${perZone} ${unitLabel} (clasifican ${totalAdvancing} ${unitLabel} a Playoffs con cruce olímpico).`;
+              })()}
             </p>
           </CalmCheckboxRow>
 
@@ -1054,10 +1065,10 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
             <div className="max-w-xs">
               <SelectDropdown
                 size="sm"
-                label="Cupo máximo del cuadro"
+                label="Cupo total del torneo"
                 value={String(maxParticipants)}
                 onChange={(v) => setMaxParticipants(Math.max(enrolledCount, Number(v)))}
-                options={QUOTA_OPTIONS}
+                options={quotaOptions}
               />
             </div>
           </CalmCheckboxRow>
@@ -1074,10 +1085,10 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
             <div className="max-w-xs">
               <SelectDropdown
                 size="sm"
-                label="Cupo máximo del cuadro"
+                label="Cupo total del torneo"
                 value={String(maxParticipants)}
                 onChange={(v) => setMaxParticipants(Math.max(enrolledCount, Number(v)))}
-                options={QUOTA_OPTIONS}
+                options={quotaOptions}
               />
             </div>
             <CalmCheckboxRow

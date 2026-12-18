@@ -496,26 +496,28 @@ export function CalmCheckboxRow({
 }: CalmCheckboxRowProps) {
   return (
     <div className="border-b border-slate-800/80 last:border-b-0 py-2.5">
-      <label
-        className={`flex items-start gap-2.5 select-none ${
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) onChange(!checked);
+        }}
+        className={`w-full flex items-start gap-2.5 text-left select-none group ${
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
         }`}
       >
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={checked}
-          disabled={disabled}
-          onClick={() => !disabled && onChange(!checked)}
-          className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center border flex-shrink-0 transition-colors ${
+        <span
+          className={`pointer-events-none mt-0.5 w-4 h-4 rounded flex items-center justify-center border flex-shrink-0 transition-colors ${
             checked
               ? 'bg-[#00e676] border-[#00e676] text-[#07090e]'
-              : 'bg-[#0f1422] border-slate-600 hover:border-slate-400'
+              : 'bg-[#0f1422] border-slate-600 group-hover:border-slate-400'
           }`}
         >
           {checked && <Check className="w-3 h-3 stroke-[3]" />}
-        </button>
-        <div className="min-w-0 flex-1" onClick={() => !disabled && onChange(!checked)}>
+        </span>
+        <span className="pointer-events-none min-w-0 flex-1">
           <span className="text-sm font-medium text-slate-100 block leading-tight">
             {label}
           </span>
@@ -524,8 +526,8 @@ export function CalmCheckboxRow({
               {description}
             </span>
           )}
-        </div>
-      </label>
+        </span>
+      </button>
 
       {checked && children && (
         <div className="mt-3 ml-6 pl-3.5 border-l border-slate-800 space-y-3">

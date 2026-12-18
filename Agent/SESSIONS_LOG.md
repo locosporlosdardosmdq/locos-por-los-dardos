@@ -2,8 +2,8 @@
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
 ## [Sesión 70] - 2026-12-18
-- **Objetivo:** Columna central `DARDOS` (3, 6, 9...), armado dual automático de zonas (por cantidad de zonas o por jugadores por zona), sistema *Desafiar a un jugador* con notificación dirigida y configurador de Cámara USB/Micrófono en `/perfil`.
-- **Cambios:** `MatchScoreSheetTable.tsx` con columna `DARDOS`; `groupSizingMode` (`BY_ZONES` | `BY_PLAYERS_PER_ZONE`) en `TournamentSettingsForm.tsx` y `TournamentGroupStage.tsx` sin relleno fantasma; creados `/api/desafios`, `ChallengePlayerPanel.tsx` y `ChallengeNotificationBanner.tsx`; creado `OnlineHardwareSettingsPanel.tsx` en `/perfil` conectado a `X01Board.tsx`.
+- **Objetivo:** Columna central `DARDOS` (3, 6, 9...), armado dual automático de zonas, *Desafiar a un jugador* en modal dedicado con notificación dirigida, panel Cámara USB/Micrófono en `/perfil` y fix de clic único en `CalmCheckboxRow`.
+- **Cambios:** `CalmCheckboxRow` unificado en un único `<button role="checkbox">` sin doble disparo por `<label>`; `ChallengePlayerPanel.tsx` convertido en modal limpio con buscador y lista completa sin recorte `overflow-hidden`; `MatchScoreSheetTable.tsx` con `DARDOS`; `groupSizingMode` en `TournamentSettingsForm.tsx` y `TournamentGroupStage.tsx`; `/api/desafios`, `ChallengeNotificationBanner.tsx` y `OnlineHardwareSettingsPanel.tsx`.
 - **Estado:** `npx tsc --noEmit` OK (0 errores).
 
 ## [Sesión 69] - 2026-12-18

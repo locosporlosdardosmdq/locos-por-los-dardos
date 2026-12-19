@@ -15,6 +15,24 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: 'Ingresa tu Email o Apodo para iniciar sesión.' }, { status: 400 });
       }
 
+      // Verificar si el email fue bloqueado permanentemente por Superadmin
+      const blockedCheck = await pool
+        .query(`SELECT data FROM platform_settings WHERE key = 'blocked_emails_v1' LIMIT 1;`)
+        .catch(() => ({ rows: [] as any[] }));
+      const blockedList: string[] = Array.isArray(blockedCheck.rows?.[0]?.data)
+        ? blockedCheck.rows[0].data.map((e: string) => String(e).toLowerCase())
+        : [];
+      if (blockedList.includes(idOrEmail)) {
+        return NextResponse.json(
+          {
+            success: false,
+            accountStatus: 'BLOCKED',
+            error: 'Esta dirección de correo fue bloqueada por la administración de la plataforma.',
+          },
+          { status: 403 }
+        );
+      }
+
       const res = await pool.query(
         `SELECT 
           p.id,
@@ -40,6 +58,7 @@ export async function POST(request: NextRequest) {
           p.club,
           p.association_role,
           p.age,
+          p.status,
           s.overall_avg,
           s.first_9_avg,
           s.matches_played,
@@ -142,6 +161,24 @@ export async function POST(request: NextRequest) {
       }
 
       const row = res.rows[0];
+
+      // Bloqueo de acceso según estado de la cuenta (suspendida, dada de baja o bloqueada por el administrador)
+      const accountStatus = String(row.status || 'ACTIVE').toUpperCase();
+      if (accountStatus !== 'ACTIVE') {
+        const statusMessages: Record<string, string> = {
+          SUSPENDED: 'Tu cuenta se encuentra suspendida temporalmente. Contacta a la organización para más información.',
+          INACTIVE: 'Tu cuenta fue dada de baja del padrón. Contacta a la organización si crees que se trata de un error.',
+          BLOCKED: 'Tu cuenta fue bloqueada por la administración de la plataforma.'
+        };
+        return NextResponse.json(
+          {
+            success: false,
+            accountStatus,
+            error: statusMessages[accountStatus] || 'Tu cuenta no está habilitada para ingresar.'
+          },
+          { status: 403 }
+        );
+      }
       const userProfile: PlayerProfile = {
         id: row.id,
         email: row.email,
@@ -185,6 +222,26 @@ export async function POST(request: NextRequest) {
       };
 
       return NextResponse.json({ success: true, profile: userProfile });
+    }
+
+    // 2. VERIFICAR ESTADO DE CUENTA DE UNA SESIÓN YA INICIADA (suspensión / bloqueo / baja)
+    if (action === 'STATUS') {
+      const key = (identifier || '').toLowerCase().trim();
+      if (!key) {
+        return NextResponse.json({ success: true, status: 'ACTIVE' });
+      }
+      const statusRes = await pool.query(
+        `SELECT p.status
+         FROM profiles p
+         LEFT JOIN users u ON p.user_id = u.id
+         WHERE LOWER(u.email) = $1 OR LOWER(p.nickname) = $1 OR p.id::text = $1 OR p.user_id::text = $1
+         LIMIT 1;`,
+        [key]
+      );
+      return NextResponse.json({
+        success: true,
+        status: String(statusRes.rows[0]?.status || 'ACTIVE').toUpperCase()
+      });
     }
 
     return NextResponse.json({ success: false, error: 'Acción no soportada.' }, { status: 400 });

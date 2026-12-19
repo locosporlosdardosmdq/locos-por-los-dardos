@@ -418,7 +418,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                       Única Liga Nacional Oficial de Argentina • Circuito Federal
                     </h5>
                     <p className="text-[11px] text-slate-300 mt-0.5">
-                      Clasificatoria oficial a torneos internacionales. Fechas online 1x pts y fechas presenciales oficiales con doble puntaje (<span className="text-amber-400 font-bold">⚡ x2 Pts</span>).
+                      Se disputa durante todo el año en torneos individuales y por parejas. Fechas online 1x pts y fechas presenciales oficiales con doble puntaje (<span className="text-amber-400 font-bold">⚡ x2 Pts</span>). No suma puntos para competencias oficiales de la PDC.
                     </p>
                   </div>
                 </div>

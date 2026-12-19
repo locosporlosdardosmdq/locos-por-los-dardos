@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { PlayerProfile, PlayerCategory } from '@/lib/types';
 import { 
   PROVINCIAS_ARGENTINA, 
@@ -34,6 +35,7 @@ import {
 } from 'lucide-react';
 
 export const OnboardingProfileModal: React.FC = () => {
+  const pathname = usePathname();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -89,6 +91,32 @@ export const OnboardingProfileModal: React.FC = () => {
 
   // Si el perfil ya fue completado, no mostrar el modal bloqueante
   if (profile.isProfileComplete === true) {
+    return null;
+  }
+
+  // No bloquear rutas públicas, enlaces de Espectador, Mesa de Control ni cámara remota QR en ventanas de incógnito
+  const searchStr = typeof window !== 'undefined' ? window.location.search : '';
+  const hasPublicOrDeskParams =
+    searchStr.includes('modo=espectador') ||
+    searchStr.includes('spectator=1') ||
+    searchStr.includes('deskToken=');
+
+  const isPublicBrowsingRoute =
+    pathname === '/' ||
+    pathname === '/anotador/camara-movil' ||
+    pathname === '/anotador/camara-popout' ||
+    pathname === '/torneos/tv-bracket' ||
+    pathname === '/jugadores' ||
+    pathname?.startsWith('/jugadores/') ||
+    pathname === '/ranking' ||
+    pathname === '/reglamento' ||
+    pathname === '/asociacion' ||
+    (pathname?.startsWith('/torneos') &&
+      !pathname.endsWith('/nuevo') &&
+      !pathname.endsWith('/configuracion') &&
+      !pathname.endsWith('/inscripcion'));
+
+  if (hasPublicOrDeskParams || isPublicBrowsingRoute) {
     return null;
   }
 

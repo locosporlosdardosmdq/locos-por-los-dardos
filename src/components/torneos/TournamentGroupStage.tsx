@@ -73,6 +73,7 @@ interface TournamentGroupStageProps {
   enrolledPlayers?: GroupEnrolledPlayer[];
   isDoubles?: boolean;
   isAdmin?: boolean;
+  isReadOnly?: boolean;
   savedGroupData?: any;
   onLaunchMatch: (match: GroupMatch, mode: 'LIVE' | 'ONLINE') => void;
   onAdvanceToBracket?: (qualifiedPlayers: GroupPlayer[], bracketMatches: TournamentBracketMatch[]) => void;
@@ -92,6 +93,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
   enrolledPlayers = [],
   isDoubles = false,
   isAdmin = true,
+  isReadOnly = false,
   savedGroupData,
   onLaunchMatch,
   onAdvanceToBracket,
@@ -452,40 +454,47 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
         </div>
 
         {/* CONTROLES DE CLASIFICACIÓN Y ARMAR PLAYOFFS */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-[#07090e] px-3 py-1.5 rounded-xl border border-slate-700">
-            <label className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5 whitespace-nowrap">
-              <Trophy className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Pasan a Playoffs:</span>
-            </label>
-            <select
-              value={qualifiersCount}
-              onChange={(e) => {
-                const val = Math.max(1, Number(e.target.value));
-                setQualifiersCount(val);
-                if (onUpdateQualifiersPerGroup) onUpdateQualifiersPerGroup(val);
-              }}
-              className="bg-[#111622] border border-emerald-500/60 rounded-lg px-2 py-0.5 text-xs font-black text-emerald-300 focus:outline-none focus:border-emerald-400 cursor-pointer"
-            >
-              <option value={1}>🥇 Solo el 1º (Puntero)</option>
-              <option value={2}>🥈 Primeros 2 (1º y 2º)</option>
-              <option value={3}>🥉 Primeros 3</option>
-              <option value={4}>🎖️ Primeros 4</option>
-            </select>
-          </div>
+        {isAdmin && !isReadOnly ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 bg-[#07090e] px-3 py-1.5 rounded-xl border border-slate-700">
+              <label className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5 whitespace-nowrap">
+                <Trophy className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Pasan a Playoffs:</span>
+              </label>
+              <select
+                value={qualifiersCount}
+                onChange={(e) => {
+                  const val = Math.max(1, Number(e.target.value));
+                  setQualifiersCount(val);
+                  if (onUpdateQualifiersPerGroup) onUpdateQualifiersPerGroup(val);
+                }}
+                className="bg-[#111622] border border-emerald-500/60 rounded-lg px-2 py-0.5 text-xs font-black text-emerald-300 focus:outline-none focus:border-emerald-400 cursor-pointer"
+              >
+                <option value={1}>🥇 Solo el 1º (Puntero)</option>
+                <option value={2}>🥈 Primeros 2 (1º y 2º)</option>
+                <option value={3}>🥉 Primeros 3</option>
+                <option value={4}>🎖️ Primeros 4</option>
+              </select>
+            </div>
 
-          {onAdvanceToBracket && (
-            <button
-              onClick={handleAdvanceAllToPlayoffs}
-              className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-2 transition-all shadow-lg shadow-amber-400/25 active:scale-95"
-              title="Generar los cruces de playoffs en base a las posiciones de cada grupo y armar la llave eliminatoria"
-            >
-              <Trophy className="w-4 h-4 fill-black" />
-              <span>Armar Llave de Playoffs ({qualifiersCount * effectiveGroupsCount} Equipos)</span>
-              <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-            </button>
-          )}
-        </div>
+            {onAdvanceToBracket && (
+              <button
+                onClick={handleAdvanceAllToPlayoffs}
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-2 transition-all shadow-lg shadow-amber-400/25 active:scale-95"
+                title="Generar los cruces de playoffs en base a las posiciones de cada grupo y armar la llave eliminatoria"
+              >
+                <Trophy className="w-4 h-4 fill-black" />
+                <span>Armar Llave de Playoffs ({qualifiersCount * effectiveGroupsCount} Equipos)</span>
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="px-3 py-1.5 rounded-xl bg-[#07090e] border border-slate-800 text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Clasifican los primeros {qualifiersCount} de cada zona</span>
+          </div>
+        )}
       </div>
 
       {/* RENDERIZADO DE ZONAS Y SUS PARTIDAS AGRUPADAS */}
@@ -636,7 +645,7 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                     <Target className="w-4 h-4 text-[#ef4444]" />
-                    <span>Partidas Agrupadas • Zona {zoneLetter} (Toca para jugar o anotar)</span>
+                    <span>Partidas Agrupadas • Zona {zoneLetter} {!isReadOnly && '(Toca para jugar o anotar)'}</span>
                   </h4>
                   <span className="text-[11px] text-slate-400">
                     Al mejor de {bestOfLegs} legs (primero a {Math.ceil(bestOfLegs / 2)})
@@ -650,8 +659,12 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
                     return (
                       <div
                         key={m.id}
-                        onClick={() => setActiveDispatchMatch({ match: m, zoneIndex: zoneIdx })}
-                        className={`p-3 rounded-2xl border transition-all cursor-pointer group shadow-md ${isFinished
+                        onClick={() => {
+                          if (!isReadOnly) {
+                            setActiveDispatchMatch({ match: m, zoneIndex: zoneIdx });
+                          }
+                        }}
+                        className={`p-3 rounded-2xl border transition-all ${isReadOnly ? 'cursor-default' : 'cursor-pointer group'} shadow-md ${isFinished
                           ? 'bg-[#0f1422] border-slate-800 hover:border-slate-600'
                           : 'bg-[#0f1422] border-[#ef4444]/40 hover:border-[#00e676]'
                           }`}

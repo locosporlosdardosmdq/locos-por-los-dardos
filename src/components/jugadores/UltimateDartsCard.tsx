@@ -67,7 +67,7 @@ export interface UltimateDartsCardData {
   tournamentsWonList?: Array<{ id?: string; name: string; year: number; stage?: string }>;
   recentHistory?: RecentHistoryItem[];
   scopedStats?: any;
-  status?: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
+  status?: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' | 'BLOCKED';
   birthDate?: string;
   age?: number;
   role?: 'SUPERADMIN' | 'ADMIN' | 'ORGANIZER' | 'PLAYER';

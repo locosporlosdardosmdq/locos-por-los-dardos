@@ -426,6 +426,23 @@ export async function POST(request: NextRequest) {
     const nickname = (profile.nickname || profile.fullName || 'Jugador').trim();
     const fullName = (profile.fullName || nickname).trim();
 
+    // Verificar si el email figura en la lista negra de correos bloqueados por Superadmin
+    const blockedRes = await pool
+      .query(`SELECT data FROM platform_settings WHERE key = 'blocked_emails_v1' LIMIT 1;`)
+      .catch(() => ({ rows: [] as any[] }));
+    const blockedEmails: string[] = Array.isArray(blockedRes.rows?.[0]?.data)
+      ? blockedRes.rows[0].data.map((e: string) => String(e).toLowerCase())
+      : [];
+    if (blockedEmails.includes(email)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Esta dirección de correo electrónico ha sido bloqueada por la administración.',
+        },
+        { status: 403 }
+      );
+    }
+
     // Buscar si ya existe el usuario
     const userRes = await pool.query(
       `SELECT id, email FROM users WHERE LOWER(email) = $1 LIMIT 1;`,
@@ -448,9 +465,22 @@ export async function POST(request: NextRequest) {
 
     // 2. Upsert en tabla `profiles` (estrictamente vinculado a este user_id, no suplantable por apodo)
     const profileRes = await pool.query(
-      `SELECT id FROM profiles WHERE user_id = $1 LIMIT 1;`,
+      `SELECT id, status FROM profiles WHERE user_id = $1 LIMIT 1;`,
       [userId]
     );
+
+    if (
+      profileRes.rows.length > 0 &&
+      (profileRes.rows[0].status === 'BLOCKED' || profileRes.rows[0].status === 'SUSPENDED')
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Esta cuenta se encuentra suspendida o bloqueada por la administración.',
+        },
+        { status: 403 }
+      );
+    }
 
     const category = profile.category || 'INTERMEDIA';
     const estimatedAvg = profile.estimatedAvg || (profile.stats?.overallAvg) || 45.0;
@@ -662,6 +692,10 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    if (status && !['ACTIVE', 'SUSPENDED', 'INACTIVE', 'BLOCKED'].includes(String(status))) {
+      return NextResponse.json({ success: false, error: 'Estado de cuenta inválido.' }, { status: 400 });
+    }
+
     const computedPatchAge = age || (birthDate ? calculateAgeFromBirthDate(birthDate) : null);
     const pool = getDbPool();
     await pool.query(
@@ -691,6 +725,35 @@ export async function PATCH(request: NextRequest) {
       ]
     );
 
+    // Si se bloquea o desbloquea al jugador, sincronizar su email en `blocked_emails_v1`
+    if (status === 'BLOCKED' || status === 'ACTIVE') {
+      try {
+        const emailLookup = await pool.query(
+          `SELECT u.email FROM profiles p JOIN users u ON p.user_id = u.id WHERE p.id::text = $1 OR p.user_id::text = $1 LIMIT 1;`,
+          [id]
+        );
+        const targetEmail = String(emailLookup.rows?.[0]?.email || '').toLowerCase().trim();
+        if (targetEmail && targetEmail !== 'marianodeux@gmail.com') {
+          const bRes = await pool
+            .query(`SELECT data FROM platform_settings WHERE key = 'blocked_emails_v1' LIMIT 1;`)
+            .catch(() => ({ rows: [] as any[] }));
+          const currentList: string[] = Array.isArray(bRes.rows?.[0]?.data)
+            ? bRes.rows[0].data.map((e: string) => String(e).toLowerCase())
+            : [];
+          const nextList =
+            status === 'BLOCKED'
+              ? Array.from(new Set([...currentList, targetEmail]))
+              : currentList.filter((e) => e !== targetEmail);
+          await pool.query(
+            `INSERT INTO platform_settings (key, data, updated_at)
+             VALUES ('blocked_emails_v1', $1, NOW())
+             ON CONFLICT (key) DO UPDATE SET data = $1, updated_at = NOW();`,
+            [JSON.stringify(nextList)]
+          );
+        }
+      } catch {}
+    }
+
     // Si se actualizó el rol, sincronizar también en users
     if (role && (role === 'PLAYER' || role === 'ORGANIZER' || role === 'ADMIN' || role === 'SUPERADMIN')) {
       await pool.query(
@@ -706,3 +769,103 @@ export async function PATCH(request: NextRequest) {
   }
 }
 
+
+// DELETE: Eliminación definitiva de un jugador (perfil, estadísticas y usuario). Solo administradores.
+export async function DELETE(request: NextRequest) {
+  try {
+    if (!isAuthorizedAdmin(request)) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado. Se requieren credenciales de administrador.' },
+        { status: 401 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const id = (searchParams.get('id') || '').trim();
+    const alsoBlockEmail = searchParams.get('blockEmail') === '1';
+    if (!id) {
+      return NextResponse.json({ success: false, error: 'ID de jugador requerido.' }, { status: 400 });
+    }
+
+    const pool = getDbPool();
+    const found = await pool.query(
+      `SELECT p.id, p.user_id, p.nickname, u.email
+       FROM profiles p
+       LEFT JOIN users u ON p.user_id = u.id
+       WHERE p.id::text = $1 OR p.user_id::text = $1
+       LIMIT 1;`,
+      [id]
+    );
+
+    if (found.rows.length === 0) {
+      return NextResponse.json({ success: false, error: 'Jugador no encontrado.' }, { status: 404 });
+    }
+
+    const target = found.rows[0];
+    const targetEmail = String(target.email || '').toLowerCase();
+    if (targetEmail === 'marianodeux@gmail.com' || String(target.nickname || '').toUpperCase() === 'ICEMAN') {
+      return NextResponse.json(
+        { success: false, error: 'El perfil de Superadministrador no puede eliminarse.' },
+        { status: 403 }
+      );
+    }
+
+    try {
+      if (target.user_id) {
+        await pool.query(`DELETE FROM player_stats WHERE user_id = $1;`, [target.user_id]);
+      }
+      await pool.query(`DELETE FROM profiles WHERE id = $1;`, [target.id]);
+      if (target.user_id) {
+        await pool.query(`DELETE FROM users WHERE id = $1;`, [target.user_id]);
+      }
+    } catch (fkErr: any) {
+      console.error('[API /api/jugadores DELETE FK Error]:', fkErr.message);
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'El jugador tiene registros vinculados (torneos, partidas o inscripciones). Usa "Bloquear" o "Dar de baja" para conservar su historial.'
+        },
+        { status: 409 }
+      );
+    }
+
+    // Limpiar estadísticas por ámbito del jugador eliminado
+    try {
+      const scopedRes = await pool.query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`);
+      const data = scopedRes.rows?.[0]?.data;
+      if (data && typeof data === 'object') {
+        const cleaned = { ...data };
+        delete cleaned[String(target.id)];
+        if (target.user_id) delete cleaned[String(target.user_id)];
+        if (target.nickname) delete cleaned[String(target.nickname).toLowerCase()];
+        await pool.query(
+          `UPDATE platform_settings SET data = $1, updated_at = NOW() WHERE key = 'players_scoped_stats_v1';`,
+          [JSON.stringify(cleaned)]
+        );
+      }
+    } catch {}
+
+    if (alsoBlockEmail && targetEmail) {
+      try {
+        const bRes = await pool
+          .query(`SELECT data FROM platform_settings WHERE key = 'blocked_emails_v1' LIMIT 1;`)
+          .catch(() => ({ rows: [] as any[] }));
+        const currentList: string[] = Array.isArray(bRes.rows?.[0]?.data)
+          ? bRes.rows[0].data.map((e: string) => String(e).toLowerCase())
+          : [];
+        const nextList = Array.from(new Set([...currentList, targetEmail]));
+        await pool.query(
+          `INSERT INTO platform_settings (key, data, updated_at)
+           VALUES ('blocked_emails_v1', $1, NOW())
+           ON CONFLICT (key) DO UPDATE SET data = $1, updated_at = NOW();`,
+          [JSON.stringify(nextList)]
+        );
+      } catch {}
+    }
+
+    return NextResponse.json({ success: true, deleted: { id: target.id, email: target.email || null, blockedEmail: alsoBlockEmail } });
+  } catch (err: any) {
+    console.error('[API /api/jugadores DELETE Error]:', err.message);
+    return NextResponse.json({ success: false, error: 'Error al eliminar al jugador.' }, { status: 500 });
+  }
+}

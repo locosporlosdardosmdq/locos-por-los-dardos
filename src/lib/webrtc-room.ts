@@ -162,8 +162,29 @@ export async function hostPeerRoom(
       }
     });
 
-    // Escuchar llamadas entrantes de video del rival
+    // Escuchar llamadas entrantes de video del rival o espectadores públicos autorizados
     p.on('call', (call: any) => {
+      const isSpectatorCall =
+        call?.metadata?.role === 'SPECTATOR' ||
+        String(call?.peer || '').startsWith('lpld-spec-');
+
+      if (isSpectatorCall) {
+        const blockSpectators =
+          typeof window !== 'undefined' &&
+          localStorage.getItem('lpld_block_spectator_cam') === '1';
+
+        if (blockSpectators || !localMediaStream) {
+          try {
+            call.close();
+          } catch {}
+          return;
+        }
+
+        call.answer(localMediaStream);
+        optimizePeerConnectionBitrate(call.peerConnection);
+        return;
+      }
+
       console.log('[WebRTC Host] Recibida llamada entrante de cámara/audio del rival');
       incomingCall = call;
 

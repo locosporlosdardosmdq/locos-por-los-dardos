@@ -321,15 +321,18 @@ export const LeagueManager: React.FC<LeagueManagerProps> = ({
                 </div>
               )}
 
-              {/* Aviso especial de Clasificatorio Internacional si es Nacional */}
+              {/* Cómo funciona la Liga Nacional */}
               {selectedLeague.scope === 'NATIONAL' && (
                 <div className="p-3.5 rounded-2xl bg-[#38bdf8]/10 border border-[#38bdf8]/30 max-w-sm text-xs space-y-1">
                   <span className="font-black text-[#38bdf8] flex items-center gap-1.5">
                     <Globe className="w-4 h-4" />
-                    <span>Clasificatorio a Torneos Internacionales</span>
+                    <span>Una liga que se juega todo el año</span>
                   </span>
                   <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Los mejores jugadores de esta tabla clasificarán directamente para representar a Argentina en certámenes internacionales de la PDC y WDF. Las fechas presenciales en Mar del Plata otorgan puntuación doble obligatoria.
+                    Se compite durante toda la temporada, en torneos individuales y por parejas. Las fechas online suman puntos normales (x1) y las fechas presenciales suman el doble (x2) para el ranking de jugadores.
+                  </p>
+                  <p className="text-[10px] text-slate-400 leading-relaxed">
+                    Los puntos de esta liga y de cualquier torneo creado en la plataforma no suman para competencias oficiales de la PDC.
                   </p>
                 </div>
               )}

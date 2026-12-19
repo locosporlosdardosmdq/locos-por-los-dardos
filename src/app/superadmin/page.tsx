@@ -33,6 +33,7 @@ import {
   Sparkles, 
   ArrowLeft,
   PauseCircle,
+  Ban,
   UserX,
   Building2, 
   Landmark, 
@@ -653,16 +654,31 @@ export default function SuperadminPage() {
 
   // Modificar estado de jugador (Activo, Suspendido, Dado de Baja) sin perder métricas
   const [isUpdatingStatus, setIsUpdatingStatus] = useState<string | null>(null);
-  const handleUpdatePlayerStatusFromAdmin = async (player: any, newStatus: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE') => {
+  const [pendingPlayerAction, setPendingPlayerAction] = useState<{
+    player: any;
+    action: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' | 'BLOCKED' | 'DELETE';
+  } | null>(null);
+  const [deleteEmailConfirm, setDeleteEmailConfirm] = useState('');
+  const [blockEmailOnDelete, setBlockEmailOnDelete] = useState(true);
+  const [playerActionError, setPlayerActionError] = useState<string | null>(null);
+  const handleUpdatePlayerStatusFromAdmin = async (
+    player: any,
+    newStatus: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' | 'BLOCKED',
+    skipConfirm: boolean = false
+  ) => {
     const isIceman = player.nickname?.toUpperCase() === 'ICEMAN' || player.email?.toLowerCase() === 'marianodeux@gmail.com';
     if (isIceman) {
       alert('El perfil de Super Administrador (ICEMAN) no puede ser suspendido ni dado de baja.');
       return;
     }
 
-    const actionName = newStatus === 'ACTIVE' ? 'reactivar' : newStatus === 'SUSPENDED' ? 'suspender' : 'dar de baja';
+    const actionName = newStatus === 'ACTIVE' ? 'reactivar' : newStatus === 'SUSPENDED' ? 'suspender' : newStatus === 'BLOCKED' ? 'bloquear' : 'dar de baja';
     const confirmMsg = `¿Confirmas ${actionName} a "${player.nickname || player.name}"?\n\nSus partidas jugadas, promedios y estadísticas históricas se mantendrán 100% intactas en la base de datos.`;
-    if (!window.confirm(confirmMsg)) return;
+    if (!skipConfirm) {
+      setPlayerActionError(null);
+      setPendingPlayerAction({ player, action: newStatus });
+      return;
+    }
 
     try {
       setIsUpdatingStatus(player.id);
@@ -672,11 +688,12 @@ export default function SuperadminPage() {
         body: JSON.stringify({ id: player.id, status: newStatus })
       });
       if (res.ok) {
-        const label = newStatus === 'ACTIVE' ? 'reactivado' : newStatus === 'SUSPENDED' ? 'suspendido' : 'dado de baja';
-        setSaveSuccessMsg(`¡Jugador ${player.nickname || player.name} ${label} con éxito! Historial preservado.`);
+        const label = newStatus === 'ACTIVE' ? 'reactivado' : newStatus === 'SUSPENDED' ? 'suspendido' : newStatus === 'BLOCKED' ? 'bloqueado' : 'dado de baja';
+        setSaveSuccessMsg(`Jugador ${player.nickname || player.name} (${player.email || 'sin email'}) ${label} con éxito.`);
+        setPendingPlayerAction(null);
         await loadRegisteredPlayers();
       } else {
-        alert('Error al actualizar el estado del jugador en el servidor.');
+        setPlayerActionError('Error al actualizar el estado del jugador en el servidor.');
       }
     } catch (err) {
       console.error('Error updating player status:', err);
@@ -684,6 +701,32 @@ export default function SuperadminPage() {
     } finally {
       setIsUpdatingStatus(null);
       setTimeout(() => setSaveSuccessMsg(null), 3500);
+    }
+  };
+
+  // Eliminar definitivamente a un jugador (perfil, estadísticas y usuario)
+  const handleDeletePlayerFromAdmin = async (player: any) => {
+    try {
+      setIsUpdatingStatus(player.id);
+      const blockFlag = blockEmailOnDelete ? '&blockEmail=1' : '';
+      const res = await fetch(`/api/jugadores?id=${encodeURIComponent(player.id)}${blockFlag}`, {
+        method: 'DELETE',
+        headers: getAdminRequestHeaders()
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
+        setSaveSuccessMsg(`Jugador ${player.nickname || player.name} (${player.email || 'sin email'}) eliminado definitivamente.`);
+        setPendingPlayerAction(null);
+        setDeleteEmailConfirm('');
+        await loadRegisteredPlayers();
+      } else {
+        setPlayerActionError(data?.error || 'No se pudo eliminar al jugador en el servidor.');
+      }
+    } catch (err) {
+      setPlayerActionError('Error de red al eliminar al jugador.');
+    } finally {
+      setIsUpdatingStatus(null);
+      setTimeout(() => setSaveSuccessMsg(null), 4000);
     }
   };
 
@@ -1873,7 +1916,7 @@ export default function SuperadminPage() {
                         type="text"
                         value={demographicsSearchFilter}
                         onChange={(e) => setDemographicsSearchFilter(e.target.value)}
-                        placeholder="Nombre, apodo, club..."
+                        placeholder="Nombre, apodo, email, club..."
                         className="w-full bg-transparent text-white font-bold text-xs placeholder:text-slate-600 focus:outline-none"
                       />
                     </div>
@@ -1925,9 +1968,11 @@ export default function SuperadminPage() {
                               </div>
                               <div>
                                 <span className="font-bold text-white block">{player.name}</span>
-                                <span className="text-[10px] text-slate-400">
-                                  {player.email || 'Sin email público'}
-                                  {player.age ? ` • 🎂 ${player.age} años` : ''}
+                                <span className="text-[10px] text-slate-300 font-mono block">
+                                  {player.email || 'Sin email registrado'}
+                                </span>
+                                <span className="text-[10px] text-slate-500">
+                                  {player.age ? `🎂 ${player.age} años` : ''}
                                 </span>
                               </div>
                             </div>
@@ -2006,6 +2051,12 @@ export default function SuperadminPage() {
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-red-500/15 text-red-400 border border-red-500/30">
                                 <UserX className="w-3 h-3 text-red-400" />
                                 <span>Dado de Baja</span>
+                              </span>
+                            )}
+                            {currentStatus === 'BLOCKED' && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-rose-600/20 text-rose-300 border border-rose-500/40">
+                                <Ban className="w-3 h-3 text-rose-300" />
+                                <span>Bloqueado</span>
                               </span>
                             )}
                           </td>
@@ -2087,6 +2138,43 @@ export default function SuperadminPage() {
                                     </button>
                                   </>
                                 )}
+                                {currentStatus === 'BLOCKED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdatePlayerStatusFromAdmin(player, 'ACTIVE')}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-[#00e676] border border-emerald-500/30 text-[10px] font-bold flex items-center gap-1 transition-all"
+                                    title="Desbloquear y habilitar nuevamente al jugador"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Desbloquear</span>
+                                  </button>
+                                )}
+
+                                {currentStatus !== 'BLOCKED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdatePlayerStatusFromAdmin(player, 'BLOCKED')}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 text-[10px] font-bold flex items-center gap-1 transition-all"
+                                    title="Bloquear el acceso del jugador a la plataforma"
+                                  >
+                                    <Ban className="w-3 h-3" />
+                                    <span>Bloquear</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPlayerActionError(null);
+                                    setDeleteEmailConfirm('');
+                                    setPendingPlayerAction({ player, action: 'DELETE' });
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-red-600/30 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-500/50 text-[10px] font-bold flex items-center gap-1 transition-all"
+                                  title="Eliminar definitivamente al jugador"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>Eliminar</span>
+                                </button>
                               </div>
                             )}
                           </td>
@@ -2096,6 +2184,129 @@ export default function SuperadminPage() {
                   </tbody>
                 </table>
               </div>
+
+              {/* DIÁLOGO COMPACTO DE CONFIRMACIÓN DE MODERACIÓN (IDENTIFICANDO EMAIL DE REGISTRO) */}
+              {pendingPlayerAction && (
+                <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-md bg-[#0b0f19] border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+                    <div className="space-y-1">
+                      <h4 className="text-base font-bold text-white">
+                        {pendingPlayerAction.action === 'DELETE'
+                          ? 'Eliminar jugador definitivamente'
+                          : pendingPlayerAction.action === 'BLOCKED'
+                          ? 'Bloquear jugador y correo electrónico'
+                          : pendingPlayerAction.action === 'SUSPENDED'
+                          ? 'Suspender jugador temporalmente'
+                          : pendingPlayerAction.action === 'INACTIVE'
+                          ? 'Dar de baja del padrón activo'
+                          : 'Reactivar / Desbloquear cuenta de jugador'}
+                      </h4>
+                      <p className="text-xs text-slate-400">
+                        Verifica los datos de registro antes de aplicar la acción sobre esta cuenta:
+                      </p>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-[#0f1422] border border-slate-800 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400">Jugador:</span>
+                        <span className="font-bold text-white">
+                          {pendingPlayerAction.player.name} (@{pendingPlayerAction.player.nickname})
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400">Email de registro:</span>
+                        <span className="font-mono font-semibold text-[#00e676] break-all">
+                          {pendingPlayerAction.player.email || 'Sin email registrado'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400">Estado actual:</span>
+                        <span className="text-slate-200 font-semibold">
+                          {pendingPlayerAction.player.status || 'ACTIVE'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {pendingPlayerAction.action === 'DELETE'
+                        ? 'Esta acción borrará la ficha y el usuario de la base de datos. Si el jugador ya disputó llaves oficiales, puedes optar por Bloquear para conservar la integridad histórica.'
+                        : pendingPlayerAction.action === 'BLOCKED'
+                        ? 'Se bloqueará el ingreso de esta cuenta y su correo electrónico quedará inhabilitado para volver a registrarse en la plataforma.'
+                        : pendingPlayerAction.action === 'SUSPENDED'
+                        ? 'El jugador no podrá iniciar sesión ni aparecerá en el directorio público mientras esté suspendido, conservando intacto su historial.'
+                        : pendingPlayerAction.action === 'INACTIVE'
+                        ? 'La ficha pasará a estado inactivo sin perder sus estadísticas históricas.'
+                        : 'La cuenta volverá a estar activa y si su correo estaba bloqueado quedará habilitado nuevamente.'}
+                    </p>
+
+                    {pendingPlayerAction.action === 'DELETE' && pendingPlayerAction.player.email && (
+                      <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer select-none p-2.5 rounded-lg bg-[#0f1422] border border-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={blockEmailOnDelete}
+                          onChange={(e) => setBlockEmailOnDelete(e.target.checked)}
+                          className="rounded border-slate-600 bg-black accent-rose-500"
+                        />
+                        <span>
+                          Bloquear también el correo <strong>{pendingPlayerAction.player.email}</strong> para que no vuelva a registrarse
+                        </span>
+                      </label>
+                    )}
+
+                    {playerActionError && (
+                      <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-200">
+                        {playerActionError}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={Boolean(isUpdatingStatus)}
+                        onClick={() => {
+                          setPendingPlayerAction(null);
+                          setPlayerActionError(null);
+                        }}
+                        className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200"
+                      >
+                        Cancelar
+                      </button>
+
+                      {pendingPlayerAction.action === 'DELETE' ? (
+                        <button
+                          type="button"
+                          disabled={Boolean(isUpdatingStatus)}
+                          onClick={() => handleDeletePlayerFromAdmin(pendingPlayerAction.player)}
+                          className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-bold text-white"
+                        >
+                          {isUpdatingStatus ? 'Eliminando...' : 'Confirmar eliminación'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={Boolean(isUpdatingStatus)}
+                          onClick={() =>
+                            handleUpdatePlayerStatusFromAdmin(
+                              pendingPlayerAction.player,
+                              pendingPlayerAction.action as 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' | 'BLOCKED',
+                              true
+                            )
+                          }
+                          className={`px-4 py-2 rounded-lg text-xs font-bold ${
+                            pendingPlayerAction.action === 'BLOCKED'
+                              ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                              : pendingPlayerAction.action === 'ACTIVE'
+                              ? 'bg-[#00e676] hover:bg-[#00c864] text-[#07090e]'
+                              : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                          }`}
+                        >
+                          {isUpdatingStatus ? 'Aplicando...' : 'Confirmar acción'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

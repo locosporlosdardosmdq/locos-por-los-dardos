@@ -12,16 +12,16 @@
 - `/` — Landing, Hero de torneos, accesos rápidos, ranking previo y sedes.
 - `/torneos` — Listado de torneos activos, ligas e historial (`TournamentManager.tsx`).
 - `/torneos/nuevo` — Página dedicada (sin modal) para crear torneo con *Calm Sport UI* y revelación progresiva estilo N01.
-- `/torneos/[id]` — Página dedicada del torneo (Resumen, Inscriptos, Cuadro/Zonas, Podio) con URL compartible.
+- `/torneos/[id]` — Página dedicada del torneo (Resumen, Inscriptos, Cuadro/Zonas, Podio), con soporte sin login para **Vista Espectador** (`?modo=espectador`, llave en solo lectura + visor WebRTC de cámara en vivo `TournamentSpectatorLivePanel.tsx`) y **Modo Mesa de Control / Planillero** (`?deskToken=...`, acreditación y carga de resultados sin permisos destructivos).
 - `/torneos/[id]/configuracion` — Página dedicada de configuración integral del torneo (reemplaza `EditTournamentModal`).
 - `/torneos/[id]/inscripcion` — Página dedicada de inscripción y acreditación al torneo (reemplaza modales pesados de inscripción).
 - `/torneos/tv-bracket` — Vista pantalla completa para TV 32" sin scroll (`NakkaTvBracketView.tsx`).
-- `/anotador` y `/anotador/camara-popout` — Marcador táctil en vivo X01 + Cricket (`DartScorer`, `X01Board`, `CricketBoard`) y 2ª pantalla TV WebRTC.
+- `/anotador`, `/anotador/camara-movil` y `/anotador/camara-popout` — Marcador táctil en vivo X01 + Cricket (`DartScorer`, `X01Board`, `CricketBoard`), transmisor móvil de cámara trasera vía QR (`companion-camera.ts`) y 2ª pantalla TV WebRTC.
 - `/jugadores` y `/jugadores/[id]` — Directorio federal/internacional (`PlayerDirectory`) y página pública de ficha + carta coleccionable (`UltimateDartsCard`).
 - `/ranking` — Ranking nacional y cartelera de récords (`NationalRankings`, `MortalKombatStats`).
 - `/perfil` — Registro, perfil deportivo, métricas separadas en 4 ámbitos (`RegisterAndProfile`) y pestaña **Cámara & Audio Online** (`OnlineHardwareSettingsPanel`, compatible con cámaras USB de aros Autodarts + rotación + medidor de voz).
 - `/asociacion` y `/reglamento` — Organigrama institucional, datos bancarios y reglamento oficial / baremo.
-- `/superadmin` — Panel exclusivo `SUPERADMIN` (Inscriptos Presencial, Cuotas, Demografía, Vitrinas, Comisión Directiva).
+- `/superadmin` — Panel exclusivo `SUPERADMIN` (Inscriptos Presencial, Cuotas, Demografía + moderación `SUSPENDED`/`BLOCKED`/`DELETE` por email de registro con bloqueo de re-registro en `blocked_emails_v1`, Vitrinas, Comisión Directiva).
 - `/tienda` — E-commerce preservado en código (oculto temporalmente de la navegación).
 
 ### APIs (`src/app/api/`) y Librerías (`src/lib/`)
@@ -38,14 +38,11 @@
    - Tableros en vivo (`X01Board`, `CricketBoard`) $\rightarrow$ Botones táctiles directos de 1 toque (nunca desplegables en tiro).
 3. **Política Anti-Modales:** Formularios de configuración, creación, inscripción y fichas viven en **rutas dedicadas** o paneles colapsables inline. Solo se admiten emergentes compactos para: (a) confirmaciones destructivas, (b) login contextual rápido, (c) resumen final post-partido y (d) popover rápido de acción sobre un cruce de la llave (`MatchDispatcher`). Prohibido `window.alert()` / `window.confirm()`.
 4. **Identidad & Layout:** `BrandLogo` mantiene +25% de tamaño para Darderos MDQ. `AppSidebar` en desktop opera por hover puro (`lg:pl-20` fijo, 0 layout shift).
-5. **Separación Estricta de Estadísticas (4 Ámbitos):** `INDIVIDUAL`, `LOCAL_LEAGUE` / `STANDALONE_TOURNAMENT` (aisladas por `byCompetitionId`), `NATIONAL_LEAGUE` (Online `1x`, Presencial Oficial `2x`), y `BOT` (100% aislado de métricas humanas).
+5. **Separación Estricta de Estadísticas y Ranking Anual:** `INDIVIDUAL`, `LOCAL_LEAGUE` / `STANDALONE_TOURNAMENT` (aisladas por `byCompetitionId`), `NATIONAL_LEAGUE` (circuito anual individual y parejas: Online `1x`, Presencial `2x`, sin puntos para competencias oficiales PDC), y `BOT` (100% aislado de métricas humanas).
 6. **Seguridad & Cuota Vercel:** Nunca guardar avatares Base64 crudos pesados ni incrustarlos en `tournaments.data` (`sanitizeTournamentPayload`). Respetar `isAuthorizedAdmin()` / tokens en mutaciones y nunca hacer bypass de OTP en login ni acceder a Superadmin fuera de `marianodeux@gmail.com`.
 
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
-- [x] **Fase 0:** Arquitectura Hot/Cold en `Agent/` (< 8 KB) + reglas bajo demanda en `.agents/rules/`.
-- [x] **Fase 1:** Componentes universales `SelectDropdown` y `MultiSelectCheckboxDropdown` (*Calm Sport UI*).
-- [x] **Fase 2:** Desmodalización de Torneos (`/torneos/nuevo`, `/torneos/[id]`, `/torneos/[id]/configuracion`, `/torneos/[id]/inscripcion`) y ficha pública `/jugadores/[id]`.
-- [x] **Fase 2b:** Restauración de fotos subidas + estudio común Darderos MDQ en cartas + recorte IA de fondo en navegador (`portrait-cutout.ts`), selector inteligente de dardos al cierre (1/2/3), planilla 2 columnas en `/anotador`, y retención SQL permanente de historial oficial (`player_match_history`).
+- [x] **Fase 0–2c:** Arquitectura Hot/Cold en `Agent/` (< 8 KB), controles `CalmSelect`, rutas dedicadas sin modales en Torneos/Jugadores, recorte IA de fotos + estudio Darderos MDQ, dardos de cierre + columna `DARDOS`, desafíos 1v1 dirigidos, QR real de celular como cámara (`camara-movil`), modos *Espectador* y *Mesa de Control* sin login forzado, moderación por email en `/superadmin` y aclaración oficial anual `x2` sin puntos PDC.
 - [ ] **Fase 3:** Desmodalización de `MatchGameSettings.tsx` (eliminar sus 5 modales internos) y modularización progresiva de monolitos (`TournamentManager.tsx`, `superadmin/page.tsx`, `X01Board.tsx`).
 - [ ] **Fase 4 (Liderazgo Mundial):** Automatización de pistas en clubes (*Auto-Board + Perdedor Anota* con QR por diana), Matchmaking Online 1v1 por ELO con *AVG Verificado por Cámara*, Modo Tablet Apaisado Offline-First, Entrenador de Dobles (*Bob's 27* / *121*) e i18n global (`next-intl`).
 - [ ] **Exportación Física:** Generación de PDF/PNG imprimible del cuadro de torneo para cartelera de club.

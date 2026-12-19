@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 71] - 2026-12-19
+- **Objetivo:** Moderación por email en `/superadmin` (suspender, bloquear, eliminar), QR funcional de celular como cámara de diana + privacidad frente a espectadores, modos *Mesa de Control* y *Vista Espectador* sin login en incógnito, y textos anuales (`x2` presencial, sin puntos PDC) en Liga Nacional.
+- **Cambios:** `DELETE`/`PATCH` y `blocked_emails_v1` en `api/jugadores/route.ts`, `api/auth/route.ts` y `superadmin/page.tsx`; creados `companion-camera.ts` y `anotador/camara-movil/page.tsx` integrados con QR real en `WebcamSetupModal.tsx` y `X01Board.tsx`; rutas públicas liberadas en `OnboardingProfileModal.tsx`; creado `TournamentSpectatorLivePanel.tsx` + modo planillero delegado en `TournamentManager.tsx`, `TournamentGroupStage.tsx` y `webrtc-room.ts`; textos anuales sin PDC en `LeagueManager.tsx`, `constants.ts` y `storage.ts`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores).
+
 ## [Sesión 70] - 2026-12-18
 - **Objetivo:** Columna central `DARDOS` (3, 6, 9...), armado dual automático de zonas, *Desafiar a un jugador* en modal dedicado con notificación dirigida, panel Cámara USB/Micrófono en `/perfil` y fix de clic único en `CalmCheckboxRow`.
 - **Cambios:** `CalmCheckboxRow` unificado en un único `<button role="checkbox">` sin doble disparo por `<label>`; `ChallengePlayerPanel.tsx` convertido en modal limpio con buscador y lista completa sin recorte `overflow-hidden`; `MatchScoreSheetTable.tsx` con `DARDOS`; `groupSizingMode` en `TournamentSettingsForm.tsx` y `TournamentGroupStage.tsx`; `/api/desafios`, `ChallengeNotificationBanner.tsx` y `OnlineHardwareSettingsPanel.tsx`.

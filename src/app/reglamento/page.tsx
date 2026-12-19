@@ -337,7 +337,7 @@ export default function ReglamentoPage() {
               </div>
               <h3 className="text-sm font-black text-white">Liga Nacional Oficial de Argentina</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Única Liga Nacional Oficial de Argentina, de carácter federal y <strong className="text-amber-300">clasificatoria oficial a torneos internacionales</strong>.
+                Única Liga Nacional Oficial de Argentina, de carácter federal. Se disputa <strong className="text-amber-300">durante todo el año</strong>, tanto en torneos individuales como por parejas. Sus puntos no suman para competencias oficiales de la PDC.
               </p>
               <div className="p-3 rounded-xl bg-[#07090e] border border-amber-400/30 text-[11px] text-slate-300 space-y-1">
                 <div>

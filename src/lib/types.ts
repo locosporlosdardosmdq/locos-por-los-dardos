@@ -163,7 +163,7 @@ export interface PlayerProfile {
   preferredDartWeight?: number;
   dartBrand?: string;
   role?: 'SUPERADMIN' | 'ADMIN' | 'ORGANIZER' | 'PLAYER';
-  status?: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
+  status?: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' | 'BLOCKED';
   stats: PlayerStats;
   scopedStats?: PlayerScopedStats;
   tournamentsWonList?: PlayerTournamentWin[];

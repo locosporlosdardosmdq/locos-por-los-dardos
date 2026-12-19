@@ -542,7 +542,7 @@ export const DEFAULT_LEAGUES: League[] = [
     slug: 'liga-nacional-oficial-argentina',
     name: 'Liga Nacional Oficial de Dardos Argentina 2026',
     scope: 'NATIONAL',
-    description: 'Circuito federal con fechas presenciales puntuables x2 y clasificación internacional PDC.',
+    description: 'Liga que se disputa durante todo el año, con fechas online y presenciales, en torneos individuales y por parejas. Las fechas presenciales suman el doble de puntos (x2) para el ranking de jugadores. No otorga puntos para competencias oficiales de la PDC.',
     season: '2026',
     organizerClub: 'Locos por los Dardos Argentina',
     isOfficialNational: true,
@@ -747,7 +747,7 @@ export const DEFAULT_ASSOCIATION_AUTHORITIES: AssociationAuthority[] = [
     club: 'Darderos Mar del Plata',
     city: 'Mar del Plata',
     province: 'Buenos Aires',
-    bio: 'Coordinador del Circuito Federal Nacional y nexo con certámenes clasificatorios internacionales.',
+    bio: 'Coordinador del Circuito Federal Nacional de Dardos Argentina.',
     orderIndex: 1,
     phoneWhatsApp: '5492235218765',
     email: 'marianodeux@gmail.com'

@@ -1611,13 +1611,25 @@ const LEAGUE_KEYS = {
   LEAGUES: 'lpld_leagues_v1'
 };
 
+const NATIONAL_LEAGUE_DESCRIPTION =
+  'Liga que se disputa durante todo el año, con fechas online y presenciales, en torneos individuales y por parejas. Las fechas presenciales suman el doble de puntos (x2) para el ranking de jugadores. No otorga puntos para competencias oficiales de la PDC.';
+
+// Normaliza descripciones antiguas que prometían clasificación internacional
+function normalizeLeagueDescriptions(leagues: any[]): any[] {
+  return leagues.map((l) =>
+    l && typeof l.description === 'string' && /internacional|PDC/i.test(l.description) && l.scope === 'NATIONAL'
+      ? { ...l, description: NATIONAL_LEAGUE_DESCRIPTION }
+      : l
+  );
+}
+
 export function getStoredLeagues(fallback: any[] = []): any[] {
   if (typeof window === 'undefined') return fallback;
   try {
     const data = localStorage.getItem(LEAGUE_KEYS.LEAGUES);
     if (data) {
       const parsed = JSON.parse(data);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) return normalizeLeagueDescriptions(parsed);
     }
     return fallback;
   } catch {

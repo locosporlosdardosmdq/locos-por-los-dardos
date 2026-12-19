@@ -9,6 +9,11 @@ import { formatCardPlayerName } from '@/components/jugadores/UltimateDartsCard';
 import { ExitMatchModal } from './ExitMatchModal';
 import { CheckoutDartsPrompt, getMinimumCheckoutDarts } from './CheckoutDartsPrompt';
 import { MatchScoreSheetTable } from './MatchScoreSheetTable';
+import {
+  COMPANION_STORAGE_KEYS,
+  getOrCreateCompanionPeerId,
+  subscribeCompanionCameraReceiver,
+} from '@/lib/companion-camera';
 import confetti from 'canvas-confetti';
 import { 
   ArrowLeft, 
@@ -529,6 +534,33 @@ export const X01Board: React.FC<X01BoardProps> = ({
   };
 
   useEffect(() => {
+    const useCompanionPhone =
+      typeof window !== 'undefined' &&
+      localStorage.getItem(COMPANION_STORAGE_KEYS.ENABLED) === '1';
+
+    if (showMobileCamera && useCompanionPhone) {
+      let unsubscribe: (() => void) | null = null;
+      const peerId = getOrCreateCompanionPeerId(false);
+      subscribeCompanionCameraReceiver(peerId, (phoneStream) => {
+        if (phoneStream) {
+          mobileStreamRef.current = phoneStream;
+          setLocalStream(phoneStream);
+          if (mobileVideoRef.current) {
+            mobileVideoRef.current.srcObject = phoneStream;
+          }
+          try {
+            const webrtc = getActiveWebRtcHandler();
+            if (webrtc) webrtc.sendMediaStream(phoneStream);
+          } catch {}
+        }
+      }).then((u) => {
+        unsubscribe = u;
+      });
+      return () => {
+        if (unsubscribe) unsubscribe();
+      };
+    }
+
     if (showMobileCamera && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
       // Detener stream anterior si se está alternando de cámara
       if (mobileStreamRef.current) {

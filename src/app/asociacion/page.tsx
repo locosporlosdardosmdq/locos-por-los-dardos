@@ -590,7 +590,7 @@ export default function AsociacionPage() {
               <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
                 {activeScope === 'MDQ'
                   ? 'Autoridad deportiva y sede anfitriona oficial del Circuito Federal de Dardos. Fiscalización de ligas locales y competencias presenciales.'
-                  : 'Entidad rectora nacional de dardos de acero y electrónicos en la República Argentina. Clasificatoria directa a copas internacionales.'}
+                  : 'Entidad rectora nacional de dardos de acero y electrónicos en la República Argentina. Circuito anual con fechas online y presenciales puntuables x2 (individuales y parejas).'}
               </p>
             </div>
           </div>

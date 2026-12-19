@@ -1414,7 +1414,7 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
                 {
                   key: 'PUBLIC',
                   label: 'Enlace de espectadores',
-                  url: `${origin}/torneos/${initialTournament.id}`,
+                  url: `${origin}/torneos/${initialTournament.id}?modo=espectador`,
                 },
                 {
                   key: 'ENROLL',

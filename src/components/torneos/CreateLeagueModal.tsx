@@ -171,7 +171,7 @@ export const CreateLeagueModal: React.FC<CreateLeagueModalProps> = ({
                   {!canCreateNational && <Lock className="w-3 h-3 text-red-400 ml-auto" />}
                 </div>
                 <span className="text-[10px] text-slate-400 leading-tight">
-                  Clasificatoria para torneos internacionales con fechas online y presenciales x2.
+                  Liga anual con fechas online (x1) y presenciales (x2), individuales y por parejas.
                 </span>
               </button>
             </div>
@@ -199,7 +199,7 @@ export const CreateLeagueModal: React.FC<CreateLeagueModalProps> = ({
                   {scope === 'NATIONAL' ? 'Federación Oficial: Dardos Argentina' : 'Club Anfitrión Oficial: Darderos Mar del Plata'}
                 </span>
                 <span className="text-[10px] text-slate-400">
-                  {scope === 'NATIONAL' ? 'Circuito Nacional Federado & Clasificatoria Internacional' : 'Sede Oficial del Circuito Regional MDQ'}
+                  {scope === 'NATIONAL' ? 'Circuito Nacional Federado • Todo el año' : 'Sede Oficial del Circuito Regional MDQ'}
                 </span>
               </div>
             </div>

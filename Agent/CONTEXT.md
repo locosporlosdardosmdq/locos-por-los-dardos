@@ -42,7 +42,10 @@
 6. **Seguridad & Cuota Vercel:** Nunca guardar avatares Base64 crudos pesados ni incrustarlos en `tournaments.data` (`sanitizeTournamentPayload`). Respetar `isAuthorizedAdmin()` / tokens en mutaciones y nunca hacer bypass de OTP en login ni acceder a Superadmin fuera de `marianodeux@gmail.com`.
 
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
+> **Hoja de ruta detallada por etapas (invocar de a 1 etapa por sesión):** ver `Agent/PLAN_LIDERAZGO_MUNDIAL.md`.
 - [x] **Fase 0–2c:** Arquitectura Hot/Cold en `Agent/` (< 8 KB), controles `CalmSelect`, rutas dedicadas sin modales en Torneos/Jugadores, recorte IA de fotos + estudio Darderos MDQ, dardos de cierre + columna `DARDOS`, desafíos 1v1 dirigidos, QR real de celular como cámara (`camara-movil`), modos *Espectador* y *Mesa de Control* sin login forzado, moderación por email en `/superadmin` y aclaración oficial anual `x2` sin puntos PDC.
-- [ ] **Fase 3:** Desmodalización de `MatchGameSettings.tsx` (eliminar sus 5 modales internos) y modularización progresiva de monolitos (`TournamentManager.tsx`, `superadmin/page.tsx`, `X01Board.tsx`).
-- [ ] **Fase 4 (Liderazgo Mundial):** Automatización de pistas en clubes (*Auto-Board + Perdedor Anota* con QR por diana), Matchmaking Online 1v1 por ELO con *AVG Verificado por Cámara*, Modo Tablet Apaisado Offline-First, Entrenador de Dobles (*Bob's 27* / *121*) e i18n global (`next-intl`).
-- [ ] **Exportación Física:** Generación de PDF/PNG imprimible del cuadro de torneo para cartelera de club.
+- [ ] **Etapa 1 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Pack SEO + GEO (`sitemap.ts`, `llms.txt`, `Schema.org SoftwareApplication`, metadatos SSR por ruta) + preparación TWA Google Play.
+- [ ] **Etapa 2 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Centro de Entrenamiento Diario (`/entrenamiento`: *Bob's 27*, *121*, *Reloj*) con ámbito estadístico `TRAINING` aislado y métricas mínimas motivadoras (racha, PB vs 7d, % dobles clave).
+- [ ] **Etapa 3 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Automatización de Dianas en Club (`Diana 1..N`, asignación a TV 32" y QR fijo `/torneos/[id]/diana/[n]`).
+- [ ] **Etapa 4 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Anotador 100% Offline-First + Multilenguaje (`ES / EN / PT-BR`) + desmodalización pendiente de `MatchGameSettings.tsx`.
+- [ ] **Etapa 5 (`PLAN_LIDERAZGO_MUNDIAL.md` — Final de fase):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.

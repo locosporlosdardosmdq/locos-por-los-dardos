@@ -27,7 +27,23 @@ export interface PlayerTournamentWin {
 
 export type HistoryCompetitionType = 'INDIVIDUAL' | 'STANDALONE_TOURNAMENT' | 'LOCAL_LEAGUE' | 'NATIONAL_LEAGUE' | 'TOURNAMENT' | 'LEAGUE';
 
-export type CompetitionScope = 'INDIVIDUAL' | 'STANDALONE_TOURNAMENT' | 'LOCAL_LEAGUE' | 'NATIONAL_LEAGUE' | 'BOT';
+export type CompetitionScope = 'INDIVIDUAL' | 'STANDALONE_TOURNAMENT' | 'LOCAL_LEAGUE' | 'NATIONAL_LEAGUE' | 'BOT' | 'TRAINING';
+
+export interface TrainingKeyDoubleCounter {
+  attempts: number;
+  hits: number;
+}
+
+export interface TrainingScopedSummary {
+  totalSessions: number;
+  currentStreakDays: number;
+  bestStreakDays: number;
+  lastTrainedDate?: string; // YYYY-MM-DD local
+  bobs27BestScore: number | null;
+  checkout121BestTarget: number | null;
+  aroundClockBestDarts: number | null;
+  keyDoubles: Record<'D20' | 'D16' | 'D10' | 'D8' | 'BULL', TrainingKeyDoubleCounter>;
+}
 
 export interface ScopedCompetitionRecord {
   id: string;
@@ -50,6 +66,7 @@ export interface PlayerScopedStats {
   nationalTotalPoints?: number;
   byCompetitionId?: Record<string, ScopedCompetitionRecord>;
   syncedMatchIds?: string[];
+  training?: TrainingScopedSummary;
 }
 
 export interface MatchLegVisitCompact {

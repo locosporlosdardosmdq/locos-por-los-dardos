@@ -12,7 +12,7 @@
 
 ---
 
-## Etapa 2 — Centro de Entrenamiento Diario (`/entrenamiento`) + Estadística Motivadora Aislada
+## ✅ Etapa 2 (Completada) — Centro de Entrenamiento Diario (`/entrenamiento`) + Estadística Motivadora Aislada
 - **Ruta dedicada `/entrenamiento` (0 modales):**
   1. **Bob's 27:** Práctica progresiva de dobles (`D1` a `Bull`).
   2. **Checkout 121:** Cierres combinados bajo presión (9 dardos por objetivo, sube +1 al cerrar).

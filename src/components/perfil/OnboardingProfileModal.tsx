@@ -103,6 +103,7 @@ export const OnboardingProfileModal: React.FC = () => {
 
   const isPublicBrowsingRoute =
     pathname === '/' ||
+    pathname === '/entrenamiento' ||
     pathname === '/anotador/camara-movil' ||
     pathname === '/anotador/camara-popout' ||
     pathname === '/torneos/tv-bracket' ||

@@ -23,7 +23,8 @@ import {
   ShieldCheck,
   ShieldAlert,
   BookOpen,
-  MessageCircle
+  MessageCircle,
+  Flame
 } from 'lucide-react';
 
 interface AppSidebarProps {
@@ -91,12 +92,21 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     },
     {
       title: 'Anotador',
-      subTitle: 'My Dart Training',
+      subTitle: '501 • Cricket • Webcam',
       href: '/anotador',
       icon: Target,
       badge: 'PRO',
       badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
       description: 'Marcador táctil con árbitro de voz'
+    },
+    {
+      title: 'Entrenamiento',
+      subTitle: "Bob's 27 • 121 • Reloj",
+      href: '/entrenamiento',
+      icon: Flame,
+      badge: 'DIARIO',
+      badgeColor: 'bg-emerald-500/20 text-[#00e676] border-emerald-500/30',
+      description: 'Rutinas diarias y métricas aisladas de dobles'
     },
     {
       title: 'Ranking',

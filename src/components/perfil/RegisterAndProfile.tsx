@@ -62,8 +62,11 @@ import {
   Calendar,
   Clock,
   ChevronRight,
-  Bot
+  Bot,
+  Flame
 } from 'lucide-react';
+import { TrainingProfileScopeCard } from '@/components/perfil/TrainingProfileScopeCard';
+import { loadTrainingState } from '@/lib/training-storage';
 
 export const RegisterAndProfile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'PROFILE' | 'REGISTER_EDIT' | 'HARDWARE'>('PROFILE');
@@ -115,8 +118,9 @@ export const RegisterAndProfile: React.FC = () => {
     return () => window.removeEventListener('lpld_profile_updated', handleProfileUpdate);
   }, []);
 
-  // Estado para separar estadísticas en los 4 ámbitos oficiales + Modo Práctica vs BOT
-  const [statsViewMode, setStatsViewMode] = useState<'INDIVIDUAL' | 'LOCAL_COMPETITIONS' | 'NATIONAL_LEAGUE' | 'BOT'>('INDIVIDUAL');
+  // Estado para separar estadísticas en los 5 ámbitos oficiales (incluyendo Entrenamiento Diario aislado)
+  const [statsViewMode, setStatsViewMode] = useState<'INDIVIDUAL' | 'LOCAL_COMPETITIONS' | 'NATIONAL_LEAGUE' | 'BOT' | 'TRAINING'>('INDIVIDUAL');
+  const [trainingSessionCount, setTrainingSessionCount] = useState<number>(() => loadTrainingState().sessions.length);
   const [selectedLocalCompetitionId, setSelectedLocalCompetitionId] = useState<string>('ALL_LOCAL');
   const [botStats, setBotStats] = useState(getBotStats());
   const [botMatches, setBotMatches] = useState(getBotMatches());
@@ -998,6 +1002,27 @@ export const RegisterAndProfile: React.FC = () => {
                     {botStats.matchesPlayed}
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTrainingSessionCount(loadTrainingState().sessions.length);
+                    setStatsViewMode('TRAINING');
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+                    statsViewMode === 'TRAINING'
+                      ? 'bg-[#00e676] text-[#07090e] shadow-md shadow-[#00e676]/25'
+                      : 'text-slate-400 hover:text-white hover:bg-[#1c1f2b]'
+                  }`}
+                >
+                  <Flame className="w-3.5 h-3.5" />
+                  <span>Entrenamiento Diario</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                    statsViewMode === 'TRAINING' ? 'bg-black/20 text-black' : 'bg-slate-800 text-slate-300'
+                  }`}>
+                    {trainingSessionCount}
+                  </span>
+                </button>
               </div>
 
               <span className="text-[11px] font-bold text-slate-400 px-1">
@@ -1005,6 +1030,7 @@ export const RegisterAndProfile: React.FC = () => {
                 {statsViewMode === 'LOCAL_COMPETITIONS' && 'Cada Liga o Torneo Local mantiene su propia métrica independiente'}
                 {statsViewMode === 'NATIONAL_LEAGUE' && 'Circuito Federado: Online Nacional (1x) + Presenciales Oficiales (Doble Puntaje x2)'}
                 {statsViewMode === 'BOT' && 'Métricas aisladas de entrenamiento individual vs CPU'}
+                {statsViewMode === 'TRAINING' && "5° Ámbito aislado: Bob's 27, Checkout 121 y Vuelta al Reloj"}
               </span>
             </div>
 
@@ -1054,7 +1080,9 @@ export const RegisterAndProfile: React.FC = () => {
             )}
           </div>
 
-          {statsViewMode === 'BOT' ? (
+          {statsViewMode === 'TRAINING' ? (
+            <TrainingProfileScopeCard />
+          ) : statsViewMode === 'BOT' ? (
             <div className="space-y-4">
               {/* Banner Destacado Obligatorio */}
               <div className="p-4 rounded-2xl bg-[#1d68ed]/10 border-2 border-[#1d68ed]/40 text-sky-200 text-xs flex items-center gap-3.5 shadow-lg">

@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 73] - 2026-12-20
+- **Objetivo:** Ejecutar completa la **Etapa 2** de `PLAN_LIDERAZGO_MUNDIAL.md` (Centro de Entrenamiento Diario `/entrenamiento` con *Bob's 27*, *Checkout 121*, *Vuelta al Reloj* y 5° ámbito estadístico aislado `TRAINING`).
+- **Cambios:** Creados `src/lib/training-storage.ts` (motor aislado `lpld_training_scope_v1`, rachas, PB vs 7d, mapa `D20/D16/D10/D8/Bull` y resumen `< 350B` en `scopedStats.training`), `TrainingProgressPanel.tsx`, `Bobs27Drill.tsx`, `Checkout121Drill.tsx`, `AroundTheClockDrill.tsx`, `TrainingCenter.tsx`, `src/app/entrenamiento/page.tsx` y `TrainingProfileScopeCard.tsx` (todos `< 350` líneas, 0 modales); integrado en `AppSidebar.tsx`, `OnboardingProfileModal.tsx`, `RegisterAndProfile.tsx`, `llms.txt` y `manifest.json` (auto-activado en `sitemap.ts`).
+- **Estado:** `npx tsc --noEmit` OK (0 errores) y sincronizado en rama `dev`.
+
 ## [Sesión 72] - 2026-12-20
 - **Objetivo:** Ejecutar completa la **Etapa 1** de `PLAN_LIDERAZGO_MUNDIAL.md` (Pack SEO + GEO para motores IA, metadatos SSR globales por ruta y base TWA Google Play Store).
 - **Cambios:** Creados `src/lib/site-config.ts` (JSON-LD `SoftwareApplication`/`SportsOrganization` + helper SSR/OpenGraph), `src/app/sitemap.ts` (ISR 1h + auto-detección `/entrenamiento` + fichas dinámicas livianas), `public/llms.txt` y `public/.well-known/assetlinks.json`; actualizados `public/robots.txt`, `public/manifest.json` (ícono real `192x192` + screenshots `narrow`/`wide`), `src/app/layout.tsx`, `jugadores/page.tsx`, `reglamento/page.tsx` y `layout.tsx` SSR por segmento (incluyendo `generateMetadata` asíncrono en `/torneos/[id]` y `/jugadores/[id]`).

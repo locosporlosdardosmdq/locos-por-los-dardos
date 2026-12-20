@@ -16,9 +16,10 @@
 - `/torneos/[id]/configuracion` y `/torneos/[id]/inscripcion` — Páginas dedicadas sin modales de configuración e inscripción.
 - `/torneos/tv-bracket` — Vista pantalla completa para TV 32" sin scroll (`NakkaTvBracketView.tsx`).
 - `/anotador`, `/anotador/camara-movil` y `/anotador/camara-popout` — Marcador táctil en vivo X01 + Cricket (`DartScorer`, `X01Board`, `CricketBoard`), transmisor móvil de cámara trasera vía QR (`companion-camera.ts`) y 2ª pantalla TV WebRTC.
+- `/entrenamiento` — Centro de Entrenamiento Diario sin modales (`TrainingCenter`, `Bobs27Drill`, `Checkout121Drill`, `AroundTheClockDrill`, `TrainingProgressPanel`) con 5° ámbito aislado `TRAINING` (`training-storage.ts`).
 - `/jugadores` y `/jugadores/[id]` — Directorio federal/internacional (`PlayerDirectory`) y página pública de ficha + carta coleccionable (`UltimateDartsCard`).
 - `/ranking` — Ranking nacional y cartelera de récords (`NationalRankings`, `MortalKombatStats`).
-- `/perfil` — Registro, perfil deportivo, métricas separadas en 4 ámbitos (`RegisterAndProfile`) y pestaña **Cámara & Audio Online** (`OnlineHardwareSettingsPanel`, compatible con cámaras USB de aros Autodarts + rotación + medidor de voz).
+- `/perfil` — Registro, perfil deportivo, métricas separadas en 5 ámbitos (`RegisterAndProfile` + `TrainingProfileScopeCard`) y pestaña **Cámara & Audio Online** (`OnlineHardwareSettingsPanel`, compatible con cámaras USB de aros Autodarts + rotación + medidor de voz).
 - `/asociacion` y `/reglamento` — Organigrama institucional, datos bancarios y reglamento oficial / baremo.
 - `/superadmin` — Panel exclusivo `SUPERADMIN` (Inscriptos Presencial, Cuotas, Demografía + moderación `SUSPENDED`/`BLOCKED`/`DELETE` por email de registro con bloqueo de re-registro en `blocked_emails_v1`, Vitrinas, Comisión Directiva).
 - `/tienda` — E-commerce preservado en código (oculto temporalmente de la navegación).
@@ -37,13 +38,12 @@
    - Tableros en vivo (`X01Board`, `CricketBoard`) $\rightarrow$ Botones táctiles directos de 1 toque (nunca desplegables en tiro).
 3. **Política Anti-Modales:** Formularios de configuración, creación, inscripción y fichas viven en **rutas dedicadas** o paneles colapsables inline. Solo se admiten emergentes compactos para: (a) confirmaciones destructivas, (b) login contextual rápido, (c) resumen final post-partido y (d) popover rápido de acción sobre un cruce de la llave (`MatchDispatcher`). Prohibido `window.alert()` / `window.confirm()`.
 4. **Identidad & Layout:** `BrandLogo` mantiene +25% de tamaño para Darderos MDQ. `AppSidebar` en desktop opera por hover puro (`lg:pl-20` fijo, 0 layout shift).
-5. **Separación Estricta de Estadísticas y Ranking Anual:** `INDIVIDUAL`, `LOCAL_LEAGUE` / `STANDALONE_TOURNAMENT` (aisladas por `byCompetitionId`), `NATIONAL_LEAGUE` (circuito anual individual y parejas: Online `1x`, Presencial `2x`, sin puntos para competencias oficiales PDC), y `BOT` (100% aislado de métricas humanas).
+5. **Separación Estricta de 5 Ámbitos Estadísticos y Ranking Anual:** `INDIVIDUAL`, `LOCAL_LEAGUE` / `STANDALONE_TOURNAMENT` (aisladas por `byCompetitionId`), `NATIONAL_LEAGUE` (circuito anual individual y parejas: Online `1x`, Presencial `2x`, sin puntos para competencias oficiales PDC), `BOT` y `TRAINING` (100% aislados de métricas humanas competitivas).
 6. **Seguridad & Cuota Vercel:** Nunca guardar avatares Base64 crudos pesados ni incrustarlos en `tournaments.data` (`sanitizeTournamentPayload`). Respetar `isAuthorizedAdmin()` / tokens en mutaciones y nunca hacer bypass de OTP en login ni acceder a Superadmin fuera de `marianodeux@gmail.com`.
 
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
 > **Hoja de ruta detallada por etapas (invocar de a 1 etapa por sesión):** ver `Agent/PLAN_LIDERAZGO_MUNDIAL.md`.
-- [x] **Etapa 1 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Pack SEO + GEO (`sitemap.ts`, `robots.txt`, `llms.txt`, `Schema.org SoftwareApplication`, metadatos SSR/OpenGraph por ruta) + base TWA Google Play (`manifest.json`, `assetlinks.json`).
-- [ ] **Etapa 2 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Centro de Entrenamiento Diario (`/entrenamiento`: *Bob's 27*, *121*, *Reloj*) con ámbito estadístico `TRAINING` aislado y métricas mínimas motivadoras (racha, PB vs 7d, % dobles clave).
+- [x] **Etapa 1–2 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Pack SEO + GEO (`sitemap.ts`, `robots.txt`, `llms.txt`, `Schema.org`, metadatos SSR) + base TWA Google Play; Centro de Entrenamiento Diario (`/entrenamiento`: *Bob's 27*, *Checkout 121*, *Vuelta al Reloj*) con 5° ámbito `TRAINING` aislado (racha, PB vs 7d y mapa de dobles clave).
 - [ ] **Etapa 3 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Automatización de Dianas en Club (`Diana 1..N`, asignación a TV 32" y QR fijo `/torneos/[id]/diana/[n]`).
 - [ ] **Etapa 4 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Anotador 100% Offline-First + Multilenguaje (`ES / EN / PT-BR`) + desmodalización pendiente de `MatchGameSettings.tsx`.
 - [ ] **Etapa 5 (`PLAN_LIDERAZGO_MUNDIAL.md` — Final de fase):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.

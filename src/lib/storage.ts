@@ -506,9 +506,9 @@ export function buildMatchSummaryFromSavedMatch(
   };
 }
 
-export function resolveMatchScope(match: Partial<SavedMatch>): Exclude<CompetitionScope, 'BOT'> {
-  if (match.competitionScope && match.competitionScope !== 'BOT') {
-    return match.competitionScope;
+export function resolveMatchScope(match: Partial<SavedMatch>): Exclude<CompetitionScope, 'BOT' | 'TRAINING'> {
+  if (match.competitionScope && match.competitionScope !== 'BOT' && (match.competitionScope as CompetitionScope) !== 'TRAINING') {
+    return match.competitionScope as Exclude<CompetitionScope, 'BOT' | 'TRAINING'>;
   }
   const titleLower = `${match.leagueName || ''} ${match.tournamentTitle || ''}`.toLowerCase();
   if (titleLower.includes('nacional') || titleLower.includes('arg') || titleLower.includes('federad')) {
@@ -524,7 +524,13 @@ export function resolveMatchScope(match: Partial<SavedMatch>): Exclude<Competiti
 }
 
 export function applyMatchToPlayerProfile(profile: any, match: SavedMatch): { updated: boolean; profile: any } {
-  if (!profile || isBotMatchOrOpponent(match) || !Array.isArray(match.players) || match.players.length < 2) {
+  if (
+    !profile ||
+    isBotMatchOrOpponent(match) ||
+    (match.competitionScope as CompetitionScope | undefined) === 'TRAINING' ||
+    !Array.isArray(match.players) ||
+    match.players.length < 2
+  ) {
     return { updated: false, profile };
   }
 

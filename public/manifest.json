@@ -66,6 +66,13 @@
       "icons": [{ "src": "/logos/logo-mdq-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
+      "name": "Entrenamiento Diario",
+      "short_name": "Entrenar",
+      "description": "Bob's 27, Checkout 121 y Vuelta al Reloj",
+      "url": "/entrenamiento",
+      "icons": [{ "src": "/logos/logo-mdq-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "Torneos y Llaves en Vivo",
       "short_name": "Torneos",
       "description": "Gestor gratuito de torneos, zonas y cuadros",

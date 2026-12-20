@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 76] - 2026-12-20
+- **Objetivo:** Replanificación arquitectónica y comercial de `PLAN_LIDERAZGO_MUNDIAL.md` y `CONTEXT.md` (Etapas 4B, 5 y 6).
+- **Cambios:** Incorporado en **Etapa 4B** el **Bot Adaptativo de 10 Niveles** (`20–30 AVG` Principiante a `88–105 AVG` PDC Elite, selector rápido de perfil `+`, sonido y motor 2 fases scoring/checkout en `/entrenamiento` y `/anotador`); creada **Etapa 5 de Comercialización** (`FOUNDER_LIFETIME` perpetua gratuita para registrados actuales, `USD 5`/mes o ARS en múltiplos de `$500`, 14 días gratis + 2 meses al 50% OFF, *head* angosto en `/` preservando foco local MDQ/torneos y ruta dedicada `/membresia`); movido Lobby Mundial 1v1 a **Etapa 6**.
+- **Estado:** `Agent/CONTEXT.md` `< 8 KB` verificado y sincronizado en rama `dev`.
+
 ## [Sesión 75] - 2026-12-20
 - **Objetivo:** Hotfix quirúrgico de persistencia de roles (`PLAYER` / `ADMIN` / `SUPERADMIN`) y visibilidad completa de botones de moderación (`Suspender / Baja / Bloquear / Eliminar`) en `/superadmin`, más actualización del alcance de la **Etapa 4** en `PLAN_LIDERAZGO_MUNDIAL.md`.
 - **Cambios:** Preservado `role` y `effectiveAvg` oficial en `availablePlayers` + columna derecha fija `sticky right-0` compactada en `src/app/superadmin/page.tsx`; sincronización segura del enum `user_role` en `PATCH /api/jugadores`; propagación de `role` al login en `POST /api/auth`; `cache: 'no-store'` en `fetchRegisteredPlayersFromCloud(true)` (`src/lib/storage.ts`); documentados en Etapa 4 el reemplazo automático del AVG declarado en la 1ª partida oficial, métrica aislada `TRAINING` y filtros (`Liga`, `Nivel`, `País`, `Provincia`, `Localidad`).

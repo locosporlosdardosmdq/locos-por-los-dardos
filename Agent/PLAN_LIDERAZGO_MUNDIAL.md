@@ -48,11 +48,27 @@
 
 ---
 
-## Etapa 4B — Anotador Offline-First (Resiliencia en Clubes) + Multilenguaje (`ES / EN / PT`)
-- **Cola de Sincronización Offline (`Offline Sync Queue`):** Permitir jugar, cerrar legs y terminar partidas en `/anotador` y torneos presenciales (`/torneos/[id]/diana/[numero]`) aunque caiga el Wi-Fi del salón, encolando resultados localmente con idempotencia y sincronizando con Supabase al recuperar conexión + desmodalización pendiente de `MatchGameSettings.tsx`.
+## Etapa 4B — Bot Adaptativo (10 Niveles) en Entrenamiento, Anotador Offline-First & Multilenguaje (`ES / EN / PT`)
+- **Entrenamiento vs Bot Adaptativo (`src/lib/adaptive-bot.ts` + pestaña inline en `/entrenamiento` y `/anotador`):**
+  - **Selector `CalmSelect` de 10 Niveles Progresivos:** `Nivel 1 — Principiante (20–30 AVG)`, `Nivel 2 — Amateur (30–40)`, `Nivel 3 — Club (40–50)`, `Nivel 4 — Intermedio (50–60)`, `Nivel 5 — Competitivo (60–70)`, `Nivel 6 — Avanzado (70–75)`, `Nivel 7 — Liga A (75–79)`, `Nivel 8 — Semi-Pro (80–85)`, `Nivel 9 — Pro (85–88)` y `Nivel 10 — PDC Elite (88–105 AVG)`.
+  - **UX Directa estilo Training Card (0 modales):** Selección/alta rápida de perfil con botón `+`, control de sonido integrado, lanzamiento directo `¡Entrenar Ahora!` en 501/301 y simulación realista en 2 fases (dispersión de *scoring* + % real de *checkout* por nivel, con ajuste adaptativo leg a leg).
+  - **Aislamiento Estadístico:** 100% separado de métricas humanas oficiales (`BOT` / `TRAINING`), sumando a la racha diaria y registrando *"Máximo Nivel de Bot Vencido"* en `/entrenamiento`, unificado con la desmodalización de `MatchGameSettings.tsx`.
+- **Cola de Sincronización Offline (`Offline Sync Queue`):** Permitir jugar, cerrar legs y terminar partidas en `/anotador` y torneos presenciales (`/torneos/[id]/diana/[numero]`) aunque caiga el Wi-Fi del salón, encolando resultados localmente con idempotencia y sincronizando con Supabase al recuperar conexión.
 - **Internacionalización Liviana (`ES`, `EN`, `PT-BR`):** Diccionario compacto para interfaz principal, anotador y torneos, abriendo el mercado de Brasil, EE. UU. y Europa.
 
 ---
 
-## Etapa 5 (Cierre de Fase) — Lobby Mundial Abierto 1v1 en Vivo
+## Etapa 5 — Comercialización, Membresía Fundadores & Suscripción (`/membresia`)
+- **Reglas de Negocio y Fidelización de Comunidad:**
+  - **Jugadores Fundadores (Registrados hasta el corte oficial):** Membresía perpetua 100% gratuita (`FOUNDER_LIFETIME` auditable en DB y gestionable desde `/superadmin`).
+  - **Nuevos Jugadores:** **14 días de prueba gratuita** completa + **primeros 2 meses al 50% OFF**, pasando luego a **USD 5 / mes** (o equivalente en ARS redondeado automáticamente a **múltiplos de `$500`**, ej. `$8.500 ARS` tarifa plena / múltiple de `$500` en promo, con tipo de cambio configurable en `/superadmin`).
+  - **Paywall Suave Pro-Torneos:** Nunca bloquear la carga de partidos ni participación en dianas de un torneo presencial del club (`ClubBoardStationView`), reservando la licencia activa para perfil oficial con carta/insignias/historial cloud, Centro de Entrenamiento + Bot 10 niveles, salas online 1v1 con cámara y gestión/inscripción online.
+- **Presentación No Invasiva en Landing (`/`) + Ruta Dedicada (`/membresia`):**
+  - **Intacta la identidad de `/`:** La portada principal mantiene el 100% de su foco actual en la movida local de **Mar del Plata** y los torneos en desarrollo.
+  - **Top Strip Angosto en `/`:** Únicamente una barra superior compacta de 1 línea (*Calm Sport UI*) anunciando licencia, beneficio fundador/prueba de 14 días y CTA de registro + enlace a detalles.
+  - **Página dedicada `/membresia` (0 modales):** Desglose claro de beneficios, prueba de 14 días, promo 2 meses al 50%, precio USD / ARS (múltiplos de `$500`), integración Mercado Pago (ARS) + preparación pasarela USD internacional y actualización coherente de `Schema.org` / `llms.txt`.
+
+---
+
+## Etapa 6 (Cierre de Fase) — Lobby Mundial Abierto 1v1 en Vivo
 - **Sala Pública Global en `/anotador`:** Lista en tiempo real de jugadores buscando partida inmediata (*"Rango AVG 45–55 • 501 DO • Cámara activa"*), filtro rápido con `SelectDropdown` y conexión 1v1 en un clic sin requerir código previo ni conocer al rival.

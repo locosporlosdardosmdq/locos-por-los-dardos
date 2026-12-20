@@ -380,6 +380,21 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
   const [isPaid, setIsPaid] = useState<boolean>(
     initialTournament ? initialTournament.isPaid !== false && initialTournament.entryFeeArs > 0 : false
   );
+  // Automatización de Dianas en Club (Diana 1 .. N)
+  const [clubBoardsEnabled, setClubBoardsEnabled] = useState<boolean>(() => {
+    if (initialTournament?.boardsCount !== undefined) {
+      return initialTournament.boardsCount > 0;
+    }
+    return false;
+  });
+  const [boardsCount, setBoardsCount] = useState<number>(
+    initialTournament?.boardsCount && initialTournament.boardsCount > 0
+      ? initialTournament.boardsCount
+      : 4
+  );
+  const [autoAssignBoards, setAutoAssignBoards] = useState<boolean>(
+    initialTournament?.autoAssignBoards ?? true
+  );
   const [entryFeeArs, setEntryFeeArs] = useState<number>(
     initialTournament?.entryFeeArs || 0
   );
@@ -653,6 +668,10 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         venueName: venueName.trim(),
         city: city.trim(),
         province: province.trim(),
+        boardsCount:
+          selectedModalities.includes('PRESENCIAL') && clubBoardsEnabled ? boardsCount : 0,
+        autoAssignBoards:
+          selectedModalities.includes('PRESENCIAL') && clubBoardsEnabled ? autoAssignBoards : false,
         startDate: startDate ? new Date(startDate).toISOString() : new Date().toISOString(),
         status,
         bannerImageUrl: '/logos/logo-mdq.png',
@@ -745,6 +764,10 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         venueName: venueName.trim(),
         city: city.trim(),
         province: province.trim(),
+        boardsCount:
+          selectedModalities.includes('PRESENCIAL') && clubBoardsEnabled ? boardsCount : 0,
+        autoAssignBoards:
+          selectedModalities.includes('PRESENCIAL') && clubBoardsEnabled ? autoAssignBoards : false,
         startDate: startDate ? new Date(startDate).toISOString() : initialTournament.startDate,
         maxParticipants,
         bestOfLegs: baseTargetLegs,
@@ -955,6 +978,36 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
               />
             </div>
           </div>
+
+          {selectedModalities.includes('PRESENCIAL') && (
+            <div className="pt-1">
+              <CalmCheckboxRow
+                checked={clubBoardsEnabled}
+                onChange={setClubBoardsEnabled}
+                label="Automatizar dianas numeradas del club (Diana 1 .. N)"
+                description="Habilita llamado a pista en TV 32&quot;, asignación automática de cruces y QR fijo por tablero."
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+                  <SelectDropdown
+                    label="Dianas físicas disponibles"
+                    size="sm"
+                    value={String(boardsCount)}
+                    onChange={(val) => setBoardsCount(Number(val))}
+                    options={[2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32].map((n) => ({
+                      value: String(n),
+                      label: `${n} dianas (Diana 1 a Diana ${n})`,
+                    }))}
+                  />
+                </div>
+                <CalmCheckboxRow
+                  checked={autoAssignBoards}
+                  onChange={setAutoAssignBoards}
+                  label="Asignar automáticamente el próximo cruce libre al liberarse una diana"
+                  description="Evita asignar jugadores que ya estén tirando en otra pista activa."
+                />
+              </CalmCheckboxRow>
+            </div>
+          )}
         </section>
 
         {/* SECCIÓN 2: MODALIDADES Y CIRCUITO (DESPLEGABLES SIMPLES Y MÚLTIPLES) */}

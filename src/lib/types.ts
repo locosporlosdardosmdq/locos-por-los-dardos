@@ -362,6 +362,8 @@ export interface TournamentBracketMatch {
   isBye?: boolean;
   playedModality?: 'PRESENCIAL' | 'ONLINE';
   onlineRoomCode?: string;
+  assignedBoardNumber?: number;
+  boardAssignedAt?: string;
 }
 
 export interface PodiumPlace {
@@ -461,6 +463,9 @@ export interface Tournament {
   venueName: string;
   city: string;
   province: string;
+  boardsCount?: number; // Cantidad de dianas físicas numeradas en el club (Diana 1 .. N)
+  autoAssignBoards?: boolean; // Asignar automáticamente el próximo cruce libre al liberarse una diana
+  disabledBoards?: number[]; // Dianas pausadas temporalmente desde Mesa de Control
   startDate: string;
   endDate?: string;
   status: TournamentStatus;

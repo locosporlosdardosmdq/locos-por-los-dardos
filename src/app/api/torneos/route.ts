@@ -2,6 +2,23 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
 import { Tournament } from '@/lib/types';
 import { isAuthorizedAdmin } from '@/lib/server-auth';
+import {
+  applyClubBoardMatchResult,
+  assignMatchToClubBoard,
+  autoAssignFreeClubBoards,
+  BoardPatchAction,
+  markBoardMatchLive,
+  releaseClubBoard,
+} from '@/lib/club-boards';
+
+function fastFnv1aHex(str: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
 
 // Helper para desinflar avatares Base64 incrustados en torneos y ahorrar ancho de banda
 function sanitizePlayerAvatar(p?: any) {
@@ -99,7 +116,7 @@ export async function GET(request: NextRequest) {
     };
 
     const jsonString = JSON.stringify(responsePayload);
-    const etag = `W/"t-${jsonString.length}-${tournaments.map(t => `${t.id}:${t.status}:${t.registeredCount || 0}`).join('|')}"`;
+    const etag = `W/"t-${jsonString.length}-${fastFnv1aHex(jsonString)}"`;
 
     if (request.headers.get('if-none-match') === etag) {
       return new NextResponse(null, { status: 304 });
@@ -248,6 +265,158 @@ export async function POST(request: NextRequest) {
     console.error('[API /api/torneos POST Error]:', err.message);
     return NextResponse.json(
       { success: false, error: 'Error guardando torneo en la base de datos.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = (await request.json()) as { tournamentId?: string } & BoardPatchAction;
+    const tournamentId = body?.tournamentId ? String(body.tournamentId).trim() : '';
+
+    if (!tournamentId || !body.action) {
+      return NextResponse.json(
+        { success: false, error: 'tournamentId y action son requeridos.' },
+        { status: 400 }
+      );
+    }
+
+    const pool = getDbPool();
+    const res = await pool.query(
+      `SELECT id, title, status, data FROM tournaments WHERE id::text = $1 OR slug = $1 LIMIT 1;`,
+      [tournamentId]
+    );
+
+    if (res.rows.length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'Torneo no encontrado.' },
+        { status: 404 }
+      );
+    }
+
+    const row = res.rows[0];
+    const current: Tournament = {
+      ...(row.data || {}),
+      id: String(row.id),
+      title: row.title || row.data?.title || 'Torneo',
+      status: row.status || row.data?.status || 'IN_PROGRESS',
+    };
+
+    const deskHeader =
+      request.headers.get('x-desk-token') || request.headers.get('x-tournament-desk-token');
+    const userHeader = request.headers.get('x-user-id');
+    const isOwnerOrCoAdmin = Boolean(
+      userHeader &&
+        (current.creatorId === userHeader || current.coAdminIds?.includes(userHeader))
+    );
+    const isDeskAuthorized = Boolean(
+      deskHeader &&
+        (current.deskToken === deskHeader || deskHeader === `desk-${current.id}`)
+    );
+    const isManager =
+      isAuthorizedAdmin(request) || isOwnerOrCoAdmin || isDeskAuthorized;
+
+    // Las acciones de Mesa de Control exigen permisos de organizador/deskToken;
+    // las tablets de pista (QR fijo /diana/[n]) solo pueden iniciar o cerrar el partido
+    // que el organizador ya asignó explícitamente a esa diana física y aún no finalizó.
+    const isStationScopedAction =
+      body.action === 'START_BOARD_MATCH' || body.action === 'REPORT_BOARD_RESULT';
+
+    if (!isStationScopedAction && !isManager) {
+      return NextResponse.json(
+        { success: false, error: 'No autorizado para administrar dianas de este torneo.' },
+        { status: 401 }
+      );
+    }
+
+    let updated: Tournament = current;
+
+    switch (body.action) {
+      case 'ASSIGN_BOARD': {
+        const bNum = Math.max(1, Math.min(32, Number(body.boardNumber || 1)));
+        updated = assignMatchToClubBoard(current, String(body.matchId), bNum);
+        break;
+      }
+      case 'RELEASE_BOARD': {
+        const bNum = Math.max(1, Math.min(32, Number(body.boardNumber || 1)));
+        updated = releaseClubBoard(current, bNum);
+        break;
+      }
+      case 'AUTO_ASSIGN_BOARDS': {
+        updated = autoAssignFreeClubBoards(current);
+        break;
+      }
+      case 'UPDATE_BOARDS_CONFIG': {
+        const nextCount =
+          body.boardsCount !== undefined
+            ? Math.max(0, Math.min(32, Number(body.boardsCount)))
+            : current.boardsCount;
+        updated = {
+          ...current,
+          boardsCount: nextCount,
+          autoAssignBoards:
+            body.autoAssignBoards !== undefined
+              ? Boolean(body.autoAssignBoards)
+              : current.autoAssignBoards,
+          disabledBoards: Array.isArray(body.disabledBoards)
+            ? body.disabledBoards.map(Number).filter((n) => n >= 1 && n <= 32)
+            : current.disabledBoards,
+        };
+        break;
+      }
+      case 'START_BOARD_MATCH': {
+        const bNum = Math.max(1, Math.min(32, Number(body.boardNumber || 1)));
+        updated = markBoardMatchLive(current, bNum, String(body.matchId));
+        break;
+      }
+      case 'REPORT_BOARD_RESULT': {
+        const bNum = Math.max(1, Math.min(32, Number(body.boardNumber || 1)));
+        const outcome = applyClubBoardMatchResult(
+          current,
+          bNum,
+          String(body.matchId),
+          Math.max(0, Number(body.scoreP1 || 0)),
+          Math.max(0, Number(body.scoreP2 || 0)),
+          String(body.winnerId || '')
+        );
+        if (!outcome.applied) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'El partido ya fue cerrado o no corresponde a esta diana.',
+            },
+            { status: 409 }
+          );
+        }
+        updated = outcome.updated;
+        break;
+      }
+    }
+
+    // Desinflar avatares pesados antes de persistir JSONB (cuota Vercel / Supabase)
+    if (Array.isArray(updated.enrolledPlayers)) {
+      updated.enrolledPlayers = updated.enrolledPlayers.map(sanitizePlayerAvatar);
+    }
+    if (Array.isArray(updated.matches)) {
+      updated.matches = updated.matches.map((m) => ({
+        ...m,
+        player1: sanitizePlayerAvatar(m.player1),
+        player2: sanitizePlayerAvatar(m.player2),
+      }));
+    }
+
+    await pool.query(`UPDATE tournaments SET data = $1, status = $2 WHERE id = $3;`, [
+      JSON.stringify(updated),
+      updated.status,
+      current.id,
+    ]);
+
+    return NextResponse.json({ success: true, tournament: updated });
+  } catch (err: any) {
+    console.error('[API /api/torneos PATCH Error]:', err.message);
+    return NextResponse.json(
+      { success: false, error: 'Error actualizando asignación de diana.' },
       { status: 500 }
     );
   }

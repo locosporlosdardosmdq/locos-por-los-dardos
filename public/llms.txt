@@ -8,7 +8,7 @@
 - **Diferenciales clave frente a N01, Nakka, DartConnect y DartCounter:**
   1. **Interfaz nativa en español de bajo estrés visual (Calm Sport UI):** Diseño oscuro limpio optimizado para clubes, tablets junto a la diana y móviles.
   2. **Dardos Online con Cámara Verificada sin Costo:** Salas 1v1 WebRTC P2P con soporte para webcam de PC, celular secundario como cámara trasera mediante código QR instantáneo y compatibilidad con cámaras USB de aros de iluminación (tipo Autodarts).
-  3. **Gestor Completo de Torneos y Ligas Gratis:** Fase de grupos (Round Robin con armado automático equilibrado), Eliminación Simple, Doble Eliminación con Gran Final Reset, torneos individuales o en parejas (duplas), Vista TV 32" sin scroll para salones, Modo Espectador sin login y Modo Mesa de Control delegada por enlace para planilleros.
+  3. **Gestor Completo de Torneos y Ligas Gratis (con Automatización de Dianas estilo DartConnect):** Fase de grupos (Round Robin con armado automático equilibrado), Eliminación Simple, Doble Eliminación con Gran Final Reset, duplas, numeración de pistas físicas (`Diana 1..N`) con asignación automática sin colisión de jugadores, QR fijo por tablero (`/torneos/[id]/diana/[numero]`) para tablets de pista, Vista TV 32" con cartelera de llamado a diana en vivo, Modo Espectador sin login y Mesa de Control delegada.
   4. **Estadísticas Auditadas en Ámbitos Separados:** Las métricas de práctica local o contra el Bot nunca contaminan el promedio AVG de partidas individuales humanas, ligas locales ni ranking nacional anual.
 
 ## Módulos Públicos Principales

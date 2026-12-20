@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { TournamentBracketMatch } from '@/lib/types';
+import { SelectDropdown } from '@/components/ui/CalmSelect';
 import { 
   Globe, 
   Target, 
@@ -37,6 +38,9 @@ interface MatchDispatcherModalProps {
   onAdvanceWalkover?: (winnerId: string, absentPlayerName: string) => void;
   onResetMatch?: () => void;
   onAssignSlot?: (slotIndex: 1 | 2) => void;
+  boardsCount?: number;
+  assignedBoardNumber?: number;
+  onAssignBoard?: (boardNumber: number | null) => void;
 }
 
 export const MatchDispatcherModal: React.FC<MatchDispatcherModalProps> = ({
@@ -55,7 +59,10 @@ export const MatchDispatcherModal: React.FC<MatchDispatcherModalProps> = ({
   isAdmin = false,
   onAdvanceWalkover,
   onResetMatch,
-  onAssignSlot
+  onAssignSlot,
+  boardsCount = 0,
+  assignedBoardNumber,
+  onAssignBoard,
 }) => {
   const [mode, setMode] = useState<'SELECT' | 'QUICK_RESULT' | 'WALKOVER'>('SELECT');
   const [quickScoreP1, setQuickScoreP1] = useState(match?.scoreP1 || 0);
@@ -223,6 +230,28 @@ export const MatchDispatcherModal: React.FC<MatchDispatcherModalProps> = ({
                     </div>
                   </button>
                 </div>
+
+                {isAdmin && boardsCount > 0 && onAssignBoard && !isFinished && (
+                  <div className="pt-2">
+                    <SelectDropdown
+                      label="Llamar a Diana Física del Club (TV 32&quot; y Tablet QR)"
+                      size="sm"
+                      value={assignedBoardNumber ? String(assignedBoardNumber) : '0'}
+                      onChange={(val) => {
+                        const num = Number(val);
+                        onAssignBoard(num > 0 ? num : null);
+                        onClose();
+                      }}
+                      options={[
+                        { value: '0', label: 'Sin diana asignada (liberar pista)' },
+                        ...Array.from({ length: boardsCount }, (_, i) => ({
+                          value: String(i + 1),
+                          label: `Enviar a Diana ${i + 1}`,
+                        })),
+                      ]}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

@@ -12,9 +12,10 @@
 - `/` — Landing, Hero de torneos, accesos rápidos, ranking previo y sedes.
 - `/torneos` — Listado de torneos activos, ligas e historial (`TournamentManager.tsx`).
 - `/torneos/nuevo` — Página dedicada (sin modal) para crear torneo con *Calm Sport UI* y revelación progresiva estilo N01.
-- `/torneos/[id]` — Ficha del torneo (Resumen, Inscriptos, Cuadro/Zonas, Podio) con **Vista Espectador** sin login (`?modo=espectador`, llave + cámara WebRTC `TournamentSpectatorLivePanel.tsx`) y **Mesa de Control** (`?deskToken=...`, acreditación y resultados delegados).
+- `/torneos/[id]` — Ficha del torneo (Resumen, Inscriptos, Cuadro/Zonas, Podio, Pistas `ClubBoardsControlPanel` con QRs fijos) con **Vista Espectador** (`?modo=espectador`) y **Mesa de Control** (`?deskToken=...`).
+- `/torneos/[id]/diana/[numero]` — Terminal táctil por QR fijo de cada diana física del club (`ClubBoardStationView`), auto-sincronizada con el cruce asignado.
 - `/torneos/[id]/configuracion` y `/torneos/[id]/inscripcion` — Páginas dedicadas sin modales de configuración e inscripción.
-- `/torneos/tv-bracket` — Vista pantalla completa para TV 32" sin scroll (`NakkaTvBracketView.tsx`).
+- `/torneos/tv-bracket` — Vista pantalla completa para TV 32" sin scroll con cartelera de llamado a dianas en vivo (`NakkaTvBracketView.tsx`).
 - `/anotador`, `/anotador/camara-movil` y `/anotador/camara-popout` — Marcador táctil en vivo X01 + Cricket (`DartScorer`, `X01Board`, `CricketBoard`), transmisor móvil de cámara trasera vía QR (`companion-camera.ts`) y 2ª pantalla TV WebRTC.
 - `/entrenamiento` — Centro de Entrenamiento Diario sin modales (`TrainingCenter`, `Bobs27Drill`, `Checkout121Drill`, `AroundTheClockDrill`, `TrainingProgressPanel`) con 5° ámbito aislado `TRAINING` (`training-storage.ts`).
 - `/jugadores` y `/jugadores/[id]` — Directorio federal/internacional (`PlayerDirectory`) y página pública de ficha + carta coleccionable (`UltimateDartsCard`).
@@ -27,7 +28,7 @@
 ### APIs (`src/app/api/`) y Librerías (`src/lib/`)
 - **APIs:** `/api/torneos` (CRUD + RBAC + ETag), `/api/jugadores` (PII masked + `RECORD_MATCH` + tabla SQL `player_match_history`), `/api/inscripciones`, `/api/salas` (salas 1v1), `/api/desafios` (notificaciones 1v1 dirigidas a jugador específico), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
 - **UI Kit & Anotador Modular:** `CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); `CheckoutDartsPrompt.tsx` (1/2/3 dardos al cierre), `MatchScoreSheetTable.tsx` (planilla 2 columnas con columna central `DARDOS` 3, 6, 9...), `ChallengePlayerPanel.tsx` y `ChallengeNotificationBanner.tsx`.
-- **Libs clave:** `site-config.ts` (metadatos SSR/OpenGraph globales + JSON-LD `SoftwareApplication`), `bracket-engine.ts` (KO Simple, Doble Eliminación con Gran Final Reset `de_gf_2`, `resolveCompetitorUnits` para duplas), `portrait-cutout.ts` (recorte IA de silueta en navegador vía MediaPipe WebP transparente 0 costo servidor), `storage.ts` (retención permanente 100% de torneos/ligas oficiales + últimas 100 individuales + 30 bot local), `webrtc-room.ts`, `server-auth.ts`, `sound-effects.ts`.
+- **Libs clave:** `site-config.ts` (metadatos SSR/OpenGraph + JSON-LD `SoftwareApplication`), `bracket-engine.ts` (KO Simple, Doble Eliminación `de_gf_2`, `resolveCompetitorUnits`), `club-boards.ts` (asignación `Diana 1..N` sin colisiones y cierre atómico `PATCH /api/torneos`), `portrait-cutout.ts` (silueta IA WebP en navegador), `storage.ts` (retención permanente 100% torneos/ligas + 100 indiv. + 30 bot), `webrtc-room.ts`, `server-auth.ts`, `sound-effects.ts`.
 
 ## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)
 1. **Calm Sport UI (Cero Estrés Visual):** Prohibido anidar cajas con bordes neón de múltiples colores o filtrar jerga técnica interna al usuario (ej. *"Opción C"*, *"Nakka Security"*). Usar fondos oscuros sobrios (`#07090e` / `#0f1422`), bordes neutros (`border-slate-800`), un solo color de acento funcional y **revelación progresiva** (filas colapsadas que solo expanden sub-opciones al activarse, estilo N01).
@@ -43,7 +44,6 @@
 
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
 > **Hoja de ruta detallada por etapas (invocar de a 1 etapa por sesión):** ver `Agent/PLAN_LIDERAZGO_MUNDIAL.md`.
-- [x] **Etapa 1–2 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Pack SEO + GEO (`sitemap.ts`, `robots.txt`, `llms.txt`, `Schema.org`, metadatos SSR) + base TWA Google Play; Centro de Entrenamiento Diario (`/entrenamiento`: *Bob's 27*, *Checkout 121*, *Vuelta al Reloj*) con 5° ámbito `TRAINING` aislado (racha, PB vs 7d y mapa de dobles clave).
-- [ ] **Etapa 3 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Automatización de Dianas en Club (`Diana 1..N`, asignación a TV 32" y QR fijo `/torneos/[id]/diana/[n]`).
+- [x] **Etapa 1–3 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Pack SEO + GEO (`sitemap.ts`, `robots.txt`, `llms.txt`, `Schema.org`, SSR) + base TWA; Centro de Entrenamiento (`/entrenamiento` + ámbito aislado `TRAINING`); Automatización de Dianas en Club (`Diana 1..N`, llamado en TV 32" y QR fijo `/torneos/[id]/diana/[numero]`).
 - [ ] **Etapa 4 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Anotador 100% Offline-First + Multilenguaje (`ES / EN / PT-BR`) + desmodalización pendiente de `MatchGameSettings.tsx`.
 - [ ] **Etapa 5 (`PLAN_LIDERAZGO_MUNDIAL.md` — Final de fase):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.

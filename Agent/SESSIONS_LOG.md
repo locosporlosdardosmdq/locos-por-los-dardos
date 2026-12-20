@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 74] - 2026-12-20
+- **Objetivo:** Ejecutar completa la **Etapa 3** de `PLAN_LIDERAZGO_MUNDIAL.md` (Automatización de Dianas en Club `Diana 1..N`, llamado en TV 32" y QR fijo `/torneos/[id]/diana/[numero]`).
+- **Cambios:** Creados `src/lib/club-boards.ts` (motor anti-colisión de jugadores para grupos y llaves + auto-cola), endpoint atómico `PATCH` + ETag FNV-1a en `src/app/api/torneos/route.ts`, `ClubBoardsControlPanel.tsx`, `ClubBoardsQrPosterSheet.tsx`, `ClubBoardStationView.tsx` y ruta Next.js 15 `src/app/torneos/[id]/diana/[numero]/page.tsx` (`< 350` líneas, 0 modales); integrado en `TournamentSettingsForm.tsx`, `TournamentManager.tsx`, `MatchDispatcherModal.tsx`, `TournamentBracket.tsx`, `TournamentGroupStage.tsx`, `NakkaTvBracketView.tsx`, `AppShell.tsx` y `llms.txt`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores), `Agent/CONTEXT.md` `< 8 KB` y sincronizado en rama `dev`.
+
 ## [Sesión 73] - 2026-12-20
 - **Objetivo:** Ejecutar completa la **Etapa 2** de `PLAN_LIDERAZGO_MUNDIAL.md` (Centro de Entrenamiento Diario `/entrenamiento` con *Bob's 27*, *Checkout 121*, *Vuelta al Reloj* y 5° ámbito estadístico aislado `TRAINING`).
 - **Cambios:** Creados `src/lib/training-storage.ts` (motor aislado `lpld_training_scope_v1`, rachas, PB vs 7d, mapa `D20/D16/D10/D8/Bull` y resumen `< 350B` en `scopedStats.training`), `TrainingProgressPanel.tsx`, `Bobs27Drill.tsx`, `Checkout121Drill.tsx`, `AroundTheClockDrill.tsx`, `TrainingCenter.tsx`, `src/app/entrenamiento/page.tsx` y `TrainingProfileScopeCard.tsx` (todos `< 350` líneas, 0 modales); integrado en `AppSidebar.tsx`, `OnboardingProfileModal.tsx`, `RegisterAndProfile.tsx`, `llms.txt` y `manifest.json` (auto-activado en `sitemap.ts`).

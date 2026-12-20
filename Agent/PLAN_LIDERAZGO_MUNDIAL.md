@@ -26,7 +26,7 @@
 
 ---
 
-## Etapa 3 — Automatización de Dianas en Club (*Estilo DartConnect*)
+## ✅ Etapa 3 (Completada) — Automatización de Dianas en Club (*Estilo DartConnect*)
 - **Gestión de Pistas (`Diana 1 .. Diana N`):** Configurar número de dianas físicas disponibles en el torneo presencial.
 - **Asignación Automática de Cruces y Llamado en TV 32":** Asignar automáticamente (o en 1 clic desde Mesa de Control) el próximo cruce libre a una diana desocupada y destacarlo en `NakkaTvBracketView` (*"En Diana 2: Jugador A vs Jugador B"*).
 - **QR Fijo por Diana (`/torneos/[id]/diana/[numero]`):** Ruta directa para pegar un QR al lado de cada tablero del club; al escanearlo o abrirlo en la tablet de esa pista, carga automáticamente el partido asignado a esa diana.

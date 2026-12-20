@@ -44,6 +44,8 @@ export interface GroupMatch {
   winnerId?: string;
   playedModality?: 'PRESENCIAL' | 'ONLINE';
   onlineRoomCode?: string;
+  assignedBoardNumber?: number;
+  boardAssignedAt?: string;
 }
 
 export interface GroupEnrolledPlayer {
@@ -79,6 +81,8 @@ interface TournamentGroupStageProps {
   onAdvanceToBracket?: (qualifiedPlayers: GroupPlayer[], bracketMatches: TournamentBracketMatch[]) => void;
   onUpdateQualifiersPerGroup?: (count: number) => void;
   onSaveGroupData?: (data: any) => void;
+  boardsCount?: number;
+  onAssignBoard?: (matchId: string, boardNumber: number | null) => void;
 }
 
 export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
@@ -98,7 +102,9 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
   onLaunchMatch,
   onAdvanceToBracket,
   onUpdateQualifiersPerGroup,
-  onSaveGroupData
+  onSaveGroupData,
+  boardsCount = 0,
+  onAssignBoard,
 }) => {
   const isDoublesTournament = isDoubles || tournamentTitle.toLowerCase().includes('pareja') || tournamentTitle.toLowerCase().includes('dupla');
 
@@ -671,14 +677,21 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
                       >
                         <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5">
                           <span className="font-bold">Legs al mejor de {bestOfLegs}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full font-black text-[9px] ${isFinished
-                              ? 'bg-slate-800 text-slate-400'
-                              : 'bg-[#ef4444]/20 text-[#ef4444] animate-pulse'
-                              }`}
-                          >
-                            {isFinished ? 'FINALIZADO' : 'POR JUGAR'}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {m.assignedBoardNumber && !isFinished && (
+                              <span className="px-2 py-0.5 rounded-md font-black text-[9px] bg-[#00e676]/15 text-[#00e676] border border-[#00e676]/40">
+                                DIANA {m.assignedBoardNumber}
+                              </span>
+                            )}
+                            <span
+                              className={`px-2 py-0.5 rounded-full font-black text-[9px] ${isFinished
+                                ? 'bg-slate-800 text-slate-400'
+                                : 'bg-[#ef4444]/20 text-[#ef4444] animate-pulse'
+                                }`}
+                            >
+                              {isFinished ? 'FINALIZADO' : m.status === 'LIVE' ? 'EN VIVO' : 'POR JUGAR'}
+                            </span>
+                          </div>
                         </div>
 
                         <div className="flex items-center justify-between font-black text-xs sm:text-sm">
@@ -722,6 +735,17 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
           onLaunchLiveMatch={() => onLaunchMatch(activeDispatchMatch.match, 'LIVE')}
           onLaunchOnlineMatch={() => onLaunchMatch(activeDispatchMatch.match, 'ONLINE')}
           onSaveQuickResult={handleSaveQuickResult}
+          isAdmin={isAdmin}
+          boardsCount={boardsCount}
+          assignedBoardNumber={activeDispatchMatch.match.assignedBoardNumber}
+          onAssignBoard={
+            onAssignBoard
+              ? (bNum) => {
+                  onAssignBoard(activeDispatchMatch.match.id, bNum);
+                  setActiveDispatchMatch(null);
+                }
+              : undefined
+          }
         />
       )}
     </div>

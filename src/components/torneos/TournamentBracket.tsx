@@ -153,6 +153,11 @@ export const TournamentBracket: React.FC<TournamentBracketProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {m.assignedBoardNumber && !isFinished && (
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-[#00e676]/15 text-[#00e676] border border-[#00e676]/40">
+                DIANA {m.assignedBoardNumber}
+              </span>
+            )}
             {m.status === 'LIVE' ? (
               <span className="flex items-center gap-1.5 text-[#00e676] bg-[#00e676]/15 px-2.5 py-0.5 rounded-full border border-[#00e676]/40 animate-pulse font-black text-[10px]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#00e676]"></span>

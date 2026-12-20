@@ -35,7 +35,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     };
   }, []);
 
-  const isPlayingAnotador = pathname === '/anotador';
+  const isPlayingAnotador =
+    pathname === '/anotador' || /^\/torneos\/[^/]+\/diana\/\d+/.test(pathname || '');
 
   return (
     <div className="min-h-screen bg-[#07090e] text-white flex flex-col font-sans antialiased">

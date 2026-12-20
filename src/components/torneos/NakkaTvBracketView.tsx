@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Tournament, TournamentBracketMatch } from '@/lib/types';
+import { getClubBoardStates } from '@/lib/club-boards';
 import { getCountryFlag } from '@/lib/constants';
 import { getStoredTournaments } from '@/lib/storage';
 import { 
@@ -113,6 +114,7 @@ export const NakkaTvBracketView: React.FC<NakkaTvBracketViewProps> = ({
   }, []);
 
   const matches = tournament.matches || [];
+  const activeBoardCalls = getClubBoardStates(tournament).filter((b) => Boolean(b.assignedMatch));
   const isDoubleElim = tournament.format === 'DOUBLE_ELIMINATION' || matches.some((m) => m.bracketType === 'LOSERS');
 
   // Separación dinámica según sección activa (estilo n01darts.com TV)
@@ -408,6 +410,55 @@ export const NakkaTvBracketView: React.FC<NakkaTvBracketViewProps> = ({
         </div>
       </header>
 
+      {/* CARTELERA DE LLAMADO A DIANAS EN VIVO (ESTILO DARTCONNECT TV 32") */}
+      {activeBoardCalls.length > 0 && (
+        <div
+          className={`px-3 py-1.5 border-b flex items-center gap-2 overflow-x-auto flex-shrink-0 ${
+            isDark
+              ? 'bg-[#0b101d] border-slate-800 text-slate-100'
+              : 'bg-emerald-950 text-white border-emerald-900'
+          }`}
+        >
+          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-[#00e676] text-[#07090e] flex-shrink-0 flex items-center gap-1">
+            <Target className="w-3 h-3" />
+            <span>Pistas en Vivo</span>
+          </span>
+          <div className="flex items-center gap-2 min-w-0">
+            {activeBoardCalls.map((b) => {
+              const bm = b.assignedMatch!;
+              const bmLive = bm.status === 'LIVE';
+              return (
+                <div
+                  key={b.boardNumber}
+                  className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-2 flex-shrink-0 ${
+                    bmLive
+                      ? 'bg-[#00e676]/15 border-[#00e676]/50 text-white'
+                      : 'bg-amber-500/15 border-amber-400/50 text-amber-100'
+                  }`}
+                >
+                  <span
+                    className={`font-black uppercase text-[10px] px-1.5 py-0.2 rounded ${
+                      bmLive ? 'bg-[#00e676] text-[#07090e]' : 'bg-amber-400 text-[#07090e]'
+                    }`}
+                  >
+                    En Diana {b.boardNumber}
+                  </span>
+                  <span className="font-bold">
+                    {bm.player1.name}{' '}
+                    <span className="font-mono font-black text-[#00e676]">
+                      {bmLive || bm.scoreP1 > 0 || bm.scoreP2 > 0
+                        ? `${bm.scoreP1}-${bm.scoreP2}`
+                        : 'vs'}
+                    </span>{' '}
+                    {bm.player2.name}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* 2. ÁREA PRINCIPAL: LLAVE ESTILO NAKKA SIN SCROLL */}
       <main className="flex-1 overflow-hidden p-2 sm:p-3 relative flex flex-col">
         {activeTab === 'BRACKET' && (
@@ -440,24 +491,29 @@ export const NakkaTvBracketView: React.FC<NakkaTvBracketViewProps> = ({
                         const isP1Winner = match.winnerId && match.player1 && match.winnerId === match.player1.id;
                         const isP2Winner = match.winnerId && match.player2 && match.winnerId === match.player2.id;
                         const isLive = match.status === 'LIVE';
+                        const hasAssignedBoard = Boolean(match.assignedBoardNumber && match.status !== 'FINISHED');
                         const isBye = Boolean(match.isBye || (match.note && match.note.toUpperCase().includes('BYE')));
 
                         return (
                           <div
                             key={match.id}
                             className={`rounded-xl border transition-all relative overflow-hidden flex flex-col justify-center px-2 py-1 shadow-sm ${
-                              isLive
+                              isLive || hasAssignedBoard
                                 ? (isDark 
                                     ? 'bg-[#162032] border-[#00e676] shadow-[0_0_15px_rgba(0,230,118,0.3)] ring-1 ring-[#00e676]' 
                                     : 'bg-emerald-50 border-[#0f5132] shadow-md ring-1 ring-[#0f5132]')
                                 : cardBgClass
                             }`}
                           >
-                            {/* Live Badge Superior si está en curso */}
-                            {isLive && (
+                            {/* Live / Diana Badge Superior si está en pista o en curso */}
+                            {(isLive || hasAssignedBoard) && (
                               <div className="absolute top-0 right-0 bg-[#00e676] text-black font-black text-[9px] px-1.5 py-0.2 rounded-bl-md flex items-center gap-1 uppercase tracking-wider">
                                 <span className="w-1.5 h-1.5 rounded-full bg-black animate-ping" />
-                                <span>EN VIVO</span>
+                                <span>
+                                  {match.assignedBoardNumber
+                                    ? `DIANA ${match.assignedBoardNumber}${isLive ? ' • EN VIVO' : ''}`
+                                    : 'EN VIVO'}
+                                </span>
                               </div>
                             )}
 

@@ -55,6 +55,13 @@ import { CreateLeagueModal } from './CreateLeagueModal';
 import { LeagueManager } from './LeagueManager';
 import { EditLeagueModal } from './EditLeagueModal';
 import { NakkaTvBracketView } from './NakkaTvBracketView';
+import { ClubBoardsControlPanel } from './ClubBoardsControlPanel';
+import {
+  assignMatchToClubBoard,
+  autoAssignFreeClubBoards,
+  patchTournamentBoardInCloud,
+  releaseClubBoard,
+} from '@/lib/club-boards';
 import { TournamentSpectatorLivePanel } from './TournamentSpectatorLivePanel';
 import { TournamentFormatAdvisor, TournamentFormatRecommendation } from './TournamentFormatAdvisor';
 import { DartScorer } from '@/components/anotador/DartScorer';
@@ -581,8 +588,13 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
             note
           });
           updatedMatches = reported.map((m) => {
-            if (m.id === matchId && modality) {
-              return { ...m, playedModality: modality };
+            if (m.id === matchId) {
+              return {
+                ...m,
+                playedModality: modality || m.playedModality,
+                assignedBoardNumber: undefined,
+                boardAssignedAt: undefined,
+              };
             }
             return m;
           });
@@ -607,11 +619,14 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
         const format = t.format === 'DOUBLE_ELIMINATION' ? 'DOUBLE_ELIMINATION' : 'SINGLE_ELIMINATION';
         const calculatedPodium = computePodium(updatedMatches, format);
 
-        return {
+        const nextBase: Tournament = {
           ...t,
           matches: updatedMatches,
           podium: calculatedPodium
         };
+        return winnerId && nextBase.autoAssignBoards
+          ? autoAssignFreeClubBoards(nextBase)
+          : nextBase;
       });
 
       saveStoredTournaments(updated);
@@ -619,6 +634,48 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
       if (updatedTourney) saveTournamentToCloud(updatedTourney);
       return updated;
     });
+  };
+
+  const handleAssignMatchBoardFromDispatcher = async (
+    matchId: string,
+    boardNumber: number | null
+  ) => {
+    if (!currentTournament) return;
+    let optimistic: Tournament = currentTournament;
+    if (boardNumber && boardNumber > 0) {
+      optimistic = assignMatchToClubBoard(currentTournament, matchId, boardNumber);
+    } else {
+      const prevBoard =
+        currentTournament.matches?.find((m) => m.id === matchId)?.assignedBoardNumber ||
+        Object.values<any>(currentTournament.groupStageData?.zonesState || {})
+          .flatMap((z: any) => z?.matches || [])
+          .find((gm: any) => gm.id === matchId)?.assignedBoardNumber;
+      if (prevBoard) {
+        optimistic = releaseClubBoard(currentTournament, prevBoard);
+      }
+    }
+    setTournaments((prev) => {
+      const next = prev.map((t) => (t.id === currentTournament.id ? optimistic : t));
+      saveStoredTournaments(next);
+      return next;
+    });
+    const cloud =
+      boardNumber && boardNumber > 0
+        ? await patchTournamentBoardInCloud(currentTournament.id, {
+            action: 'ASSIGN_BOARD',
+            boardNumber,
+            matchId,
+          })
+        : optimistic !== currentTournament
+        ? await saveTournamentToCloud(optimistic).then(() => null)
+        : null;
+    if (cloud) {
+      setTournaments((prev) => {
+        const next = prev.map((t) => (t.id === cloud.id ? cloud : t));
+        saveStoredTournaments(next);
+        return next;
+      });
+    }
   };
 
   // Administrador: Declarar Walkover (W.O.) y avanzar
@@ -1186,11 +1243,14 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
         const format = t.format === 'DOUBLE_ELIMINATION' ? 'DOUBLE_ELIMINATION' : 'SINGLE_ELIMINATION';
         const calculatedPodium = computePodium(updatedMatches, format);
 
-        return {
+        const nextBase: Tournament = {
           ...t,
           matches: updatedMatches,
           podium: calculatedPodium
         };
+        return nextBase.autoAssignBoards
+          ? autoAssignFreeClubBoards(nextBase)
+          : nextBase;
       });
 
       saveStoredTournaments(updated);
@@ -1914,7 +1974,9 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                   scoreP2: p2Score,
                   status: 'FINISHED' as const,
                   winnerId,
-                  playedModality: activeLiveMatchOrigin.modality
+                  playedModality: activeLiveMatchOrigin.modality,
+                  assignedBoardNumber: undefined,
+                  boardAssignedAt: undefined,
                 }
               : m
           );
@@ -2960,6 +3022,22 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                     </>
                   )}
 
+                  {/* PANEL DE PISTAS DEL CLUB (DIANA 1 .. N, LLAMADO EN TV 32" Y QR FIJO) */}
+                  <ClubBoardsControlPanel
+                    tournament={currentTournament}
+                    canManage={!effectiveSpectatorMode && canManageTournament(currentTournament)}
+                    onTournamentUpdated={(updatedTourney) => {
+                      setTournaments((prev) => {
+                        const next = prev.map((t) =>
+                          t.id === updatedTourney.id ? updatedTourney : t
+                        );
+                        saveStoredTournaments(next);
+                        return next;
+                      });
+                    }}
+                    onOpenTvView={handleOpenTvWindow}
+                  />
+
                   {/* Pestañas de Navegación del Torneo */}
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
@@ -3147,6 +3225,8 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                       onAdvanceToBracket={handleAdvanceGroupPlayoffs}
                       onUpdateQualifiersPerGroup={handleUpdateQualifiersPerGroup}
                       onSaveGroupData={handleSaveGroupData}
+                      boardsCount={currentTournament.boardsCount || 0}
+                      onAssignBoard={handleAssignMatchBoardFromDispatcher}
                     />
                   )}
 
@@ -3601,6 +3681,11 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
             setSlotAssignTarget({ match: selectedBracketMatch, slotIndex });
             setSelectedBracketMatch(null);
           }}
+          boardsCount={currentTournament?.boardsCount || 0}
+          assignedBoardNumber={selectedBracketMatch.assignedBoardNumber}
+          onAssignBoard={(bNum) =>
+            handleAssignMatchBoardFromDispatcher(selectedBracketMatch.id, bNum)
+          }
         />
       )}
 

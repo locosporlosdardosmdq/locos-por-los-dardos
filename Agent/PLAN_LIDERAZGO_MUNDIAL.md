@@ -33,9 +33,14 @@
 
 ---
 
-## Etapa 4 — Anotador Offline-First (Resiliencia en Clubes) + Multilenguaje (`ES / EN / PT`)
-- **Cola de Sincronización Offline (`Offline Sync Queue`):** Permitir jugar, cerrar legs y terminar partidas en `/anotador` y torneos presenciales aunque caiga el Wi-Fi del salón, encolando resultados localmente y sincronizando con Supabase al recuperar conexión.
+## Etapa 4 — Anotador Offline-First + Multilenguaje (`ES / EN / PT`) + Ranking/Padrón Escalable
+- **Cola de Sincronización Offline (`Offline Sync Queue`):** Permitir jugar, cerrar legs y terminar partidas en `/anotador` y torneos presenciales (`/torneos/[id]/diana/[numero]`) aunque caiga el Wi-Fi del salón, encolando resultados localmente con idempotencia y sincronizando con Supabase al recuperar conexión + desmodalización pendiente de `MatchGameSettings.tsx`.
 - **Internacionalización Liviana (`ES`, `EN`, `PT-BR`):** Diccionario compacto para interfaz principal, anotador y torneos, abriendo el mercado de Brasil, EE. UU. y Europa.
+- **AVG Oficial Automático desde la 1ª Partida + Métrica de Entrenamiento Visible:**
+  - Al disputar la **1ª partida oficial**, el `overallAvg` real reemplaza automáticamente al AVG declarado al registrarse en todas las vistas (Ranking, Directorio, Perfil y Superadmin) y recalcula el nivel/categoría oficial en DB.
+  - Sincronizar resumen liviano del ámbito `TRAINING` al perfil y exponer columna diferenciada de **Entrenamiento / Práctica** en la tabla general de jugadores (100% aislada del ordenamiento de `AVG 501 Oficial`).
+- **Filtros Escalables en Tabla de Jugadores / Ranking (`CalmSelect`):** Filtrado combinado por **Liga disputada** (preparado para divisiones por nivel: Profesional, Intermedio, Principiante), **Nivel de juego**, **País**, **Provincia/Estado** y **Localidad**.
+- **Modularización Padrón `/superadmin` (`< 350` líneas):** *(Hotfix ya aplicado en Sesión 75: persistencia de rol en UI/Auth y columna derecha `sticky right-0` con Suspender/Baja/Bloquear/Eliminar visibles)* — Completar extracción del padrón a subcomponente dedicado `< 350` líneas con `SelectDropdown`.
 
 ---
 

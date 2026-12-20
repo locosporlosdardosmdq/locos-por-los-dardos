@@ -1477,8 +1477,9 @@ export function clearCurrentPlayerSession(): void {
 
 export async function fetchRegisteredPlayersFromCloud(includeAll = false): Promise<any[]> {
   try {
-    const url = includeAll ? '/api/jugadores?all=true' : '/api/jugadores';
+    const url = includeAll ? `/api/jugadores?all=true&_t=${Date.now()}` : '/api/jugadores';
     const res = await fetch(url, {
+      cache: includeAll ? 'no-store' : 'default',
       headers: includeAll ? getAdminRequestHeaders() : undefined
     });
     if (!res.ok) throw new Error('Error al consultar /api/jugadores');

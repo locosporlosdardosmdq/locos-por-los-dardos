@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 75] - 2026-12-20
+- **Objetivo:** Hotfix quirúrgico de persistencia de roles (`PLAYER` / `ADMIN` / `SUPERADMIN`) y visibilidad completa de botones de moderación (`Suspender / Baja / Bloquear / Eliminar`) en `/superadmin`, más actualización del alcance de la **Etapa 4** en `PLAN_LIDERAZGO_MUNDIAL.md`.
+- **Cambios:** Preservado `role` y `effectiveAvg` oficial en `availablePlayers` + columna derecha fija `sticky right-0` compactada en `src/app/superadmin/page.tsx`; sincronización segura del enum `user_role` en `PATCH /api/jugadores`; propagación de `role` al login en `POST /api/auth`; `cache: 'no-store'` en `fetchRegisteredPlayersFromCloud(true)` (`src/lib/storage.ts`); documentados en Etapa 4 el reemplazo automático del AVG declarado en la 1ª partida oficial, métrica aislada `TRAINING` y filtros (`Liga`, `Nivel`, `País`, `Provincia`, `Localidad`).
+- **Estado:** `npx tsc --noEmit` OK (0 errores), `Agent/CONTEXT.md` `< 8 KB` y sincronizado en rama `dev`.
+
 ## [Sesión 74] - 2026-12-20
 - **Objetivo:** Ejecutar completa la **Etapa 3** de `PLAN_LIDERAZGO_MUNDIAL.md` (Automatización de Dianas en Club `Diana 1..N`, llamado en TV 32" y QR fijo `/torneos/[id]/diana/[numero]`).
 - **Cambios:** Creados `src/lib/club-boards.ts` (motor anti-colisión de jugadores para grupos y llaves + auto-cola), endpoint atómico `PATCH` + ETag FNV-1a en `src/app/api/torneos/route.ts`, `ClubBoardsControlPanel.tsx`, `ClubBoardsQrPosterSheet.tsx`, `ClubBoardStationView.tsx` y ruta Next.js 15 `src/app/torneos/[id]/diana/[numero]/page.tsx` (`< 350` líneas, 0 modales); integrado en `TournamentSettingsForm.tsx`, `TournamentManager.tsx`, `MatchDispatcherModal.tsx`, `TournamentBracket.tsx`, `TournamentGroupStage.tsx`, `NakkaTvBracketView.tsx`, `AppShell.tsx` y `llms.txt`.

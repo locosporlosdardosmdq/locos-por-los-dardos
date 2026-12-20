@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
           p.association_role,
           p.age,
           p.status,
+          COALESCE(p.role, u.role::text, 'PLAYER') as role,
           s.overall_avg,
           s.first_9_avg,
           s.matches_played,
@@ -200,6 +201,10 @@ export async function POST(request: NextRequest) {
         dartBrand: row.dart_brand || 'TARGET 90%',
         majorTitle: row.major_title || '',
         associationRole: row.association_role || '',
+        role:
+          String(row.email || '').toLowerCase() === 'marianodeux@gmail.com'
+            ? 'SUPERADMIN'
+            : (row.role as PlayerProfile['role']) || 'PLAYER',
         age: row.age || undefined,
         isProfileComplete: true,
         stats: {

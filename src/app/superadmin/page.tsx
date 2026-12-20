@@ -396,6 +396,7 @@ export default function SuperadminPage() {
       club: 'Darderos Mar del Plata',
       photoUrl: '/images/iceman-perfil.png',
       category: 'INTERMEDIA',
+      role: 'SUPERADMIN',
       status: 'ACTIVE',
       estimatedAvg: 48.0,
       email: 'marianodeux@gmail.com'
@@ -408,6 +409,10 @@ export default function SuperadminPage() {
         const cleanPhoto = p.photoUrl && !p.photoUrl.includes('iceman') ? p.photoUrl : undefined;
         const cleanAvatar = p.avatarUrl && !p.avatarUrl.includes('iceman') ? p.avatarUrl : undefined;
         const playerAge = p.age || (p.birthDate ? calculateAgeFromBirthDate(p.birthDate) : undefined);
+        const effectiveAvg =
+          p.stats?.matchesPlayed && p.stats.matchesPlayed > 0 && p.stats?.overallAvg
+            ? Number(p.stats.overallAvg)
+            : Number(p.estimatedAvg || p.stats?.overallAvg || 45.0);
         map.set(p.id, {
           id: p.id,
           name: p.fullName || p.name || p.nickname || 'Jugador',
@@ -420,9 +425,10 @@ export default function SuperadminPage() {
           age: playerAge,
           club: p.club || 'Darderos Mar del Plata',
           photoUrl: cleanPhoto || cleanAvatar || undefined,
-          category: p.category || (p.estimatedAvg ? calculateCategory(Number(p.estimatedAvg)) : 'INTERMEDIA'),
+          category: p.category || calculateCategory(effectiveAvg),
+          role: p.role || 'PLAYER',
           status: p.status || 'ACTIVE',
-          estimatedAvg: p.estimatedAvg || (p.stats?.overallAvg ? Number(p.stats.overallAvg) : 45.0),
+          estimatedAvg: effectiveAvg,
           email: p.email
         });
       }
@@ -735,7 +741,8 @@ export default function SuperadminPage() {
   const handleUpdatePlayerRoleFromAdmin = async (player: any, newRole: string) => {
     const isIceman = player.id === 'user-iceman-admin' || player.nickname?.toUpperCase() === 'ICEMAN' || player.email?.toLowerCase() === 'marianodeux@gmail.com';
     if (isIceman && newRole !== 'SUPERADMIN') {
-      alert('El perfil de Mariano Deux (ICEMAN) es el Superadministrador Root inmutable de la plataforma.');
+      setSaveSuccessMsg('El perfil de Mariano Deux (ICEMAN) es el Superadministrador Root inmutable.');
+      setTimeout(() => setSaveSuccessMsg(null), 3500);
       return;
     }
 
@@ -747,6 +754,9 @@ export default function SuperadminPage() {
         body: JSON.stringify({ id: player.id, role: newRole })
       });
       if (res.ok) {
+        setCloudPlayers((prev) =>
+          prev.map((p) => (p.id === player.id ? { ...p, role: newRole as any } : p))
+        );
         const roleLabel = newRole === 'SUPERADMIN' 
           ? 'Superadministrador Full' 
           : newRole === 'ADMIN' 
@@ -755,11 +765,11 @@ export default function SuperadminPage() {
         setSaveSuccessMsg(`¡Rol actualizado para ${player.nickname || player.name}: ${roleLabel}!`);
         await loadRegisteredPlayers();
       } else {
-        alert('Error al actualizar el rol en el servidor.');
+        setSaveSuccessMsg('No se pudo actualizar el rol en el servidor. Verifica sesión Superadmin.');
       }
     } catch (err) {
       console.error('Error updating player role:', err);
-      alert('Error de red al actualizar el rol.');
+      setSaveSuccessMsg('Error de red al actualizar el rol.');
     } finally {
       setIsUpdatingRole(null);
       setTimeout(() => setSaveSuccessMsg(null), 3500);
@@ -1928,21 +1938,22 @@ export default function SuperadminPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#1e2a40] text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                      <th className="py-3 px-3">Jugador / Silueta</th>
-                      <th className="py-3 px-3">Apodo</th>
-                      <th className="py-3 px-3">Ubicación</th>
-                      <th className="py-3 px-3">AVG 501</th>
-                      <th className="py-3 px-3">Categoría Oficial</th>
-                      <th className="py-3 px-3">Rol & Permisos</th>
-                      <th className="py-3 px-3">Estado</th>
-                      <th className="py-3 px-3 text-right">Acción</th>
+                    <tr className="border-b border-[#1e2a40] text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                      <th className="py-3 px-2.5">Jugador / Apodo</th>
+                      <th className="py-3 px-2.5">Ubicación</th>
+                      <th className="py-3 px-2">AVG</th>
+                      <th className="py-3 px-2">Categoría</th>
+                      <th className="py-3 px-2">Rol &amp; Permisos</th>
+                      <th className="py-3 px-2">Estado</th>
+                      <th className="py-3 px-2.5 text-right sticky right-0 bg-[#0b101d] border-l border-[#1e2a40]/70 z-10">
+                        Acciones
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1e2a40]/60">
                     {filteredRosterPlayers.length === 0 && (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400 text-xs">
+                        <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
                           <p className="font-bold text-white mb-1">No se encontraron jugadores</p>
                           <p className="text-[11px] text-slate-500">Ningún competidor coincide con los filtros demográficos seleccionados.</p>
                         </td>
@@ -1955,10 +1966,10 @@ export default function SuperadminPage() {
                       const isUpdatingThisPlayer = isUpdatingStatus === player.id || isUpdatingCategory === player.id || isUpdatingRole === player.id;
 
                       return (
-                        <tr key={player.id} className="hover:bg-[#141a29]/50 transition-colors">
-                          <td className="py-3 px-3">
-                            <div className="flex items-center gap-3">
-                              <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-[#00e676]/40 bg-[#07090e] p-0.5 flex-shrink-0">
+                        <tr key={player.id} className="group hover:bg-[#141a29]/50 transition-colors">
+                          <td className="py-2.5 px-2.5">
+                            <div className="flex items-center gap-2.5">
+                              <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-[#00e676]/40 bg-[#07090e] p-0.5 flex-shrink-0">
                                 <Image
                                   src={player.photoUrl || '/images/iceman-perfil.png'}
                                   alt={player.name}
@@ -1966,60 +1977,60 @@ export default function SuperadminPage() {
                                   className="object-contain"
                                 />
                               </div>
-                              <div>
-                                <span className="font-bold text-white block">{player.name}</span>
-                                <span className="text-[10px] text-slate-300 font-mono block">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-bold text-white truncate max-w-[155px]">{player.name}</span>
+                                  <span className="font-black text-[#00e676] font-mono text-[11px] px-1.5 py-0.2 rounded bg-[#00e676]/10 border border-[#00e676]/20">
+                                    {player.nickname}
+                                  </span>
+                                </div>
+                                <span className="text-[10px] text-slate-300 font-mono block truncate max-w-[210px]">
                                   {player.email || 'Sin email registrado'}
                                 </span>
-                                <span className="text-[10px] text-slate-500">
-                                  {player.age ? `🎂 ${player.age} años` : ''}
-                                </span>
+                                {player.age ? (
+                                  <span className="text-[10px] text-slate-500">🎂 {player.age} años</span>
+                                ) : null}
                               </div>
                             </div>
                           </td>
 
-                          <td className="py-3 px-3">
-                            <span className="font-black text-[#00e676] font-mono">{player.nickname}</span>
+                          <td className="py-2.5 px-2.5">
+                            <span className="text-slate-300 block leading-tight">{player.city}</span>
+                            <span className="text-[10px] text-slate-500 block truncate max-w-[125px]">{player.club || 'Darderos Mar del Plata'}</span>
                           </td>
 
-                          <td className="py-3 px-3">
-                            <span className="text-slate-300">{player.city}</span>
-                            <span className="text-[10px] text-slate-500 block">{player.club || 'Darderos Mar del Plata'}</span>
-                          </td>
-
-                          <td className="py-3 px-3">
+                          <td className="py-2.5 px-2">
                             <span className="font-mono font-black text-white text-sm">
                               {Number(player.estimatedAvg || 45).toFixed(1)}
                             </span>
-                            <span className="text-[10px] text-slate-400 block font-bold">AVG</span>
                           </td>
 
-                          <td className="py-3 px-3">
+                          <td className="py-2.5 px-2">
                             <select
                               value={currentCat}
                               onChange={(e) => handleUpdatePlayerCategoryFromAdmin(player, e.target.value)}
                               disabled={isUpdatingThisPlayer}
-                              className="bg-[#07090e] border border-slate-700 text-white rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-[#00e676] cursor-pointer"
+                              className="bg-[#07090e] border border-slate-700 text-white rounded-xl px-2 py-1.5 text-[11px] font-bold focus:outline-none focus:border-[#00e676] cursor-pointer max-w-[150px]"
                             >
-                              <option value="PRINCIPIANTE">PRINCIPIANTE (&lt; 40 AVG)</option>
-                              <option value="INTERMEDIA">INTERMEDIA (40 - 55 AVG)</option>
-                              <option value="AVANZADA">AVANZADA (55 - 70 AVG)</option>
-                              <option value="ELITE">ELITE PRO (70+ AVG)</option>
+                              <option value="PRINCIPIANTE">PRINCIPIANTE (&lt;40)</option>
+                              <option value="INTERMEDIA">INTERMEDIA (40-55)</option>
+                              <option value="AVANZADA">AVANZADA (55-70)</option>
+                              <option value="ELITE">ELITE PRO (70+)</option>
                             </select>
                           </td>
 
-                          <td className="py-3 px-3">
+                          <td className="py-2.5 px-2">
                             {isIceman ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-black uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30 whitespace-nowrap">
                                 <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
-                                <span>Superadmin (Root)</span>
+                                <span>Superadmin</span>
                               </span>
                             ) : (
                               <select
                                 value={player.role || 'PLAYER'}
                                 onChange={(e) => handleUpdatePlayerRoleFromAdmin(player, e.target.value)}
                                 disabled={isUpdatingThisPlayer}
-                                className={`rounded-xl px-2 py-1.5 text-xs font-bold border focus:outline-none cursor-pointer ${
+                                className={`rounded-xl px-2 py-1.5 text-[11px] font-bold border focus:outline-none cursor-pointer max-w-[155px] ${
                                   player.role === 'SUPERADMIN'
                                     ? 'bg-purple-950/60 border-purple-500/50 text-purple-300'
                                     : player.role === 'ADMIN'
@@ -2028,13 +2039,13 @@ export default function SuperadminPage() {
                                 }`}
                               >
                                 <option value="PLAYER">👤 Jugador (Estándar)</option>
-                                <option value="ADMIN">🛡️ Admin Torneos (Edita/Borra Llaves)</option>
-                                <option value="SUPERADMIN">👑 Superadmin (Root)</option>
+                                <option value="ADMIN">🛡️ Admin Torneos</option>
+                                <option value="SUPERADMIN">👑 Superadmin</option>
                               </select>
                             )}
                           </td>
 
-                          <td className="py-3 px-3">
+                          <td className="py-2.5 px-2 whitespace-nowrap">
                             {currentStatus === 'ACTIVE' && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-500/15 text-[#00e676] border border-emerald-500/30">
                                 <CheckCircle2 className="w-3 h-3 text-[#00e676]" />
@@ -2061,21 +2072,21 @@ export default function SuperadminPage() {
                             )}
                           </td>
 
-                          <td className="py-3 px-3 text-right">
+                          <td className="py-2.5 px-2.5 text-right sticky right-0 bg-[#0b101d] group-hover:bg-[#141a29] border-l border-[#1e2a40]/70 transition-colors">
                             {isUpdatingThisPlayer ? (
                               <span className="text-[11px] text-[#00e676] font-bold animate-pulse">Guardando...</span>
                             ) : isIceman ? (
-                              <span className="text-[10px] text-emerald-400 font-bold px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 font-mono">
+                              <span className="text-[10px] text-emerald-400 font-bold px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 font-mono whitespace-nowrap">
                                 Admin Inmutable
                               </span>
                             ) : (
-                              <div className="flex items-center justify-end gap-1.5">
+                              <div className="flex items-center justify-end gap-1 whitespace-nowrap">
                                 {currentStatus === 'ACTIVE' && (
                                   <>
                                     <button
                                       type="button"
                                       onClick={() => handleUpdatePlayerStatusFromAdmin(player, 'SUSPENDED')}
-                                      className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 transition-all"
+                                      className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 transition-all"
                                       title="Suspender temporalmente al jugador (mantiene historial y estadísticas intactas)"
                                     >
                                       <PauseCircle className="w-3 h-3" />
@@ -2084,11 +2095,11 @@ export default function SuperadminPage() {
                                     <button
                                       type="button"
                                       onClick={() => handleUpdatePlayerStatusFromAdmin(player, 'INACTIVE')}
-                                      className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 border border-red-500/30 text-[10px] font-bold flex items-center gap-1 transition-all"
+                                      className="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 border border-red-500/30 text-[10px] font-bold flex items-center gap-1 transition-all"
                                       title="Dar de baja al jugador (mantiene historial y estadísticas intactas)"
                                     >
                                       <UserX className="w-3 h-3" />
-                                      <span>Dar de Baja</span>
+                                      <span>Baja</span>
                                     </button>
                                   </>
                                 )}

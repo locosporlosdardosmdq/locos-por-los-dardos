@@ -710,7 +710,7 @@ export async function PATCH(request: NextRequest) {
         age = COALESCE($8, age),
         role = COALESCE($9, role),
         updated_at = NOW()
-      WHERE id = $10 OR user_id = $10;`,
+      WHERE id::text = $10 OR user_id::text = $10;`,
       [
         category || null,
         nickname || null,
@@ -754,12 +754,17 @@ export async function PATCH(request: NextRequest) {
       } catch {}
     }
 
-    // Si se actualizó el rol, sincronizar también en users
+    // Si se actualizó el rol, sincronizar también en users (el enum user_role admite PLAYER | ORGANIZER | ADMIN; SUPERADMIN vive en profiles.role)
     if (role && (role === 'PLAYER' || role === 'ORGANIZER' || role === 'ADMIN' || role === 'SUPERADMIN')) {
-      await pool.query(
-        `UPDATE users SET role = $1::user_role WHERE id = $2 OR id = (SELECT user_id FROM profiles WHERE id = $2);`,
-        [role, id]
-      );
+      const dbUserRole = role === 'SUPERADMIN' ? 'ADMIN' : role;
+      try {
+        await pool.query(
+          `UPDATE users SET role = $1::user_role WHERE id::text = $2 OR id = (SELECT user_id FROM profiles WHERE id::text = $2 LIMIT 1);`,
+          [dbUserRole, String(id)]
+        );
+      } catch (roleSyncErr: any) {
+        console.warn('[API /api/jugadores PATCH] Warning syncing users.role:', roleSyncErr?.message);
+      }
     }
 
     return NextResponse.json({ success: true, message: 'Perfil actualizado exitosamente' });

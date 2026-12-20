@@ -21,12 +21,24 @@ import {
   Compass,
   Eye
 } from 'lucide-react';
+import type { Metadata } from 'next';
 import { BrandLogo } from '@/components/BrandLogo';
+import { buildRouteMetadata } from '@/lib/site-config';
 
-export const metadata = {
-  title: 'Reglamento Oficial, Código de Conducta & Fair Play • Locos por los Dardos',
-  description: 'Manual Oficial de Competición de Locos por los Dardos Argentina y Darderos Mar del Plata. Medidas reglamentarias, sistema federado de puntuación, etiqueta deportiva y protocolo online.'
-};
+export const metadata: Metadata = buildRouteMetadata({
+  title: 'Reglamento Oficial de Dardos 501 y Cricket — Medidas de Diana (1.73 m y 2.37 m)',
+  description:
+    'Guía y reglamento oficial de dardos en español: altura oficial de la diana (1.73 m), distancia de tiro oche (2.37 m), reglas de 501 Double Out, Cricket, baremo de puntos y protocolo de cámara online.',
+  path: '/reglamento',
+  ogType: 'article',
+  keywords: [
+    'reglamento oficial de dardos',
+    'medidas para colgar una diana de dardos',
+    'altura y distancia diana dardos 1.73 2.37',
+    'reglas dardos 501 double out',
+    'como se juega cricket dardos',
+  ],
+});
 
 export default function ReglamentoPage() {
   return (

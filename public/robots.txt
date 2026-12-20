@@ -1,11 +1,45 @@
 User-agent: *
+Allow: /
+Allow: /llms.txt
 Disallow: /api/
 Disallow: /superadmin
+Disallow: /auth/
 Disallow: /anotador/camara-popout
+Disallow: /anotador/camara-movil
 Disallow: /torneos/tv-bracket
+Disallow: /torneos/nuevo
+Disallow: /torneos/*/configuracion
+
+# Motores de Respuesta e Indexadores IA (GEO: Google AI, ChatGPT, Perplexity, Claude)
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /superadmin
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /superadmin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /superadmin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /superadmin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /superadmin
+
+User-agent: Google-Extended
 Allow: /
 
-# Bloqueo explícito de scrapers y bots agresivos de SEO
+# Bloqueo explícito de scrapers comerciales agresivos de backlinks
 User-agent: AhrefsBot
 Disallow: /
 
@@ -24,3 +58,4 @@ Disallow: /
 User-agent: Bytespider
 Disallow: /
 
+Sitemap: https://locosporlosdardos.com.ar/sitemap.xml

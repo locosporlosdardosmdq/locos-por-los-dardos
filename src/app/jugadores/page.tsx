@@ -1,10 +1,26 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { PlayerDirectory } from '@/components/jugadores/PlayerDirectory';
 import { Users, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { getRegisteredPlayersServer } from '@/lib/server-players';
+import { buildRouteMetadata } from '@/lib/site-config';
 
 export const revalidate = 60;
+
+export const metadata: Metadata = buildRouteMetadata({
+  title: 'Directorio de Jugadores de Dardos, Promedios AVG y Cartas Oficiales',
+  description:
+    'Explora las fichas públicas, cartas coleccionables, categoría por promedio AVG 501 e historial competitivo auditado de jugadores de dardos en Argentina y habla hispana.',
+  path: '/jugadores',
+  keywords: [
+    'jugadores de dardos',
+    'estadisticas dardos avg',
+    'cartas de jugadores de dardos',
+    'padron federal dardos',
+    'categorias dardos 501',
+  ],
+});
 
 export default async function JugadoresPage() {
   const initialPlayers = await getRegisteredPlayersServer();

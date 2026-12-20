@@ -2,6 +2,7 @@ const CACHE_NAME = 'locos-dardos-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
+  '/logos/logo-mdq-192.png',
   '/logos/logo-mdq.png',
   '/logos/dardos-argentina.png',
   '/images/iceman-perfil.png',

@@ -4,7 +4,7 @@
 
 ---
 
-## Etapa 1 — Visibilidad Global: Pack SEO + GEO (Agentes IA) y Base Google Play (TWA)
+## ✅ Etapa 1 (Completada) — Visibilidad Global: Pack SEO + GEO (Agentes IA) y Base Google Play (TWA)
 - **`src/app/sitemap.ts` y `public/robots.txt`:** Sitemap dinámico de rutas públicas (`/`, `/anotador`, `/torneos`, `/ranking`, `/jugadores`, `/entrenamiento`, `/reglamento`) y declaración `Sitemap:` oficial.
 - **`public/llms.txt` + JSON-LD `Schema.org`:** Ficha estructurada `SoftwareApplication` (`SportsApplication`, gratuita, en español) para que Google Modo IA, ChatGPT y Perplexity indexen todas las capacidades reales de la plataforma.
 - **Metadatos SSR por ruta:** Títulos y OpenGraph específicos orientados a búsquedas globales en habla hispana (*"Anotador de Dardos Online Gratis 501 y Cricket con Webcam"*, *"Gestor de Torneos y Ligas de Dardos Gratis"*), superando el título puramente localista.

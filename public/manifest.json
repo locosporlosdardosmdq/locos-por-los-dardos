@@ -1,17 +1,22 @@
 {
-  "name": "Locos por los Dardos • Argentina & Darderos MDQ",
+  "name": "Locos por los Dardos — Anotador 501, Cricket & Torneos",
   "short_name": "Locos Dardos",
   "id": "com.locosporlosdardos.app",
-  "lang": "es-AR",
-  "description": "Plataforma oficial de dardos en Argentina: Anotador interactivo, Torneos, Llaves en vivo, Rankings y Directorio Federal de Jugadores.",
+  "lang": "es",
+  "dir": "ltr",
+  "scope": "/",
   "start_url": "/?source=pwa",
   "display": "standalone",
+  "display_override": ["standalone", "window-controls-overlay"],
+  "orientation": "any",
   "background_color": "#07090e",
-  "theme_color": "#00e676",
-  "orientation": "portrait-primary",
+  "theme_color": "#07090e",
+  "prefer_related_applications": false,
+  "description": "Anotador gratuito de dardos 501 Double Out y Cricket con webcam o cámara móvil por QR, gestor de torneos y ligas con llaves en vivo, ranking AVG y fichas de jugadores.",
+  "categories": ["sports", "games", "utilities"],
   "icons": [
     {
-      "src": "/logos/logo-mdq.png",
+      "src": "/logos/logo-mdq-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
@@ -20,31 +25,66 @@
       "src": "/logos/logo-mdq.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/logos/logo-mdq.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/images/pwa-screenshot-mobile.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Anotador táctil 501 y Cricket con cámara en vivo y torneos"
+    },
+    {
+      "src": "/images/darderos.jpeg",
+      "sizes": "1600x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Plataforma oficial de dardos, torneos presenciales y salas online"
+    },
+    {
+      "src": "/images/gallery-trophies.jpg",
+      "sizes": "1200x670",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Circuitos anuales, ligas y cuadros de eliminación en tiempo real"
     }
   ],
   "shortcuts": [
     {
-      "name": "Anotar Partida",
+      "name": "Anotador 501 y Cricket",
       "short_name": "Anotador",
-      "description": "Anotar partida en vivo de dardos",
+      "description": "Anotar partida de dardos local u online con cámara",
       "url": "/anotador",
-      "icons": [{ "src": "/logos/logo-mdq.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/logos/logo-mdq-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Torneos y Llaves",
+      "name": "Torneos y Llaves en Vivo",
       "short_name": "Torneos",
-      "description": "Gestor de torneos y cuadros en vivo",
+      "description": "Gestor gratuito de torneos, zonas y cuadros",
       "url": "/torneos",
-      "icons": [{ "src": "/logos/logo-mdq.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/logos/logo-mdq-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ranking y Récords AVG",
+      "short_name": "Ranking",
+      "description": "Tabla oficial por promedio de 3 dardos y récords",
+      "url": "/ranking",
+      "icons": [{ "src": "/logos/logo-mdq-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Directorio de Jugadores",
       "short_name": "Jugadores",
-      "description": "Cartas y fichas federadas",
+      "description": "Cartas coleccionables y fichas oficiales",
       "url": "/jugadores",
-      "icons": [{ "src": "/logos/logo-mdq.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/logos/logo-mdq-192.png", "sizes": "192x192", "type": "image/png" }]
     }
-  ],
-  "categories": ["sports", "games", "entertainment"]
+  ]
 }

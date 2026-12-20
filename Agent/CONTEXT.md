@@ -45,5 +45,6 @@
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
 > **Hoja de ruta detallada por etapas (invocar de a 1 etapa por sesión):** ver `Agent/PLAN_LIDERAZGO_MUNDIAL.md`.
 - [x] **Etapa 1–3 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Pack SEO + GEO (`sitemap.ts`, `robots.txt`, `llms.txt`, `Schema.org`, SSR) + base TWA; Centro de Entrenamiento (`/entrenamiento` + ámbito aislado `TRAINING`); Automatización de Dianas en Club (`Diana 1..N`, llamado en TV 32" y QR fijo `/torneos/[id]/diana/[numero]`).
-- [ ] **Etapa 4 (`PLAN_LIDERAZGO_MUNDIAL.md`):** Anotador Offline-First + Multilenguaje (`ES/EN/PT-BR`) + desmodalización `MatchGameSettings.tsx` + AVG real en 1ª partida oficial + columna aislada `TRAINING` y filtros (`Liga`, `Nivel`, `País`, `Provincia`, `Localidad`) en tabla de jugadores + extracción modular padrón `/superadmin`.
+- [ ] **Etapa 4A (`PLAN_LIDERAZGO_MUNDIAL.md`):** AVG real automático en 1ª partida oficial + columna aislada `TRAINING` + filtros (`Liga`, `Nivel`, `País`, `Provincia`, `Localidad`) + **Sistema de Insignias/Récords** (`180s App/Oficiales`, `100+ Ton+`, `Mejor Leg/Set 501 DO`, `Campeón Nacional`, `Torneos Ganados` y `Podios`) en `UltimateDartsCard`, `/jugadores/[id]` y `/ranking`.
+- [ ] **Etapa 4B (`PLAN_LIDERAZGO_MUNDIAL.md`):** Anotador 100% Offline-First + desmodalización `MatchGameSettings.tsx` + Multilenguaje (`ES / EN / PT-BR`).
 - [ ] **Etapa 5 (`PLAN_LIDERAZGO_MUNDIAL.md` — Final de fase):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.

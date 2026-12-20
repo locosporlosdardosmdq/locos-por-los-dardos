@@ -33,14 +33,24 @@
 
 ---
 
-## Etapa 4 — Anotador Offline-First + Multilenguaje (`ES / EN / PT`) + Ranking/Padrón Escalable
-- **Cola de Sincronización Offline (`Offline Sync Queue`):** Permitir jugar, cerrar legs y terminar partidas en `/anotador` y torneos presenciales (`/torneos/[id]/diana/[numero]`) aunque caiga el Wi-Fi del salón, encolando resultados localmente con idempotencia y sincronizando con Supabase al recuperar conexión + desmodalización pendiente de `MatchGameSettings.tsx`.
-- **Internacionalización Liviana (`ES`, `EN`, `PT-BR`):** Diccionario compacto para interfaz principal, anotador y torneos, abriendo el mercado de Brasil, EE. UU. y Europa.
+## Etapa 4A — Ranking Escalable, AVG Oficial Automático & Sistema de Insignias de Jugador
 - **AVG Oficial Automático desde la 1ª Partida + Métrica de Entrenamiento Visible:**
   - Al disputar la **1ª partida oficial**, el `overallAvg` real reemplaza automáticamente al AVG declarado al registrarse en todas las vistas (Ranking, Directorio, Perfil y Superadmin) y recalcula el nivel/categoría oficial en DB.
   - Sincronizar resumen liviano del ámbito `TRAINING` al perfil y exponer columna diferenciada de **Entrenamiento / Práctica** en la tabla general de jugadores (100% aislada del ordenamiento de `AVG 501 Oficial`).
-- **Filtros Escalables en Tabla de Jugadores / Ranking (`CalmSelect`):** Filtrado combinado por **Liga disputada** (preparado para divisiones por nivel: Profesional, Intermedio, Principiante), **Nivel de juego**, **País**, **Provincia/Estado** y **Localidad**.
-- **Modularización Padrón `/superadmin` (`< 350` líneas):** *(Hotfix ya aplicado en Sesión 75: persistencia de rol en UI/Auth y columna derecha `sticky right-0` con Suspender/Baja/Bloquear/Eliminar visibles)* — Completar extracción del padrón a subcomponente dedicado `< 350` líneas con `SelectDropdown`.
+- **Filtros Escalables en Tabla de Jugadores / Ranking (`CalmSelect`):** Filtrado combinado por **Liga disputada** (preparado para divisiones por nivel: Profesional, Intermedio, Principiante), **Nivel de juego**, **País**, **Provincia/Estado** y **Localidad**, más extracción modular del padrón `/superadmin` (`< 350` líneas).
+- **Sistema de Insignias, Récords y Distinciones (`src/lib/player-badges.ts` + `PlayerBadgesShowcase.tsx` `< 350` líneas):**
+  - **Récords de Juego (Líderes de la App):**
+    1. **Rey de 180s (App)** y **Rey de 180s Oficiales** (exclusivo torneos y ligas).
+    2. **Máquina de 100+ (`Ton+`):** Más rondas de 3 dardos con $\ge 100$ puntos (`100+` + `140+` + `180s`).
+    3. **Cierre Relámpago (Leg y Set):** Menor cantidad de dardos para cerrar un **Leg** (validado en `501 DO`, `bestLegDarts`) y un **Set** (`bestSetDarts` nuevo en `PlayerStats`).
+  - **Distinciones Oficiales:** **Último Campeón Nacional** (insignia dorada transferible), **Cantidad de Torneos Ganados** y **Podios / Puestos en Competencias Oficiales** (`1° / 2° / 3°`).
+  - **Visualización Calm Sport UI:** Máximo 2–3 pines metálicos sobrios con tooltip en el frente de `UltimateDartsCard` (sin saturar la foto) + vitrina completa en el detalle `/jugadores/[id]` y en `/ranking`.
+
+---
+
+## Etapa 4B — Anotador Offline-First (Resiliencia en Clubes) + Multilenguaje (`ES / EN / PT`)
+- **Cola de Sincronización Offline (`Offline Sync Queue`):** Permitir jugar, cerrar legs y terminar partidas en `/anotador` y torneos presenciales (`/torneos/[id]/diana/[numero]`) aunque caiga el Wi-Fi del salón, encolando resultados localmente con idempotencia y sincronizando con Supabase al recuperar conexión + desmodalización pendiente de `MatchGameSettings.tsx`.
+- **Internacionalización Liviana (`ES`, `EN`, `PT-BR`):** Diccionario compacto para interfaz principal, anotador y torneos, abriendo el mercado de Brasil, EE. UU. y Europa.
 
 ---
 

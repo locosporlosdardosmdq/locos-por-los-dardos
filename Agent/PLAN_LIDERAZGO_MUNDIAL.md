@@ -58,7 +58,7 @@
 
 ---
 
-## Etapa 5 — Comercialización, Membresía Fundadores & Suscripción (`/membresia`)
+## Etapa 5A — Comercialización, Membresía Fundadores & Suscripción (`/membresia`)
 - **Reglas de Negocio y Fidelización de Comunidad:**
   - **Jugadores Fundadores (Registrados hasta el corte oficial):** Membresía perpetua 100% gratuita (`FOUNDER_LIFETIME` auditable en DB y gestionable desde `/superadmin`).
   - **Nuevos Jugadores:** **14 días de prueba gratuita** completa + **primeros 2 meses al 50% OFF**, pasando luego a **USD 5 / mes** (o equivalente en ARS redondeado automáticamente a **múltiplos de `$500`**, ej. `$8.500 ARS` tarifa plena / múltiple de `$500` en promo, con tipo de cambio configurable en `/superadmin`).
@@ -67,6 +67,19 @@
   - **Intacta la identidad de `/`:** La portada principal mantiene el 100% de su foco actual en la movida local de **Mar del Plata** y los torneos en desarrollo.
   - **Top Strip Angosto en `/`:** Únicamente una barra superior compacta de 1 línea (*Calm Sport UI*) anunciando licencia, beneficio fundador/prueba de 14 días y CTA de registro + enlace a detalles.
   - **Página dedicada `/membresia` (0 modales):** Desglose claro de beneficios, prueba de 14 días, promo 2 meses al 50%, precio USD / ARS (múltiplos de `$500`), integración Mercado Pago (ARS) + preparación pasarela USD internacional y actualización coherente de `Schema.org` / `llms.txt`.
+
+---
+
+## Etapa 5B — Asociaciones Regionales Internacionales & Sedes Federadas (`/a/[slug]`, `/asociacion/solicitar`)
+- **Tenant Fundador Intacto (`darderos-mdq` por defecto):**
+  - Todo visitante sin sesión y todo jugador de Mar del Plata / Argentina conserva **100% intacta** la identidad actual: **Asociación de Dardos Mar del Plata**, sede **Sociedad de Fomento**, escudo Darderos MDQ (+25%), organigrama MDQ/Argentina, CBU/Alias local y cartelera de torneos en `/`.
+- **Alta con Aprobación de `SUPERADMIN` y Rol `ASSOCIATION_ADMIN`:**
+  - **Solicitud sin modales (`/asociacion/solicitar`):** Referentes de clubes/asociaciones (ej. Brasil, Chile, España o provincias) postulan su entidad (Nombre, `slug`, País/Ciudad, Sede física, Escudo y Responsable), quedando en estado `PENDING_APPROVAL` (invisible al público).
+  - **Validación en `/superadmin`:** Pestaña *"Asociaciones Regionales"* donde `SUPERADMIN` (`marianodeux@gmail.com`) aprueba/suspende asociaciones y designa o cambia a su **Administrador General (`ASSOCIATION_ADMIN`)**.
+  - **Permisos Acotados (RBAC estricto por `associationId`):** Cada `ASSOCIATION_ADMIN` solo puede editar la ficha institucional de **su asociación** (sede física, organigrama propio, datos locales de inscripción a torneos como PIX/IBAN separados de la suscripción de la plataforma) y **crear/administrar Ligas Locales (`LOCAL_LEAGUE`) y Torneos** de su asociación. Jamás puede tocar datos de `darderos-mdq` ni de otras asociaciones.
+- **Ingreso Personalizado (`/a/[slug]`), Menú Dinámico y Blindaje del Ranking Nacional:**
+  - **Acceso regional `/a/[slug]` + Portada `/` inteligente:** El link compartible `/a/liga-paulista` preselecciona idioma (`PT-BR`/`EN`/`ES`) y vincula `primaryAssociationId` al registrarse. Para visitantes y Argentina, `/` muestra siempre Darderos MDQ + Sociedad de Fomento; para jugadores logueados de una asociación externa aprobada, `/` prioriza en cartelera los torneos activos de su asociación y el menú lateral (`AppSidebar` + `/asociacion`) muestra el nombre, escudo y sede de su asociación en lugar de *"MDQ & Argentina"*.
+  - **Blindaje del Circuito Nacional Argentino:** Las asociaciones regionales solo crean `LOCAL_LEAGUE` acotadas a su `associationId`. El ámbito `NATIONAL_LEAGUE` queda aislado por `countryCode` y reservado exclusivamente a habilitación de `SUPERADMIN`, impidiendo mezclar puntos externos con el Ranking Nacional Argentino.
 
 ---
 

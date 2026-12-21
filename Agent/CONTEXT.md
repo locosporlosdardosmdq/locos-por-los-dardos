@@ -45,5 +45,6 @@
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
 > **Hoja de ruta detallada (1 etapa por sesión):** ver `Agent/PLAN_LIDERAZGO_MUNDIAL.md`.
 - [x] **Etapas 1–4B:** SEO/GEO/TWA; `/entrenamiento` (`TRAINING`) + Bot Adaptativo 10 Niveles (`20–105 AVG`) + `MatchGameSettings` sin modales; Dianas Club (`Diana 1..N`, TV 32", QR `/diana/[numero]`) + Cola Offline Idempotente (`offline-sync.ts`, `sw.js` v3); AVG oficial desde 1ª partida + filtros `CalmSelect` + Insignias/Récords + padrón `/superadmin` + i18n (`ES / EN / PT-BR`).
-- [ ] **Etapa 5:** **Comercialización & Membresías** (`FOUNDER_LIFETIME` gratuita registrados actuales; nuevos: 14d gratis + 2 meses 50% OFF, luego `USD 5` o ARS en múltiplos de `$500`; *head* angosto en `/` sin tocar foco local MDQ/torneos + ruta dedicada `/membresia`).
+- [ ] **Etapa 5A:** **Comercialización & Membresías** (`FOUNDER_LIFETIME` gratuita registrados actuales; nuevos: 14d gratis + 2 meses 50% OFF, luego `USD 5` o ARS en múltiplos de `$500`; *top strip* angosto en `/` sin tocar foco MDQ + ruta `/membresia`).
+- [ ] **Etapa 5B:** **Asociaciones Regionales Internacionales** (`darderos-mdq` + Sociedad de Fomento intactos por defecto; alta `/asociacion/solicitar` aprobada por `SUPERADMIN`; rol `ASSOCIATION_ADMIN` acotado a sus `LOCAL_LEAGUE`/sede; ingreso `/a/[slug]` + menú dinámico y blindaje `NATIONAL_LEAGUE` por `countryCode`).
 - [ ] **Etapa 6 (Final):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.

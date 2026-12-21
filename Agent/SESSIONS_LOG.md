@@ -1,3 +1,4 @@
+﻿- **2026-12-21** Cámara: config/prueba colapsable antes de iniciar partida (CameraSetupCollapsible en MatchGameSettings) + apertura robusta de cámaras USB (src/lib/camera-stream.ts: deviceId exact, sin max, reintento sin audio) usada en X01Board y OnlineHardwareSettingsPanel. tsc OK.
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
@@ -80,3 +81,4 @@
 - **Objetivo:** Refactor motor de llaves estilo N01, Doble Eliminación con Gran Final Reset, consolidación de duplas y gobernanza de torneos.
 - **Cambios:** `resolveCompetitorUnits` y `de_gf_2` en `bracket-engine.ts`; ámbitos jerárquicos, PIN de torneo, tokens de inscripción/mesa y co-admins; retiro de bypass sin OTP y 6 archivos muertos.
 - **Estado:** `tsc --noEmit` OK (0 errores).
+

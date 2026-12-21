@@ -20,6 +20,7 @@ import {
   getOrCreateCompanionPeerId,
   subscribeCompanionCameraReceiver,
 } from '@/lib/companion-camera';
+import { openCameraStream } from '@/lib/camera-stream';
 import confetti from 'canvas-confetti';
 import { 
   ArrowLeft, 
@@ -534,22 +535,14 @@ export const X01Board: React.FC<X01BoardProps> = ({
         }
       };
 
-      navigator.mediaDevices
-        .getUserMedia({ 
-          video: videoConstraints, 
-          audio: savedAudioId
-            ? {
-                deviceId: { ideal: savedAudioId },
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-              }
-            : {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-              }
-        })
+      const matchAudio: MediaTrackConstraints = savedAudioId
+        ? { deviceId: { ideal: savedAudioId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+      (selectedCameraDeviceId
+        ? openCameraStream(selectedCameraDeviceId, matchAudio).then((r) => r.stream)
+        : navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: matchAudio })
+      )
         .then((stream) => {
           mobileStreamRef.current = stream;
           setLocalStream(stream);

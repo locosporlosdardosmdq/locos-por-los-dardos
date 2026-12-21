@@ -23,6 +23,7 @@ import { OnlineRoomModal } from './OnlineRoomModal';
 import { ChallengePlayerPanel } from './ChallengePlayerPanel';
 import { MatchRivalSelectorPanel } from './MatchRivalSelectorPanel';
 import { MatchFormatRulesPanel } from './MatchFormatRulesPanel';
+import { CameraSetupCollapsible } from './CameraSetupCollapsible';
 import { ArrowLeft, Bot, Globe, Play, UserCheck } from 'lucide-react';
 
 interface MatchGameSettingsProps {
@@ -273,6 +274,8 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
         <Play className="w-5 h-5 fill-current" />
         <span>{t('scorer.startLocal')}</span>
       </button>
+
+      <CameraSetupCollapsible />
 
       <div className="bg-[#07090e] border border-slate-800 rounded-xl p-3.5 space-y-3">
         <CalmCheckboxRow checked={isDoubles} onChange={setIsDoubles} label={t('scorer.doublesMode')} description={t('scorer.doublesHint')} />

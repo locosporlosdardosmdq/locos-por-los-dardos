@@ -1,4 +1,4 @@
-# CONTEXTO CALIENTE DEL PROYECTO • Locos por los Dardos (Límite Estricto: < 8 KB)
+﻿# CONTEXTO CALIENTE DEL PROYECTO • Locos por los Dardos (Límite Estricto: < 8 KB)
 
 > **Directiva de Quota:** Este es el **único** archivo de lectura obligatoria al iniciar sesión. El historial cerrado vive en `Agent/archive/` y **NO debe leerse** salvo consulta puntual con búsqueda por palabra clave.
 
@@ -22,7 +22,7 @@
 
 ### APIs (`src/app/api/`) y Librerías (`src/lib/`)
 - **APIs:** `/api/torneos` (CRUD + RBAC `ASSOCIATION_ADMIN` + blindaje `NATIONAL_LEAGUE` + ETag), `/api/jugadores` (PII masked + ETag + `RECORD_MATCH` blindado por `countryCode: 'AR'` + `membership`), `/api/membresia` (config + consolidación `FOUNDER_LIFETIME` + cobros manuales `RECORD_MANUAL_PAYMENT` + ETag), `/api/asociaciones` (alta + moderación Superadmin + edición acotada `ASSOCIATION_ADMIN` + ETag), `/api/inscripciones`, `/api/salas`, `/api/desafios`, `/api/auth`, `/api/config`, `/api/showcases`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
-- **Libs clave:** `site-config.ts`, `i18n.tsx` (`ES / EN / PT-BR`), `membership.ts` + `use-membership.ts`, `associations.ts` + `use-active-association.ts`, `adaptive-bot.ts`, `offline-sync.ts`, `bracket-engine.ts`, `club-boards.ts`, `player-badges.ts`, `tournament-honors.ts`, `player-filters.ts`, `storage.ts`, `webrtc-room.ts`, `server-auth.ts`.
+- **Libs clave:** `site-config.ts`, `i18n.tsx` (`ES / EN / PT-BR`), `membership.ts` + `use-membership.ts`, `associations.ts` + `use-active-association.ts`, `adaptive-bot.ts`, `offline-sync.ts`, `bracket-engine.ts`, `club-boards.ts`, `player-badges.ts`, `tournament-honors.ts`, `player-filters.ts`, `storage.ts`, `webrtc-room.ts`, `camera-stream.ts` (apertura robusta cámara USB), `server-auth.ts`.
 
 ## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)
 1. **Calm Sport UI & Controles:** Fondos `#07090e` / `#0f1422`, bordes `border-slate-800`, revelación progresiva. `SelectDropdown` y `MultiSelectCheckboxDropdown` renderizan en `createPortal` (`useFloatingDropdown.ts` con auto-flip vertical) inmunes a `overflow-hidden`, Checkbox 1 línea para Sí/No, y botones táctiles 1 toque en `X01Board`/`CricketBoard`.
@@ -36,3 +36,4 @@
 - [x] **Etapas 1–5B Completadas:** SEO/GEO/TWA; `/entrenamiento` + Bot 10 Niveles; Dianas Club + **QR Permanente de Pared `/diana/[numero]`** + Cola Offline; AVG oficial desde 1ª partida + Insignias + i18n menú (`menuPlacement="top"`); `/membresia` (`FOUNDER_LIFETIME`, 14d + 2m 50% OFF, múltiplos `$500 ARS` + **Ficha de Cobros inline en Administración Jugadores**); **Asociaciones Regionales Internacionales** (`/asociacion/solicitar`, `/a/[slug]`, rol `ASSOCIATION_ADMIN` y blindaje `NATIONAL_LEAGUE`).
 - [ ] **Etapa 6 (Final):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.
 - [ ] **Pendiente Posterior (No urgente):** Extender diccionarios i18n (`EN` / `PT-BR`) al 100% de textos internos de vistas secundarias (actualmente focalizado en menú/navegación).
+

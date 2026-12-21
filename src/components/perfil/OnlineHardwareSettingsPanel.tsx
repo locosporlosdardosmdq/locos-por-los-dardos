@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { SelectDropdown, CalmCheckboxRow, CalmSelectOption } from '@/components/ui/CalmSelect';
+import { openCameraStream } from '@/lib/camera-stream';
 import { Camera, Mic, RefreshCw, Video, VideoOff, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 export const HARDWARE_STORAGE_KEYS = {
@@ -83,9 +84,6 @@ export const OnlineHardwareSettingsPanel: React.FC = () => {
       stopStream();
 
       try {
-        const videoConstraint: MediaTrackConstraints = camId
-          ? { deviceId: { ideal: camId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-          : { width: { ideal: 1280 }, height: { ideal: 720 } };
 
         const audioConstraint: MediaTrackConstraints = micId
           ? {
@@ -100,10 +98,13 @@ export const OnlineHardwareSettingsPanel: React.FC = () => {
               autoGainControl: true,
             };
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: videoConstraint,
-          audio: audioConstraint,
-        });
+        const opened = await openCameraStream(camId, audioConstraint);
+        const stream = opened.stream;
+        if (opened.usedFallback) {
+          setErrorMsg('No se pudo abrir la cámara elegida (¿la usa Autodarts Desktop u otra app?). Se muestra la cámara predeterminada.');
+        } else if (opened.videoOnly) {
+          setErrorMsg('Cámara abierta sin micrófono: el micrófono elegido está ocupado o no disponible.');
+        }
 
         streamRef.current = stream;
         setIsPreviewActive(true);

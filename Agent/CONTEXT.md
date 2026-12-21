@@ -25,7 +25,7 @@
 - **Libs clave:** `site-config.ts`, `i18n.tsx` (`ES / EN / PT-BR`), `membership.ts` + `use-membership.ts`, `associations.ts` + `use-active-association.ts`, `adaptive-bot.ts`, `offline-sync.ts`, `bracket-engine.ts`, `club-boards.ts`, `player-badges.ts`, `tournament-honors.ts`, `player-filters.ts`, `storage.ts`, `webrtc-room.ts`, `server-auth.ts`.
 
 ## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)
-1. **Calm Sport UI & Controles:** Fondos `#07090e` / `#0f1422`, bordes `border-slate-800`, revelación progresiva. `SelectDropdown` (con auto-flip vertical `menuPlacement`) para 3+ opciones, `MultiSelectCheckboxDropdown` para múltiple, Checkbox 1 línea para Sí/No, y botones táctiles 1 toque en `X01Board`/`CricketBoard`.
+1. **Calm Sport UI & Controles:** Fondos `#07090e` / `#0f1422`, bordes `border-slate-800`, revelación progresiva. `SelectDropdown` y `MultiSelectCheckboxDropdown` renderizan en `createPortal` (`useFloatingDropdown.ts` con auto-flip vertical) inmunes a `overflow-hidden`, Checkbox 1 línea para Sí/No, y botones táctiles 1 toque en `X01Board`/`CricketBoard`.
 2. **Política Anti-Modales:** Formularios, cobros, alta de asociaciones, creación e inscripciones viven en **rutas dedicadas** o paneles inline. Prohibido `window.alert()` / `window.confirm()`.
 3. **Identidad & Tenant Fundador:** `darderos-mdq` + Sociedad de Fomento intactos por defecto para visitantes y jugadores de Argentina. `BrandLogo` +25% Darderos MDQ; `AppSidebar` por hover (`lg:pl-20` fijo).
 4. **5 Ámbitos Estadísticos & Blindaje Nacional:** `INDIVIDUAL`, `LOCAL_LEAGUE` / `STANDALONE_TOURNAMENT`, `NATIONAL_LEAGUE` (exclusivo Argentina `countryCode === 'AR'` y `SUPERADMIN`: Online `1x`, Presencial `2x`, sin puntos PDC), `BOT` y `TRAINING` (100% aislados).

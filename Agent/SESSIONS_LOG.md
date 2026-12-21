@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 81] - 2026-12-21
+- **Objetivo:** Corregir de raíz el recorte visual de opciones al elegir cantidad de dianas (`ClubBoardsControlPanel`) y blindar todos los desplegables `CalmSelect` contra contenedores con `overflow-hidden` / `overflow-x-auto`.
+- **Cambios:** Extraído hook modular `src/components/ui/useFloatingDropdown.ts` (`position: fixed` + auto-flip vertical + reposicionamiento en scroll/resize); migrados `SelectDropdown` y `MultiSelectCheckboxDropdown` (`src/components/ui/CalmSelect.tsx`) a `createPortal(..., document.body)`; protegido hover de `AppSidebar.tsx` con `[data-calm-select-portal="true"]`; eliminado `overflow-hidden` en `ClubBoardsControlPanel.tsx` y unificadas opciones `1..32` dianas (`searchable={false}`) con `TournamentSettingsForm.tsx`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores), `Agent/CONTEXT.md` `< 8 KB` verificado y sincronizado en rama `dev`.
+
 ## [Sesión 80] - 2026-12-21
 - **Objetivo:** Ejecutar **Etapa 5B** (*Asociaciones Regionales Internacionales*), corregir recorte del desplegable de idioma, renombrar **Administración Jugadores** con **Ficha de Cobros inline** estilo Deusx y habilitar **Estación QR Permanente de Pared** (`/diana/[numero]`).
 - **Cambios:** Creados `src/lib/associations.ts`, `use-active-association.ts`, `/api/asociaciones` (ETag + RBAC), `/asociacion/solicitar` (`AssociationApplicationForm`), `/a/[slug]` (`RegionalAssociationPortalClient` + `RegionalAssociationAdminEditor`), `RegionalAssociationHomeSpotlight`, `SuperadminAssociationsPanel`, `SuperadminPlayerBillingPanel`, `PermanentClubBoardResolver` (`/diana/[numero]` + `/a/[slug]/diana/[numero]`); añadidos `menuPlacement="top"` / auto-flip en `CalmSelect`/`LanguageSwitcher`, cobros manuales `RECORD_MANUAL_PAYMENT` en `/api/membresia`, filtros/vencimientos en `SuperadminPlayersRoster` y blindaje `NATIONAL_LEAGUE` (`countryCode: 'AR'`) en `/api/torneos` y `/api/jugadores`.

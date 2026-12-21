@@ -471,7 +471,16 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       {/* Sidebar Desktop (lg+): Colapso y Expansión gobernado 100% por el Hover del Mouse */}
       <aside
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        onMouseLeave={(e) => {
+          const nextTarget = e.relatedTarget;
+          if (
+            nextTarget instanceof Element &&
+            nextTarget.closest('[data-calm-select-portal="true"]')
+          ) {
+            return;
+          }
+          setIsHovered(false);
+        }}
         className={`hidden lg:block fixed top-0 bottom-0 left-0 z-40 transition-all duration-300 ease-in-out border-r border-[#1a2333] ${
           isHovered 
             ? 'w-64 shadow-[20px_0_40px_rgba(0,0,0,0.85)] border-r-[#1e2a40]' 

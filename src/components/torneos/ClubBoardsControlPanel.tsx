@@ -35,9 +35,14 @@ interface ClubBoardsControlPanelProps {
   onOpenTvView?: () => void;
 }
 
-const BOARD_COUNT_OPTIONS = [0, 2, 3, 4, 5, 6, 8, 10, 12, 16].map((n) => ({
+const BOARD_COUNT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32].map((n) => ({
   value: String(n),
-  label: n === 0 ? 'Desactivado (sin dianas numeradas)' : `${n} dianas (Diana 1 – ${n})`,
+  label:
+    n === 0
+      ? 'Desactivado (sin dianas numeradas)'
+      : n === 1
+      ? '1 diana (Diana 1)'
+      : `${n} dianas (Diana 1 – ${n})`,
 }));
 
 export const ClubBoardsControlPanel: React.FC<ClubBoardsControlPanelProps> = ({
@@ -119,8 +124,12 @@ export const ClubBoardsControlPanel: React.FC<ClubBoardsControlPanelProps> = ({
   };
 
   return (
-    <section className="bg-[#0b0f19] border border-slate-800 rounded-2xl overflow-hidden">
-      <div className="px-4 py-3 bg-[#0f1422] border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+    <section className="bg-[#0b0f19] border border-slate-800 rounded-2xl">
+      <div
+        className={`px-4 py-3 bg-[#0f1422] flex flex-wrap items-center justify-between gap-3 ${
+          expanded ? 'rounded-t-2xl border-b border-slate-800/80' : 'rounded-2xl'
+        }`}
+      >
         <button type="button" onClick={() => setExpanded((v) => !v)} className="flex items-center gap-2.5 text-left">
           <span className="p-1.5 rounded-lg bg-[#00e676]/15 border border-[#00e676]/30 text-[#00e676]">
             <Target className="w-4 h-4" />
@@ -190,6 +199,7 @@ export const ClubBoardsControlPanel: React.FC<ClubBoardsControlPanelProps> = ({
                 <SelectDropdown
                   label="Cantidad de dianas habilitadas"
                   size="sm"
+                  searchable={false}
                   value={String(boardsCount)}
                   onChange={handleChangeBoardsCount}
                   options={BOARD_COUNT_OPTIONS}

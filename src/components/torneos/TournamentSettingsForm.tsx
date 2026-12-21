@@ -1085,11 +1085,12 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
                   <SelectDropdown
                     label="Dianas físicas disponibles"
                     size="sm"
+                    searchable={false}
                     value={String(boardsCount)}
                     onChange={(val) => setBoardsCount(Number(val))}
-                    options={[2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32].map((n) => ({
+                    options={[1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32].map((n) => ({
                       value: String(n),
-                      label: `${n} dianas (Diana 1 a Diana ${n})`,
+                      label: n === 1 ? '1 diana (Diana 1)' : `${n} dianas (Diana 1 a Diana ${n})`,
                     }))}
                   />
                 </div>

@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
         ? memMapRes.rows[0].data
         : {};
 
-    const scopedMap: Record<string, { scopedStats?: any; recentHistory?: any[]; bestSetDarts?: number; manualCategoryOverride?: any }> =
+    const scopedMap: Record<string, { scopedStats?: any; recentHistory?: any[]; bestSetDarts?: number; manualCategoryOverride?: any; primaryAssociationId?: string; managedAssociationId?: string }> =
       (scopedRes.rows?.[0]?.data && typeof scopedRes.rows[0].data === 'object')
         ? scopedRes.rows[0].data
         : {};
@@ -186,6 +186,8 @@ export async function GET(request: NextRequest) {
         birthDate: birthDateStr,
         age: computedAge,
         role: row.role || 'PLAYER',
+        primaryAssociationId: extended.primaryAssociationId || undefined,
+        managedAssociationId: extended.managedAssociationId || undefined,
         club: row.club || 'Darderos Mar del Plata',
         isProfileComplete: true,
         scopedStats: extended.scopedStats || undefined,
@@ -352,9 +354,26 @@ export async function POST(request: NextRequest) {
 
     // Acción especial: Impactar resultado de partida oficial (Individual, Torneo Local, Liga Local o Liga Nacional) en ambos jugadores
     if (body.action === 'RECORD_MATCH' && body.match) {
-      const match: SavedMatch = body.match;
-      if (match.isVsCpu || !Array.isArray(match.players) || match.players.length < 2) {
+      const rawMatch: SavedMatch = body.match;
+      if (rawMatch.isVsCpu || !Array.isArray(rawMatch.players) || rawMatch.players.length < 2) {
         return NextResponse.json({ success: true, skipped: true });
+      }
+
+      // Blindaje Etapa 5B: el Circuito Nacional Argentino (NATIONAL_LEAGUE) está reservado exclusivamente a competencias de Argentina (AR / darderos-mdq)
+      let match: SavedMatch = rawMatch;
+      if (rawMatch.competitionScope === 'NATIONAL_LEAGUE' && rawMatch.tournamentId) {
+        try {
+          const tCheck = await pool.query(
+            `SELECT data FROM tournaments WHERE id::text = $1 OR slug = $1 LIMIT 1;`,
+            [String(rawMatch.tournamentId)]
+          );
+          const tData = tCheck.rows?.[0]?.data;
+          const tCountry = String(tData?.countryCode || 'AR').toUpperCase();
+          const tAssoc = String(tData?.associationSlug || 'darderos-mdq').toLowerCase();
+          if (tCountry !== 'AR' || (tAssoc && tAssoc !== 'darderos-mdq')) {
+            match = { ...rawMatch, competitionScope: 'LOCAL_LEAGUE', isDoublePoints: false };
+          }
+        } catch {}
       }
 
       // Archivo relacional permanente en PostgreSQL (garantiza retención perpetua de torneos nacionales, presenciales y ligas)
@@ -772,14 +791,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Si el perfil trae scopedStats o recentHistory, persistirlos en platform_settings ('players_scoped_stats_v1')
-    if (profile.scopedStats || (Array.isArray(profile.recentHistory) && profile.recentHistory.length > 0)) {
+    // 4. Si el perfil trae scopedStats, recentHistory o asociación regional vinculada, persistirlos en platform_settings ('players_scoped_stats_v1')
+    if (
+      profile.scopedStats ||
+      profile.primaryAssociationId ||
+      profile.managedAssociationId ||
+      (Array.isArray(profile.recentHistory) && profile.recentHistory.length > 0)
+    ) {
       try {
         const scopedRes = await pool.query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`).catch(() => ({ rows: [] as any[] }));
         const scopedMap: Record<string, any> = (scopedRes.rows?.[0]?.data && typeof scopedRes.rows[0].data === 'object') ? { ...scopedRes.rows[0].data } : {};
         const prevEntry = scopedMap[profileId] || scopedMap[nickname.toLowerCase()] || {};
         const nextEntry = {
           ...prevEntry,
+          ...(profile.primaryAssociationId ? { primaryAssociationId: profile.primaryAssociationId } : {}),
+          ...(profile.managedAssociationId ? { managedAssociationId: profile.managedAssociationId } : {}),
           scopedStats: { ...(prevEntry.scopedStats || {}), ...(profile.scopedStats || {}) },
           recentHistory: Array.isArray(profile.recentHistory) && profile.recentHistory.length > 0 ? profile.recentHistory : (prevEntry.recentHistory || [])
         };
@@ -859,7 +885,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, category, nickname, associationRole, isVerified, club, status, birthDate, age, role } = body;
+    const { id, category, nickname, associationRole, isVerified, club, status, birthDate, age, role, primaryAssociationId, managedAssociationId } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID de jugador requerido para actualización parcial.' }, { status: 400 });
@@ -937,9 +963,9 @@ export async function PATCH(request: NextRequest) {
       } catch {}
     }
 
-    // Si se actualizó el rol, sincronizar también en users (el enum user_role admite PLAYER | ORGANIZER | ADMIN; SUPERADMIN vive en profiles.role)
-    if (role && (role === 'PLAYER' || role === 'ORGANIZER' || role === 'ADMIN' || role === 'SUPERADMIN')) {
-      const dbUserRole = role === 'SUPERADMIN' ? 'ADMIN' : role;
+    // Si se actualizó el rol, sincronizar también en users (el enum user_role admite PLAYER | ORGANIZER | ADMIN; SUPERADMIN/ASSOCIATION_ADMIN viven en profiles.role)
+    if (role && (role === 'PLAYER' || role === 'ORGANIZER' || role === 'ASSOCIATION_ADMIN' || role === 'ADMIN' || role === 'SUPERADMIN')) {
+      const dbUserRole = role === 'SUPERADMIN' ? 'ADMIN' : role === 'ASSOCIATION_ADMIN' ? 'ORGANIZER' : role;
       try {
         await pool.query(
           `UPDATE users SET role = $1::user_role WHERE id::text = $2 OR id = (SELECT user_id FROM profiles WHERE id::text = $2 LIMIT 1);`,
@@ -948,6 +974,29 @@ export async function PATCH(request: NextRequest) {
       } catch (roleSyncErr: any) {
         console.warn('[API /api/jugadores PATCH] Warning syncing users.role:', roleSyncErr?.message);
       }
+    }
+
+    if (primaryAssociationId !== undefined || (managedAssociationId !== undefined && isAuthorizedAdmin(request))) {
+      try {
+        const scRes = await pool
+          .query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`)
+          .catch(() => ({ rows: [] as any[] }));
+        const scMap: Record<string, any> =
+          scRes.rows?.[0]?.data && typeof scRes.rows[0].data === 'object' ? { ...scRes.rows[0].data } : {};
+        scMap[String(id)] = {
+          ...(scMap[String(id)] || {}),
+          ...(primaryAssociationId !== undefined ? { primaryAssociationId: primaryAssociationId || undefined } : {}),
+          ...(managedAssociationId !== undefined && isAuthorizedAdmin(request)
+            ? { managedAssociationId: managedAssociationId || undefined }
+            : {}),
+        };
+        await pool.query(
+          `INSERT INTO platform_settings (key, data, updated_at)
+           VALUES ('players_scoped_stats_v1', $1, NOW())
+           ON CONFLICT (key) DO UPDATE SET data = $1, updated_at = NOW();`,
+          [JSON.stringify(scMap)]
+        );
+      } catch {}
     }
 
     // Si Superadmin reasigna manualmente la categoría vía PATCH, registrar override explícito

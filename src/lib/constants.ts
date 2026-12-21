@@ -338,11 +338,16 @@ export function isUserSuperAdmin(emailOrUser?: string | PlayerProfile | null): b
   return emailOrUser.role === 'SUPERADMIN';
 }
 
-// Comprueba si un usuario tiene permisos de Administración de Torneos, Ligas y Llaves (SUPERADMIN o ADMIN)
+// Comprueba si un usuario tiene permisos de Administración de Torneos, Ligas y Llaves (SUPERADMIN, ADMIN o ASSOCIATION_ADMIN)
 export function canUserManageTournaments(emailOrUser?: string | PlayerProfile | null): boolean {
   if (!emailOrUser) return false;
   if (isUserSuperAdmin(emailOrUser)) return true;
-  if (typeof emailOrUser !== 'string' && (emailOrUser.role === 'ADMIN' || emailOrUser.role === 'ORGANIZER')) {
+  if (
+    typeof emailOrUser !== 'string' &&
+    (emailOrUser.role === 'ADMIN' ||
+      emailOrUser.role === 'ASSOCIATION_ADMIN' ||
+      emailOrUser.role === 'ORGANIZER')
+  ) {
     return true;
   }
   return false;

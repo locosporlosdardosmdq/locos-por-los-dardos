@@ -351,6 +351,7 @@ export const ClubBoardsControlPanel: React.FC<ClubBoardsControlPanelProps> = ({
           {showQrSheet && boardsCount > 0 && (
             <ClubBoardsQrPosterSheet
               tournamentId={tournament.id}
+              associationSlug={tournament.associationSlug}
               venueName={tournament.venueName}
               boardStates={boardStates}
             />

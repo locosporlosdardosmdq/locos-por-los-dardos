@@ -45,6 +45,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
         }))}
         searchable={false}
         size="sm"
+        menuPlacement="top"
       />
     </div>
   );

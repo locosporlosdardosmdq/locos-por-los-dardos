@@ -120,6 +120,7 @@ import { CANONICAL_PLAYERS } from '@/lib/players-data';
 import { PresencialEnrollmentsManager } from '@/components/superadmin/PresencialEnrollmentsManager';
 import { SuperadminPlayersRoster } from '@/components/superadmin/SuperadminPlayersRoster';
 import { SuperadminMembershipsPanel } from '@/components/superadmin/SuperadminMembershipsPanel';
+import { SuperadminAssociationsPanel } from '@/components/superadmin/SuperadminAssociationsPanel';
 
 export default function SuperadminPage() {
   // Estado de autenticación
@@ -136,7 +137,7 @@ export default function SuperadminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Pestañas principales del Super Admin
-  type MainTab = 'ENROLLMENTS' | 'INFRASTRUCTURE' | 'DEMOGRAPHICS' | 'SHOWCASES' | 'AUTHORITIES' | 'MEMBERSHIPS';
+  type MainTab = 'ENROLLMENTS' | 'INFRASTRUCTURE' | 'DEMOGRAPHICS' | 'SHOWCASES' | 'AUTHORITIES' | 'MEMBERSHIPS' | 'ASSOCIATIONS';
   const [activeTab, setActiveTab] = useState<MainTab>('ENROLLMENTS');
 
   // Subpestañas de Vitrinas (DBikes style)
@@ -393,7 +394,8 @@ export default function SuperadminPage() {
       role: 'SUPERADMIN',
       status: 'ACTIVE',
       estimatedAvg: 48.0,
-      email: 'marianodeux@gmail.com'
+      email: 'marianodeux@gmail.com',
+      membership: { tier: 'FOUNDER_LIFETIME', promoMonthsUsed: 0 },
     });
 
     // Agregar jugadores registrados en Supabase
@@ -425,7 +427,11 @@ export default function SuperadminPage() {
           estimatedAvg: effectiveAvg,
           stats: p.stats,
           scopedStats: p.scopedStats,
-          email: p.email
+          email: p.email,
+          createdAt: p.createdAt,
+          membership: p.membership,
+          primaryAssociationId: p.primaryAssociationId,
+          managedAssociationId: p.managedAssociationId,
         });
       }
     });
@@ -1104,7 +1110,7 @@ export default function SuperadminPage() {
 
       {/* 2. BARRA DE PESTAÑAS PRINCIPALES DEL SUPERADMIN */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 bg-[#0f1422] border border-[#1e2a40] p-1.5 rounded-2xl shadow-xl">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 bg-[#0f1422] border border-[#1e2a40] p-1.5 rounded-2xl shadow-xl">
           <button
             onClick={() => setActiveTab('ENROLLMENTS')}
             className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all relative ${
@@ -1147,7 +1153,7 @@ export default function SuperadminPage() {
             }`}
           >
             <Users className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">2. Demografía & Edades</span>
+            <span className="truncate">2. Administración Jugadores</span>
           </button>
 
           <button
@@ -1184,6 +1190,18 @@ export default function SuperadminPage() {
           >
             <CreditCard className="w-4 h-4 flex-shrink-0" />
             <span className="truncate">5. Membresías</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('ASSOCIATIONS')}
+            className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+              activeTab === 'ASSOCIATIONS'
+                ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/25'
+                : 'text-slate-400 hover:text-white hover:bg-[#141a29]'
+            }`}
+          >
+            <Globe className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">6. Asociaciones</span>
           </button>
         </div>
       </div>
@@ -1373,33 +1391,58 @@ export default function SuperadminPage() {
         )}
 
         {/* ================================================================= */}
-        {/* PESTAÑA 2: DEMOGRAFÍA & JUGADORES (PAÍS, PROVINCIAS, LOCALIDADES)*/}
+        {/* PESTAÑA 2: ADMINISTRACIÓN JUGADORES, LICENCIAS & CENSO            */}
         {/* ================================================================= */}
         {activeTab === 'DEMOGRAPHICS' && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1e2a40] pb-4">
               <div>
                 <span className="text-[10px] font-black uppercase text-[#00e676] tracking-wider px-2 py-0.5 rounded-full bg-[#00e676]/15 border border-[#00e676]/30">
-                  Comunidad Federada Nacional & Internacional
+                  Suscripciones, Licencias, Cobros &amp; Moderación
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black text-white mt-1 flex items-center gap-2">
                   <Users className="w-6 h-6 text-[#00e676]" />
-                  <span>Jugadores por País, Provincias, Localidades y Edades</span>
+                  <span>Administración Jugadores (Licencias &amp; Cuentas)</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Estadísticas consolidadas del censo deportivo de Locos por los Dardos Argentina.
+                  Administra el ciclo de vida, altas, vencimientos, cobros registrados y nivel deportivo de cada jugador.
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
                 <div className="px-3.5 py-1.5 rounded-xl bg-[#0f1422] border border-[#1e2a40] text-right">
-                  <span className="text-[10px] font-bold text-slate-400 block">Edad Promedio Nacional</span>
+                  <span className="text-[10px] font-bold text-slate-400 block">Censo Federal</span>
                   <span className="text-sm font-black text-[#00e676] font-mono">
-                    {demographics.hasAgeData ? `${demographics.averageAge} años` : 'Sin registrar'}
+                    {demographics.totalProvincesRepresented} prov. • {demographics.totalLocalitiesRepresented} ciudades
                   </span>
                 </div>
               </div>
             </div>
+
+            <SuperadminPlayersRoster
+              players={availablePlayers}
+              onRefresh={loadRegisteredPlayers}
+              onFeedback={(msg) => {
+                setSaveSuccessMsg(msg);
+                setTimeout(() => setSaveSuccessMsg(null), 3500);
+              }}
+            />
+
+            {/* CENSO DEMOGRÁFICO COLAPSABLE (REVELACIÓN PROGRESIVA 1 LÍNEA) */}
+            <details className="group bg-[#0f1422] border border-slate-800 rounded-2xl overflow-hidden">
+              <summary className="cursor-pointer list-none px-5 py-3.5 flex items-center justify-between text-xs font-bold text-slate-200 hover:bg-slate-800/40 select-none">
+                <span className="flex items-center gap-2">
+                  <PieChart className="w-4 h-4 text-[#00e676]" />
+                  <span>Ver Censo Demográfico por País, Provincias, Localidades y Edades</span>
+                  <span className="text-slate-400 font-normal">
+                    ({demographics.totalRegisteredPlayers} jugadores • Edad prom.{' '}
+                    {demographics.hasAgeData ? `${demographics.averageAge} años` : 's/d'})
+                  </span>
+                </span>
+                <span className="text-[11px] text-[#00e676] group-open:hidden">Desplegar ▾</span>
+                <span className="text-[11px] text-slate-400 hidden group-open:inline">Ocultar ▴</span>
+              </summary>
+              <div className="p-5 pt-2 border-t border-slate-800 space-y-6">
 
             {/* 4 CARDS DE RESUMEN KPI */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1550,15 +1593,8 @@ export default function SuperadminPage() {
                 </div>
               </div>
             </div>
-
-            <SuperadminPlayersRoster
-              players={availablePlayers}
-              onRefresh={loadRegisteredPlayers}
-              onFeedback={(msg) => {
-                setSaveSuccessMsg(msg);
-                setTimeout(() => setSaveSuccessMsg(null), 3500);
-              }}
-            />
+              </div>
+            </details>
           </div>
         )}
 
@@ -3048,6 +3084,17 @@ export default function SuperadminPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === 'ASSOCIATIONS' && (
+          <SuperadminAssociationsPanel
+            players={availablePlayers}
+            onRefreshPlayers={loadRegisteredPlayers}
+            onFeedback={(msg) => {
+              setSaveSuccessMsg(msg);
+              setTimeout(() => setSaveSuccessMsg(null), 3500);
+            }}
+          />
         )}
       </main>
     </div>

@@ -263,6 +263,7 @@ export const SuperadminMembershipsPanel: React.FC<
         busyPlayerId={busyPlayerId}
         onRefreshPlayers={onRefreshPlayers}
         onChangePlayerTier={handleChangePlayerTier}
+        onFeedback={onFeedback}
       />
     </div>
   );

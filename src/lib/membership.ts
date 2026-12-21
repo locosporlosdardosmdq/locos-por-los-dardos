@@ -1,4 +1,6 @@
 import {
+  MembershipPaymentEntry,
+  MembershipPaymentMethod,
   MembershipTier,
   PlatformMembershipConfig,
   PlayerMembershipRecord,
@@ -155,33 +157,87 @@ export function buildInitialMembershipForNewPlayer(
 export function applyApprovedSubscriptionCycle(
   prevRecord: PlayerMembershipRecord | undefined,
   rawConfig: Partial<PlatformMembershipConfig> | null | undefined,
-  paymentMeta: { paymentRef: string; currency: 'ARS' | 'USD'; amount: number; nowIso?: string }
+  paymentMeta: {
+    paymentRef: string;
+    currency: 'ARS' | 'USD';
+    amount: number;
+    method?: MembershipPaymentMethod;
+    daysExtended?: number;
+    notes?: string;
+    recordedBy?: string;
+    nowIso?: string;
+  }
 ): PlayerMembershipRecord {
   const cfg = normalizeMembershipConfig(rawConfig);
-  if (prevRecord?.tier === 'FOUNDER_LIFETIME') return prevRecord;
-
   const nowMs = paymentMeta.nowIso ? Date.parse(paymentMeta.nowIso) : Date.now();
+  const safeNowMs = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const paidAtIso = new Date(safeNowMs).toISOString();
+  const days = Math.max(1, Math.floor(paymentMeta.daysExtended || 30));
+
   const prevPaidMs = prevRecord?.paidUntil ? Date.parse(prevRecord.paidUntil) : 0;
   const prevTrialMs = prevRecord?.trialEndsAt ? Date.parse(prevRecord.trialEndsAt) : 0;
+  const previousExpiresAt =
+    prevRecord?.paidUntil || prevRecord?.trialEndsAt || null;
+
+  if (prevRecord?.tier === 'FOUNDER_LIFETIME' && paymentMeta.method !== 'CORTESIA') {
+    const entry: MembershipPaymentEntry = {
+      id: `pay-${safeNowMs}-${Math.random().toString(36).slice(2, 6)}`,
+      paidAt: paidAtIso,
+      amount: paymentMeta.amount,
+      currency: paymentMeta.currency,
+      method: paymentMeta.method || 'MERCADOPAGO',
+      reference: paymentMeta.paymentRef,
+      notes: paymentMeta.notes,
+      daysExtended: 0,
+      previousExpiresAt: 'PERPETUA',
+      newExpiresAt: 'PERPETUA',
+      recordedBy: paymentMeta.recordedBy,
+    };
+    return {
+      ...prevRecord,
+      paymentsHistory: [entry, ...(prevRecord.paymentsHistory || [])].slice(0, 60),
+      updatedAt: paidAtIso,
+    };
+  }
+
   const anchorMs = Math.max(
-    nowMs,
+    safeNowMs,
     Number.isFinite(prevPaidMs) ? prevPaidMs : 0,
     Number.isFinite(prevTrialMs) ? prevTrialMs : 0
   );
+  const newExpiresIso = new Date(anchorMs + days * DAY_MS).toISOString();
 
   const usedBefore = Math.max(0, prevRecord?.promoMonthsUsed || 0);
   const isPromoCycle = usedBefore < cfg.promoMonthsCount;
-  const nextPromoUsed = isPromoCycle ? Math.min(cfg.promoMonthsCount, usedBefore + 1) : usedBefore;
+  const nextPromoUsed = isPromoCycle
+    ? Math.min(cfg.promoMonthsCount, usedBefore + 1)
+    : usedBefore;
+
+  const entry: MembershipPaymentEntry = {
+    id: `pay-${safeNowMs}-${Math.random().toString(36).slice(2, 6)}`,
+    paidAt: paidAtIso,
+    amount: paymentMeta.amount,
+    currency: paymentMeta.currency,
+    method: paymentMeta.method || (paymentMeta.currency === 'USD' ? 'USD_INTL' : 'MERCADOPAGO'),
+    reference: paymentMeta.paymentRef,
+    notes: paymentMeta.notes,
+    daysExtended: days,
+    previousExpiresAt,
+    newExpiresAt: newExpiresIso,
+    recordedBy: paymentMeta.recordedBy,
+  };
 
   return {
     ...prevRecord,
     tier: isPromoCycle ? 'PROMO_50_OFF' : 'ACTIVE_MONTHLY',
-    paidUntil: new Date(anchorMs + 30 * DAY_MS).toISOString(),
+    paidUntil: newExpiresIso,
     promoMonthsUsed: nextPromoUsed,
     lastPaymentRef: paymentMeta.paymentRef,
     lastPaymentCurrency: paymentMeta.currency,
     lastPaymentAmount: paymentMeta.amount,
-    updatedAt: new Date(nowMs).toISOString(),
+    paymentsHistory: [entry, ...(prevRecord?.paymentsHistory || [])].slice(0, 60),
+    reactivatedAt: paidAtIso,
+    updatedAt: paidAtIso,
   };
 }
 

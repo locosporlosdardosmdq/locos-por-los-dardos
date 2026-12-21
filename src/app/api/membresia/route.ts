@@ -12,7 +12,11 @@ import {
   normalizeMembershipConfig,
   resolvePlayerMembershipStatus,
 } from '@/lib/membership';
-import { MembershipTier, PlayerMembershipRecord } from '@/lib/types';
+import {
+  MembershipPaymentMethod,
+  MembershipTier,
+  PlayerMembershipRecord,
+} from '@/lib/types';
 
 export const revalidate = 60;
 
@@ -202,6 +206,13 @@ export async function POST(request: NextRequest) {
     if (action === 'SET_PLAYER_MEMBERSHIP') {
       const playerId = String(body?.playerId || '').trim();
       const tier = String(body?.tier || '') as MembershipTier;
+      const customExpiresRaw =
+        typeof body?.expiresAtIso === 'string' && body.expiresAtIso.trim()
+          ? body.expiresAtIso.trim()
+          : '';
+      const adminNotes =
+        typeof body?.adminNotes === 'string' ? body.adminNotes.trim() : undefined;
+
       if (!playerId || !VALID_TIERS.includes(tier)) {
         return NextResponse.json({ error: 'Jugador o nivel de membresía inválido.' }, { status: 400 });
       }
@@ -209,28 +220,145 @@ export async function POST(request: NextRequest) {
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
       const prev = membershipsMap[playerId] || { tier };
-      let nextRecord: PlayerMembershipRecord = { ...prev, tier, grantedByAdminAt: nowIso, updatedAt: nowIso };
+      let customExpiresIso: string | undefined;
+      if (customExpiresRaw) {
+        const parsedMs = Date.parse(
+          customExpiresRaw.length === 10
+            ? `${customExpiresRaw}T23:59:59.999Z`
+            : customExpiresRaw
+        );
+        if (Number.isFinite(parsedMs)) {
+          customExpiresIso = new Date(parsedMs).toISOString();
+        }
+      }
+
+      let nextRecord: PlayerMembershipRecord = {
+        ...prev,
+        tier,
+        ...(adminNotes !== undefined ? { adminNotes } : {}),
+        grantedByAdminAt: nowIso,
+        updatedAt: nowIso,
+      };
 
       if (tier === 'TRIAL_14D') {
-        nextRecord = { ...nextRecord, trialStartedAt: nowIso, trialEndsAt: new Date(nowMs + config.trialDays * 86400000).toISOString() };
+        nextRecord = {
+          ...nextRecord,
+          trialStartedAt: prev.trialStartedAt || nowIso,
+          trialEndsAt:
+            customExpiresIso ||
+            new Date(nowMs + config.trialDays * 86400000).toISOString(),
+        };
       } else if (tier === 'PROMO_50_OFF') {
         nextRecord = {
           ...nextRecord,
-          promoMonthsUsed: Math.min(config.promoMonthsCount, Math.max(1, prev.promoMonthsUsed || 1)),
-          paidUntil: new Date(nowMs + 30 * 86400000).toISOString(),
+          promoMonthsUsed: Math.min(
+            config.promoMonthsCount,
+            Math.max(1, prev.promoMonthsUsed || 1)
+          ),
+          paidUntil:
+            customExpiresIso || new Date(nowMs + 30 * 86400000).toISOString(),
+          reactivatedAt: nowIso,
         };
       } else if (tier === 'ACTIVE_MONTHLY') {
-        nextRecord = { ...nextRecord, paidUntil: new Date(nowMs + 30 * 86400000).toISOString() };
+        nextRecord = {
+          ...nextRecord,
+          paidUntil:
+            customExpiresIso || new Date(nowMs + 30 * 86400000).toISOString(),
+          reactivatedAt: nowIso,
+        };
       } else if (tier === 'EXPIRED') {
-        const past = new Date(nowMs - 1000).toISOString();
+        const past = customExpiresIso || new Date(nowMs - 1000).toISOString();
         nextRecord = { ...nextRecord, paidUntil: past, trialEndsAt: past };
       }
 
       membershipsMap[playerId] = nextRecord;
       await saveMembershipsMap(pool, membershipsMap);
       await pool
-        .query(`UPDATE profiles SET membership_tier = $1, updated_at = NOW() WHERE id::text = $2 OR user_id::text = $2;`, [tier, playerId])
+        .query(
+          `UPDATE profiles SET membership_tier = $1, updated_at = NOW() WHERE id::text = $2 OR user_id::text = $2;`,
+          [tier, playerId]
+        )
         .catch(() => {});
+      return NextResponse.json({ success: true, playerId, membership: nextRecord });
+    }
+
+    if (action === 'RECORD_MANUAL_PAYMENT') {
+      const playerId = String(body?.playerId || '').trim();
+      if (!playerId) {
+        return NextResponse.json({ error: 'ID de jugador requerido.' }, { status: 400 });
+      }
+      const amount = Math.max(0, Number(body?.amount ?? 0));
+      const currency: 'ARS' | 'USD' = body?.currency === 'USD' ? 'USD' : 'ARS';
+      const validMethods: MembershipPaymentMethod[] = [
+        'MERCADOPAGO',
+        'TRANSFERENCIA',
+        'EFECTIVO',
+        'USD_INTL',
+        'CORTESIA',
+      ];
+      const method: MembershipPaymentMethod = validMethods.includes(body?.method)
+        ? body.method
+        : 'TRANSFERENCIA';
+      const daysExtended = Math.max(1, Math.min(730, Number(body?.daysExtended || 30)));
+      const reference = String(body?.reference || `MAN-${Date.now()}`).trim();
+      const notes = typeof body?.notes === 'string' ? body.notes.trim() : undefined;
+      const paidAtRaw = typeof body?.paidAtIso === 'string' ? body.paidAtIso.trim() : '';
+      const paidAtIso =
+        paidAtRaw && Number.isFinite(Date.parse(paidAtRaw))
+          ? new Date(Date.parse(paidAtRaw)).toISOString()
+          : new Date().toISOString();
+
+      const prev = membershipsMap[playerId];
+      // Si era fundador y se le registra un pago regular porque pasó a abonado, permitir cambiar tier si se indica
+      const basePrev =
+        prev?.tier === 'FOUNDER_LIFETIME' && body?.convertToPaidSubscriber
+          ? { ...prev, tier: 'ACTIVE_MONTHLY' as const }
+          : prev;
+
+      const nextRecord = applyApprovedSubscriptionCycle(basePrev, config, {
+        paymentRef: reference,
+        currency,
+        amount,
+        method,
+        daysExtended,
+        notes,
+        recordedBy: 'SUPERADMIN',
+        nowIso: paidAtIso,
+      });
+
+      membershipsMap[playerId] = nextRecord;
+      await saveMembershipsMap(pool, membershipsMap);
+      await pool
+        .query(
+          `UPDATE profiles SET membership_tier = $1, updated_at = NOW() WHERE id::text = $2 OR user_id::text = $2;`,
+          [nextRecord.tier, playerId]
+        )
+        .catch(() => {});
+
+      return NextResponse.json({ success: true, playerId, membership: nextRecord });
+    }
+
+    if (action === 'DELETE_PAYMENT_ENTRY') {
+      const playerId = String(body?.playerId || '').trim();
+      const paymentId = String(body?.paymentId || '').trim();
+      if (!playerId || !paymentId) {
+        return NextResponse.json(
+          { error: 'Jugador e ID de cobro requeridos.' },
+          { status: 400 }
+        );
+      }
+      const prev = membershipsMap[playerId];
+      if (!prev) {
+        return NextResponse.json({ error: 'Sin ficha de membresía.' }, { status: 404 });
+      }
+      const nextHistory = (prev.paymentsHistory || []).filter((e) => e.id !== paymentId);
+      const nextRecord: PlayerMembershipRecord = {
+        ...prev,
+        paymentsHistory: nextHistory,
+        updatedAt: new Date().toISOString(),
+      };
+      membershipsMap[playerId] = nextRecord;
+      await saveMembershipsMap(pool, membershipsMap);
       return NextResponse.json({ success: true, playerId, membership: nextRecord });
     }
 

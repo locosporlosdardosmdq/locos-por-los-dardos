@@ -68,6 +68,7 @@ import {
 import { TrainingProfileScopeCard } from '@/components/perfil/TrainingProfileScopeCard';
 import { ProfileMembershipStatusBanner } from '@/components/perfil/ProfileMembershipStatusBanner';
 import { loadTrainingState } from '@/lib/training-storage';
+import { getReferralAssociationContext } from '@/lib/associations';
 
 export const RegisterAndProfile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'PROFILE' | 'REGISTER_EDIT' | 'HARDWARE'>('PROFILE');
@@ -293,6 +294,16 @@ export const RegisterAndProfile: React.FC = () => {
     setSavedOfficialMatches(getSavedMatches());
     setBotMatches(getBotMatches());
     setBotStats(getBotStats());
+
+    // Si el visitante ingresó por un enlace regional /a/[slug] y aún no completó su registro, pre-cargar país/ciudad
+    const currSnap = getCurrentPlayerProfile(MOCK_CURRENT_USER);
+    const referral = getReferralAssociationContext();
+    if (referral && (!currSnap.isProfileComplete || !currSnap.email)) {
+      setNationality(referral.country);
+      setCountryCode(referral.countryCode);
+      setProvince(referral.regionOrProvince);
+      setCity(referral.city);
+    }
 
     // Consultar servidor por si hay estadísticas o historial registrado desde otro dispositivo
     fetch('/api/jugadores')
@@ -543,6 +554,10 @@ export const RegisterAndProfile: React.FC = () => {
     e.preventDefault();
     const isAdmin = isUserAdmin(email);
     const finalAge = calculateAgeFromBirthDate(birthDate);
+    const referral = getReferralAssociationContext();
+    const resolvedPrimaryAssoc =
+      profile.primaryAssociationId ||
+      (!profile.isProfileComplete && referral ? referral.slug : undefined);
     const updated: PlayerProfile = {
       ...profile,
       fullName,
@@ -555,6 +570,12 @@ export const RegisterAndProfile: React.FC = () => {
       countryCode,
       province,
       city,
+      ...(resolvedPrimaryAssoc
+        ? {
+            primaryAssociationId: resolvedPrimaryAssoc,
+            club: profile.club || referral?.name,
+          }
+        : {}),
       estimatedAvg: hasOfficialMatchesPlayed ? profile.estimatedAvg : estimatedAvg,
       category: hasOfficialMatchesPlayed ? calculateCategory(profile.stats.overallAvg) : (selectedCategory || calculatedCategory),
       bio,

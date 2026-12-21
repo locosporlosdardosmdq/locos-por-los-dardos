@@ -4,7 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { SelectDropdown, CalmSelectOption } from '@/components/ui/CalmSelect';
 import { ResolvedMembershipStatus } from '@/lib/membership';
 import { MembershipTier } from '@/lib/types';
-import { CheckCircle2, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, CreditCard, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import { SuperadminPlayerBillingPanel } from './SuperadminPlayerBillingPanel';
 
 const TIER_FILTER_OPTIONS: CalmSelectOption<string>[] = [
   { value: 'TODOS', label: 'Todos los estados de membresía' },
@@ -28,13 +29,21 @@ interface SuperadminMembershipRosterTableProps {
   busyPlayerId: string | null;
   onRefreshPlayers: () => Promise<void> | void;
   onChangePlayerTier: (player: any, nextTier: MembershipTier) => void;
+  onFeedback?: (msg: string) => void;
 }
 
 export const SuperadminMembershipRosterTable: React.FC<
   SuperadminMembershipRosterTableProps
-> = ({ enrichedPlayers, busyPlayerId, onRefreshPlayers, onChangePlayerTier }) => {
+> = ({
+  enrichedPlayers,
+  busyPlayerId,
+  onRefreshPlayers,
+  onChangePlayerTier,
+  onFeedback,
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTierFilter, setSelectedTierFilter] = useState('TODOS');
+  const [openBillingId, setOpenBillingId] = useState<string | null>(null);
 
   const filteredRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -90,8 +99,9 @@ export const SuperadminMembershipRosterTable: React.FC<
               <th className="py-2.5 px-2">Jugador</th>
               <th className="py-2.5 px-2">Alta</th>
               <th className="py-2.5 px-2">Estado Resuelto</th>
-              <th className="py-2.5 px-2">Vigencia</th>
-              <th className="py-2.5 px-2 w-56">Asignar Membresía (DB)</th>
+              <th className="py-2.5 px-2">Vence</th>
+              <th className="py-2.5 px-2 w-52">Asignar Membresía</th>
+              <th className="py-2.5 px-2 text-right">Cobros</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
@@ -99,63 +109,99 @@ export const SuperadminMembershipRosterTable: React.FC<
               const isRoot =
                 player.email?.toLowerCase() === 'marianodeux@gmail.com' ||
                 player.nickname?.toUpperCase() === 'ICEMAN';
+              const isBillingOpen = openBillingId === player.id;
+              const paymentsCount = Array.isArray(player.membership?.paymentsHistory)
+                ? player.membership.paymentsHistory.length
+                : 0;
+
               return (
-                <tr key={player.id} className="hover:bg-[#07090e]/60">
-                  <td className="py-2.5 px-2">
-                    <span className="font-bold text-white block">
-                      {player.name || player.fullName}
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      @{player.nickname} {player.email ? `• ${player.email}` : ''}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-2 font-mono text-[11px] text-slate-400">
-                    {player.createdAt
-                      ? new Date(player.createdAt).toLocaleDateString('es-AR')
-                      : 'Pre-corte'}
-                  </td>
-                  <td className="py-2.5 px-2">
-                    {resolved.isFounder ? (
-                      <span className="inline-flex items-center gap-1 text-[#00e676] font-bold">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Fundador Vitalicio
+                <React.Fragment key={player.id}>
+                  <tr className="hover:bg-[#07090e]/60">
+                    <td className="py-2.5 px-2">
+                      <span className="font-bold text-white block">
+                        {player.name || player.fullName}
                       </span>
-                    ) : resolved.isLicenseActive ? (
-                      <span className="inline-flex items-center gap-1 text-sky-300 font-semibold">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        {resolved.effectiveTier}
+                      <span className="text-[10px] font-mono text-slate-400">
+                        @{player.nickname} {player.email ? `• ${player.email}` : ''}
                       </span>
-                    ) : (
-                      <span className="text-amber-300 font-semibold">Vencida</span>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-2 font-mono text-[11px] text-slate-400">
-                    {resolved.isFounder
-                      ? 'Perpetua'
-                      : resolved.daysRemaining !== null
-                      ? `${resolved.daysRemaining}d`
-                      : '—'}
-                  </td>
-                  <td className="py-2 px-2">
-                    {isRoot ? (
-                      <span className="text-[11px] text-slate-500 font-semibold">
-                        Superadmin Vitalicio
-                      </span>
-                    ) : (
-                      <SelectDropdown
-                        size="sm"
-                        disabled={busyPlayerId === player.id}
-                        value={
-                          (resolved.effectiveTier === 'UNREGISTERED'
-                            ? 'TRIAL_14D'
-                            : resolved.effectiveTier) as MembershipTier
+                    </td>
+                    <td className="py-2.5 px-2 font-mono text-[11px] text-slate-400">
+                      {player.createdAt
+                        ? new Date(player.createdAt).toLocaleDateString('es-AR')
+                        : 'Pre-corte'}
+                    </td>
+                    <td className="py-2.5 px-2">
+                      {resolved.isFounder ? (
+                        <span className="inline-flex items-center gap-1 text-[#00e676] font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Fundador Vitalicio
+                        </span>
+                      ) : resolved.isLicenseActive ? (
+                        <span className="inline-flex items-center gap-1 text-sky-300 font-semibold">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          {resolved.effectiveTier}
+                        </span>
+                      ) : (
+                        <span className="text-rose-300 font-semibold">Vencida</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-2 font-mono text-[11px] text-slate-300">
+                      {resolved.isFounder
+                        ? 'Perpetua'
+                        : resolved.expiresAtIso
+                        ? `${new Date(resolved.expiresAtIso).toLocaleDateString('es-AR')} (${resolved.daysRemaining ?? 0}d)`
+                        : '—'}
+                    </td>
+                    <td className="py-2 px-2">
+                      {isRoot ? (
+                        <span className="text-[11px] text-slate-500 font-semibold">
+                          Superadmin Vitalicio
+                        </span>
+                      ) : (
+                        <SelectDropdown
+                          size="sm"
+                          disabled={busyPlayerId === player.id}
+                          value={
+                            (resolved.effectiveTier === 'UNREGISTERED'
+                              ? 'TRIAL_14D'
+                              : resolved.effectiveTier) as MembershipTier
+                          }
+                          options={PLAYER_TIER_ASSIGN_OPTIONS}
+                          onChange={(val) => onChangePlayerTier(player, val)}
+                        />
+                      )}
+                    </td>
+                    <td className="py-2 px-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenBillingId((prev) => (prev === player.id ? null : player.id))
                         }
-                        options={PLAYER_TIER_ASSIGN_OPTIONS}
-                        onChange={(val) => onChangePlayerTier(player, val)}
-                      />
-                    )}
-                  </td>
-                </tr>
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 ${
+                          isBillingOpen
+                            ? 'bg-[#00e676] text-[#07090e] border-[#00e676]'
+                            : 'bg-[#07090e] hover:bg-slate-800 text-slate-200 border-slate-700'
+                        }`}
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Pagos{paymentsCount > 0 ? ` (${paymentsCount})` : ''}</span>
+                      </button>
+                    </td>
+                  </tr>
+                  {isBillingOpen && (
+                    <tr>
+                      <td colSpan={6} className="p-2 bg-[#07090e]">
+                        <SuperadminPlayerBillingPanel
+                          player={player}
+                          resolved={resolved}
+                          onRefresh={onRefreshPlayers}
+                          onFeedback={onFeedback}
+                          onClose={() => setOpenBillingId(null)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
               );
             })}
           </tbody>

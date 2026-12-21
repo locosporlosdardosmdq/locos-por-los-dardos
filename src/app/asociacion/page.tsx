@@ -561,6 +561,23 @@ export default function AsociacionPage() {
 
   return (
     <div className="w-full flex flex-col gap-6 select-none animate-in fade-in duration-200">
+      {/* BANDA COMPACTA PARA POSTULAR NUEVAS ASOCIACIONES REGIONALES / INTERNACIONALES */}
+      <div className="bg-[#0b0f19] border border-slate-800 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+        <div className="flex items-center gap-2 text-slate-300">
+          <Building2 className="w-4 h-4 text-[#00e676] flex-shrink-0" />
+          <span>
+            ¿Representas a un club, pub o asociación regional (Argentina, Brasil, Chile, Uruguay, España u otro país)?
+          </span>
+        </div>
+        <Link
+          href="/asociacion/solicitar"
+          className="text-[#00e676] hover:underline font-bold inline-flex items-center gap-1 whitespace-nowrap"
+        >
+          <span>Postular Asociación Regional</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
       {/* CABECERA INSTITUCIONAL */}
       <div className="bg-[#0f1422] border border-[#1e2638] rounded-3xl p-5 sm:p-7 relative overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />

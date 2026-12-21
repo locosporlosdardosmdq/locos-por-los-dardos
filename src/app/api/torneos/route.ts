@@ -151,19 +151,79 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const pool = getDbPool();
+
     const deskHeader = request.headers.get('x-desk-token') || request.headers.get('x-tournament-desk-token');
     const userHeader = request.headers.get('x-user-id');
-    const isOwnerOrCoAdmin = userHeader && (tournament.creatorId === userHeader || tournament.coAdminIds?.includes(userHeader));
-    const isDeskAuthorized = deskHeader && (tournament.deskToken === deskHeader || deskHeader === `desk-${tournament.id}`);
+    const isRootAdmin = isAuthorizedAdmin(request);
+    const isOwnerOrCoAdmin = Boolean(
+      userHeader && (tournament.creatorId === userHeader || tournament.coAdminIds?.includes(userHeader))
+    );
+    const isDeskAuthorized = Boolean(
+      deskHeader && (tournament.deskToken === deskHeader || deskHeader === `desk-${tournament.id}`)
+    );
 
-    if (!isAuthorizedAdmin(request) && !isOwnerOrCoAdmin && !isDeskAuthorized) {
+    // Etapa 5B RBAC: verificar si el actor es ASSOCIATION_ADMIN autorizado sobre el associationSlug del torneo
+    let isVerifiedAssocAdmin = false;
+    if (!isRootAdmin && userHeader && tournament.associationSlug && tournament.associationSlug !== 'darderos-mdq') {
+      const asocRes = await pool
+        .query(`SELECT data FROM platform_settings WHERE key = 'regional_associations_v1' LIMIT 1;`)
+        .catch(() => ({ rows: [] as any[] }));
+      const asocList: any[] = Array.isArray(asocRes.rows?.[0]?.data) ? asocRes.rows[0].data : [];
+      const matchedAssoc = asocList.find(
+        (a) =>
+          a &&
+          a.status === 'APPROVED' &&
+          a.slug === tournament.associationSlug &&
+          a.adminPlayerId === userHeader
+      );
+      if (matchedAssoc) {
+        isVerifiedAssocAdmin = true;
+      }
+    }
+
+    if (!isRootAdmin && !isOwnerOrCoAdmin && !isDeskAuthorized && !isVerifiedAssocAdmin) {
       return NextResponse.json(
         { success: false, error: 'No autorizado. Se requieren credenciales de administrador u organizador.' },
         { status: 401 }
       );
     }
 
-    const pool = getDbPool();
+    // Blindaje estricto RBAC: impedir que un no-Superadmin altere un torneo existente de otra asociación o inyecte NATIONAL_LEAGUE
+    const existingRes = await pool
+      .query(`SELECT data FROM tournaments WHERE id::text = $1 LIMIT 1;`, [String(tournament.id)])
+      .catch(() => ({ rows: [] as any[] }));
+    const existingData = existingRes.rows?.[0]?.data;
+    if (existingData && !isRootAdmin && !isDeskAuthorized) {
+      const prevAssoc = existingData.associationSlug || 'darderos-mdq';
+      const nextAssoc = tournament.associationSlug || prevAssoc;
+      if (prevAssoc !== nextAssoc) {
+        return NextResponse.json(
+          { success: false, error: 'No puedes transferir un torneo a otra asociación.' },
+          { status: 403 }
+        );
+      }
+      if (
+        prevAssoc === 'darderos-mdq' &&
+        existingData.creatorId !== userHeader &&
+        !(Array.isArray(existingData.coAdminIds) && existingData.coAdminIds.includes(userHeader))
+      ) {
+        return NextResponse.json(
+          { success: false, error: 'No tienes permisos para modificar torneos de Darderos Mar del Plata.' },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Blindaje Circuito Nacional Argentino: reservado exclusivamente a Superadmin y countryCode === 'AR'
+    if (
+      tournament.competitionMode === 'NATIONAL_LEAGUE' &&
+      (!isRootAdmin || (tournament.countryCode && tournament.countryCode !== 'AR') || (tournament.associationSlug && tournament.associationSlug !== 'darderos-mdq'))
+    ) {
+      tournament.competitionMode = 'LOCAL_LEAGUE';
+      tournament.pointsMultiplier = 1;
+      tournament.nationalStageType = undefined;
+    }
 
     const id = String(tournament.id);
     const title = tournament.title.trim();

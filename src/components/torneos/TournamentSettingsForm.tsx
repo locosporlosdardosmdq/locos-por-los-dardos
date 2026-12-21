@@ -42,6 +42,7 @@ import {
   fetchRegisteredPlayersFromCloud,
   saveTournamentToCloud,
 } from '@/lib/storage';
+import { useActiveAssociation } from '@/lib/use-active-association';
 import {
   SelectDropdown,
   MultiSelectCheckboxDropdown,
@@ -410,6 +411,7 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
   const [confirmRegenerate, setConfirmRegenerate] = useState<boolean>(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const { managedAssociation } = useActiveAssociation();
 
   useEffect(() => {
     setCurrentUser(getCurrentPlayerProfile(MOCK_CURRENT_USER));
@@ -419,13 +421,50 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
     });
   }, []);
 
+  // Si es ASSOCIATION_ADMIN de una asociación regional externa en modo creación, pre-cargar su sede oficial
+  useEffect(() => {
+    if (mode === 'create' && managedAssociation && !isUserSuperAdmin(currentUser)) {
+      setVenueName(managedAssociation.venueName);
+      setCity(managedAssociation.city);
+      setProvince(managedAssociation.regionOrProvince);
+      if (managedAssociation.boardsCount) {
+        setBoardsCount(managedAssociation.boardsCount);
+      }
+      if (competitionMode === 'NATIONAL_LEAGUE') {
+        setCompetitionMode('LOCAL_LEAGUE');
+      }
+    }
+  }, [mode, managedAssociation, currentUser, competitionMode]);
+
+  const isSuper = useMemo(() => isUserSuperAdmin(currentUser), [currentUser]);
+  const isScopedAssociationAdmin = useMemo(
+    () => !isSuper && Boolean(managedAssociation),
+    [isSuper, managedAssociation]
+  );
+
+  const availableCircuitOptions = useMemo(
+    () =>
+      isScopedAssociationAdmin || !isSuper
+        ? CIRCUIT_OPTIONS.filter((o) => o.value !== 'NATIONAL_LEAGUE')
+        : CIRCUIT_OPTIONS,
+    [isScopedAssociationAdmin, isSuper]
+  );
+
   const isAdmin = useMemo(() => {
-    if (isUserSuperAdmin(currentUser) || isUserAdmin(currentUser)) return true;
+    if (isSuper) return true;
+    if (isScopedAssociationAdmin && initialTournament) {
+      return (
+        initialTournament.associationSlug === managedAssociation?.slug ||
+        initialTournament.associationId === managedAssociation?.id ||
+        initialTournament.creatorId === currentUser.id
+      );
+    }
+    if (isUserAdmin(currentUser)) return true;
     if (!initialTournament) return true;
     if (initialTournament.creatorId === currentUser.id) return true;
     if (initialTournament.coAdminIds?.includes(currentUser.id)) return true;
     return false;
-  }, [currentUser, initialTournament]);
+  }, [isSuper, isScopedAssociationAdmin, managedAssociation, currentUser, initialTournament]);
 
   const hasMatchesPlayed = useMemo(
     () => (initialTournament ? hasRealMatchesPlayed(initialTournament) : false),
@@ -463,17 +502,35 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
     []
   );
 
-  const localLeagueOptions: CalmSelectOption<string>[] = useMemo(
-    () =>
-      leagues
-        .filter((l) => l.scope === 'LOCAL')
-        .map((l) => ({
-          value: l.id,
-          label: l.name,
-          description: l.organizerClub,
-        })),
-    [leagues]
-  );
+  const localLeagueOptions: CalmSelectOption<string>[] = useMemo(() => {
+    const localOnly = leagues.filter((l) => l.scope === 'LOCAL');
+    if (isScopedAssociationAdmin && managedAssociation) {
+      const ownLeagues = localOnly.filter(
+        (l) =>
+          l.associationSlug === managedAssociation.slug ||
+          l.associationId === managedAssociation.id
+      );
+      if (ownLeagues.length === 0) {
+        return [
+          {
+            value: `league-${managedAssociation.slug}`,
+            label: `Liga Oficial ${managedAssociation.name}`,
+            description: managedAssociation.venueName,
+          },
+        ];
+      }
+      return ownLeagues.map((l) => ({
+        value: l.id,
+        label: l.name,
+        description: l.organizerClub,
+      }));
+    }
+    return localOnly.map((l) => ({
+      value: l.id,
+      label: l.name,
+      description: l.organizerClub,
+    }));
+  }, [leagues, isScopedAssociationAdmin, managedAssociation]);
 
   const coAdminOptions: CalmSelectOption<string>[] = useMemo(
     () =>
@@ -508,6 +565,23 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
 
   const persistAndNavigate = async (goToTournamentView: boolean) => {
     setErrorMessage(null);
+
+    if (
+      mode === 'edit' &&
+      initialTournament &&
+      isScopedAssociationAdmin &&
+      managedAssociation &&
+      initialTournament.associationSlug !== managedAssociation.slug &&
+      initialTournament.creatorId !== currentUser.id
+    ) {
+      setErrorMessage('Solo puedes editar torneos y ligas locales pertenecientes a tu propia asociación.');
+      return;
+    }
+
+    const safeCompetitionMode: CompetitionMode =
+      !isSuper && competitionMode === 'NATIONAL_LEAGUE'
+        ? 'LOCAL_LEAGUE'
+        : competitionMode;
 
     if (!title.trim()) {
       setErrorMessage('Ingresa un nombre o título para el torneo.');
@@ -628,11 +702,29 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         joinToken,
         deskToken,
         podium: {},
-        competitionMode,
-        leagueId: selectedLeague?.id,
-        leagueName: selectedLeague?.name,
-        nationalStageType: competitionMode === 'NATIONAL_LEAGUE' ? nationalStageType : undefined,
-        pointsMultiplier,
+        competitionMode: safeCompetitionMode,
+        leagueId:
+          safeCompetitionMode === 'LOCAL_LEAGUE'
+            ? selectedLeague?.id || (managedAssociation ? `league-${managedAssociation.slug}` : undefined)
+            : selectedLeague?.id,
+        leagueName:
+          safeCompetitionMode === 'LOCAL_LEAGUE'
+            ? selectedLeague?.name || (managedAssociation ? `Liga Oficial ${managedAssociation.name}` : undefined)
+            : selectedLeague?.name,
+        nationalStageType: safeCompetitionMode === 'NATIONAL_LEAGUE' ? nationalStageType : undefined,
+        pointsMultiplier: safeCompetitionMode === 'NATIONAL_LEAGUE' ? pointsMultiplier : 1,
+        ...(managedAssociation && !isSuper
+          ? {
+              associationId: managedAssociation.id,
+              associationSlug: managedAssociation.slug,
+              associationName: managedAssociation.name,
+              countryCode: managedAssociation.countryCode,
+            }
+          : {
+              associationId: 'darderos-mdq',
+              associationSlug: 'darderos-mdq',
+              countryCode: 'AR',
+            }),
         startingScore: 501,
         outMode: 'DOUBLE_OUT',
         bestOfLegs: baseTargetLegs,
@@ -687,7 +779,9 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
                 third: Math.round(prizePoolArs * 0.1),
               }
             : undefined,
-        organizer: selectedLeague
+        organizer: managedAssociation && !isSuper
+          ? managedAssociation.name
+          : selectedLeague
           ? selectedLeague.organizerClub
           : 'Locos por los Dardos & Darderos Mar del Plata',
         matches,
@@ -756,11 +850,11 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         deskToken,
         coAdminIds,
         coAdmins: resolvedCoAdmins,
-        competitionMode,
+        competitionMode: safeCompetitionMode,
         leagueId: selectedLeague?.id,
         leagueName: selectedLeague?.name,
-        nationalStageType: competitionMode === 'NATIONAL_LEAGUE' ? nationalStageType : undefined,
-        pointsMultiplier,
+        nationalStageType: safeCompetitionMode === 'NATIONAL_LEAGUE' ? nationalStageType : undefined,
+        pointsMultiplier: safeCompetitionMode === 'NATIONAL_LEAGUE' ? pointsMultiplier : 1,
         venueName: venueName.trim(),
         city: city.trim(),
         province: province.trim(),
@@ -1045,7 +1139,7 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
                 label="Circuito o liga"
                 value={competitionMode}
                 onChange={setCompetitionMode}
-                options={CIRCUIT_OPTIONS}
+                options={availableCircuitOptions}
               />
             )}
           </div>
@@ -1057,7 +1151,7 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
                 label="Circuito o liga"
                 value={competitionMode}
                 onChange={setCompetitionMode}
-                options={CIRCUIT_OPTIONS}
+                options={availableCircuitOptions}
               />
               {competitionMode === 'LOCAL_LEAGUE' && localLeagueOptions.length > 0 && (
                 <SelectDropdown

@@ -10,6 +10,7 @@ import { PlayerProfile } from '@/lib/types';
 import { LoginModal } from '@/components/perfil/LoginModal';
 import { InvitePlayersModal } from '@/components/comunidad/InvitePlayersModal';
 import { useI18n } from '@/lib/i18n';
+import { useActiveAssociation } from '@/lib/use-active-association';
 import { InstallAppButton } from './InstallAppButton';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { 
@@ -40,6 +41,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   onCloseMobile
 }) => {
   const { t } = useI18n();
+  const { activeAssociation, isExternalMember } = useActiveAssociation();
   const pathname = usePathname();
   const [isHovered, setIsHovered] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -152,10 +154,12 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     },
     {
       title: t('nav.association'),
-      subTitle: 'MDQ & Argentina',
-      href: '/asociacion',
+      subTitle: isExternalMember
+        ? activeAssociation.shortName || activeAssociation.city
+        : 'MDQ & Argentina',
+      href: isExternalMember ? `/a/${activeAssociation.slug}` : '/asociacion',
       icon: ShieldCheck,
-      badge: 'SEDE',
+      badge: isExternalMember ? activeAssociation.countryCode : 'SEDE',
       badgeColor: 'bg-emerald-500/20 text-[#00e676] border-emerald-500/30',
       description: 'Autoridades oficiales y datos de la asociación'
     },
@@ -309,13 +313,22 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         })}
       </div>
 
-      {/* Sede Oficial: Logo de Darderos Mar del Plata antes de la división del jugador */}
-      <div className="p-3 border-t border-[#1a2333]/80 bg-[#080d16]">
+      {/* Sede Oficial: Darderos Mar del Plata por defecto, o Asociación Regional del jugador logueado */}
+      <Link
+        href={isExternalMember ? `/a/${activeAssociation.slug}` : '/asociacion'}
+        onClick={onCloseMobile}
+        className="p-3 border-t border-[#1a2333]/80 bg-[#080d16] hover:bg-[#0c1320] transition-colors block"
+      >
         <div className={`flex items-center gap-2.5 ${!isExpanded ? 'justify-center' : ''}`}>
           <div className="relative w-8 h-8 rounded-xl bg-black/60 border border-[#ef4444]/40 p-1 flex items-center justify-center flex-shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.25)]">
-            <Image
-              src="/logos/logo-mdq.png"
-              alt="Darderos Mar del Plata"
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={
+                isExternalMember
+                  ? activeAssociation.logoUrl || '/logos/logo-mdq.png'
+                  : '/logos/logo-mdq.png'
+              }
+              alt={isExternalMember ? activeAssociation.name : 'Darderos Mar del Plata'}
               width={28}
               height={28}
               className="w-full h-full object-contain"
@@ -324,15 +337,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           {isExpanded && (
             <div className="min-w-0 flex-1">
               <span className="text-xs font-black text-white block truncate leading-tight">
-                Darderos Mar del Plata
+                {isExternalMember
+                  ? activeAssociation.shortName || activeAssociation.name
+                  : 'Darderos Mar del Plata'}
               </span>
               <span className="text-[10px] font-bold text-[#ef4444] block truncate">
-                Sede Oficial del Circuito
+                {isExternalMember
+                  ? activeAssociation.venueName
+                  : 'Sede Oficial del Circuito'}
               </span>
             </div>
           )}
         </div>
-      </div>
+      </Link>
 
       {/* Botón de Invitar por WhatsApp */}
       <div className="p-2 border-t border-[#1a2333]/60 bg-[#090e18]">

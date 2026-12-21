@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 80] - 2026-12-21
+- **Objetivo:** Ejecutar **Etapa 5B** (*Asociaciones Regionales Internacionales*), corregir recorte del desplegable de idioma, renombrar **Administración Jugadores** con **Ficha de Cobros inline** estilo Deusx y habilitar **Estación QR Permanente de Pared** (`/diana/[numero]`).
+- **Cambios:** Creados `src/lib/associations.ts`, `use-active-association.ts`, `/api/asociaciones` (ETag + RBAC), `/asociacion/solicitar` (`AssociationApplicationForm`), `/a/[slug]` (`RegionalAssociationPortalClient` + `RegionalAssociationAdminEditor`), `RegionalAssociationHomeSpotlight`, `SuperadminAssociationsPanel`, `SuperadminPlayerBillingPanel`, `PermanentClubBoardResolver` (`/diana/[numero]` + `/a/[slug]/diana/[numero]`); añadidos `menuPlacement="top"` / auto-flip en `CalmSelect`/`LanguageSwitcher`, cobros manuales `RECORD_MANUAL_PAYMENT` en `/api/membresia`, filtros/vencimientos en `SuperadminPlayersRoster` y blindaje `NATIONAL_LEAGUE` (`countryCode: 'AR'`) en `/api/torneos` y `/api/jugadores`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores), `Agent/CONTEXT.md` `< 8 KB` verificado y sincronizado en rama `dev`.
+
 ## [Sesión 79] - 2026-12-21
 - **Objetivo:** Ejecutar completa la **Etapa 5A** de `PLAN_LIDERAZGO_MUNDIAL.md` (Comercialización, Membresía Fundadores Vitalicia `FOUNDER_LIFETIME`, prueba 14 días + 2 meses al 50% OFF, ruta `/membresia`, *top strip* angosto en `/`, Mercado Pago en múltiplos de `$500 ARS` y Paywall Suave Pro-Torneos).
 - **Cambios:** Creados `src/lib/membership.ts`, `src/lib/use-membership.ts`, `src/app/api/membresia/route.ts` (ETag + auditoría/consolidación de fundadores), `src/app/membresia/page.tsx`, `MembershipPageClient.tsx`, `LandingMembershipTopStrip.tsx`, `SoftPaywallNoticeCard.tsx`, `ProfileMembershipStatusBanner.tsx` y `SuperadminMembershipsPanel.tsx` (todos `< 350` líneas, 0 modales); integrados `/api/jugadores`, `/api/checkout/mercadopago` + `/api/webhook/mercadopago` idempotente, `TrainingCenter.tsx`, `MatchGameSettings.tsx`, `/torneos/nuevo`, `/torneos/[id]/inscripcion`, `RegisterAndProfile.tsx`, `AppSidebar.tsx`, `/superadmin`, `site-config.ts` (`Schema.org`), `sitemap.ts`, `llms.txt` e `i18n-dictionaries.ts`.

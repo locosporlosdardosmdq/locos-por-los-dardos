@@ -189,7 +189,9 @@ export interface PlayerProfile {
   majorTitle?: string;
   preferredDartWeight?: number;
   dartBrand?: string;
-  role?: 'SUPERADMIN' | 'ADMIN' | 'ORGANIZER' | 'PLAYER';
+  role?: 'SUPERADMIN' | 'ADMIN' | 'ASSOCIATION_ADMIN' | 'ORGANIZER' | 'PLAYER';
+  primaryAssociationId?: string;
+  managedAssociationId?: string;
   status?: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' | 'BLOCKED';
   stats: PlayerStats;
   scopedStats?: PlayerScopedStats;
@@ -213,6 +215,27 @@ export type MembershipTier =
   | 'ACTIVE_MONTHLY'
   | 'EXPIRED';
 
+export type MembershipPaymentMethod =
+  | 'MERCADOPAGO'
+  | 'TRANSFERENCIA'
+  | 'EFECTIVO'
+  | 'USD_INTL'
+  | 'CORTESIA';
+
+export interface MembershipPaymentEntry {
+  id: string;
+  paidAt: string;
+  amount: number;
+  currency: 'ARS' | 'USD';
+  method: MembershipPaymentMethod;
+  reference?: string;
+  notes?: string;
+  daysExtended: number;
+  previousExpiresAt?: string | null;
+  newExpiresAt?: string | null;
+  recordedBy?: string;
+}
+
 export interface PlayerMembershipRecord {
   tier: MembershipTier;
   trialStartedAt?: string;
@@ -222,6 +245,9 @@ export interface PlayerMembershipRecord {
   lastPaymentRef?: string;
   lastPaymentCurrency?: 'ARS' | 'USD';
   lastPaymentAmount?: number;
+  paymentsHistory?: MembershipPaymentEntry[];
+  adminNotes?: string;
+  reactivatedAt?: string;
   grantedByAdminAt?: string;
   updatedAt?: string;
 }
@@ -475,6 +501,9 @@ export interface League {
   description: string;
   season: string;
   organizerClub: string;
+  associationId?: string;
+  associationSlug?: string;
+  countryCode?: string;
   city?: string;
   province?: string;
   isOfficialNational?: boolean;
@@ -515,6 +544,10 @@ export interface Tournament {
   venueName: string;
   city: string;
   province: string;
+  countryCode?: string;
+  associationId?: string;
+  associationSlug?: string;
+  associationName?: string;
   boardsCount?: number; // Cantidad de dianas físicas numeradas en el club (Diana 1 .. N)
   autoAssignBoards?: boolean; // Asignar automáticamente el próximo cruce libre al liberarse una diana
   disabledBoards?: number[]; // Dianas pausadas temporalmente desde Mesa de Control
@@ -568,6 +601,49 @@ export interface Tournament {
 }
 
 export type AssociationScope = 'MDQ' | 'ARGENTINA';
+
+export type RegionalAssociationStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'SUSPENDED';
+
+export interface RegionalAssociationLocalPayment {
+  methodLabel: string; // ej. 'PIX', 'IBAN', 'Alias / CBU', 'Transferencia Local'
+  accountIdentifier: string;
+  holderName: string;
+  bankOrProvider?: string;
+  taxId?: string;
+  whatsappContact?: string;
+  notes?: string;
+}
+
+export interface RegionalAssociation {
+  id: string;
+  slug: string;
+  name: string;
+  shortName?: string;
+  country: string;
+  countryCode: string;
+  regionOrProvince: string;
+  city: string;
+  defaultLocale: 'es' | 'en' | 'pt-BR';
+  venueName: string;
+  venueAddress?: string;
+  boardsCount?: number;
+  logoUrl?: string;
+  description?: string;
+  applicantName: string;
+  applicantEmail: string;
+  applicantPhone?: string;
+  applicantPlayerId?: string;
+  adminPlayerId?: string;
+  adminEmail?: string;
+  adminName?: string;
+  status: RegionalAssociationStatus;
+  isFounderDefault?: boolean;
+  localPaymentInfo?: RegionalAssociationLocalPayment;
+  authorities?: AssociationAuthority[];
+  createdAt: string;
+  approvedAt?: string;
+  updatedAt: string;
+}
 
 export interface AssociationAuthority {
   id: string;

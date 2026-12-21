@@ -23,6 +23,7 @@ interface SelectDropdownProps<T extends string = string> {
   searchPlaceholder?: string;
   disabled?: boolean;
   size?: 'sm' | 'md';
+  menuPlacement?: 'bottom' | 'top' | 'auto';
   className?: string;
 }
 
@@ -37,9 +38,11 @@ export function SelectDropdown<T extends string = string>({
   searchPlaceholder = 'Buscar...',
   disabled = false,
   size = 'md',
+  menuPlacement = 'auto',
   className = '',
 }: SelectDropdownProps<T>) {
   const [open, setOpen] = useState(false);
+  const [resolvedUpward, setResolvedUpward] = useState(menuPlacement === 'top');
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -64,6 +67,15 @@ export function SelectDropdown<T extends string = string>({
     if (!open) {
       setQuery('');
       return;
+    }
+    if (menuPlacement === 'top') {
+      setResolvedUpward(true);
+    } else if (menuPlacement === 'bottom') {
+      setResolvedUpward(false);
+    } else if (containerRef.current && typeof window !== 'undefined') {
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setResolvedUpward(spaceBelow < 220 && rect.top > spaceBelow);
     }
     if (isSearchEnabled) {
       setTimeout(() => searchInputRef.current?.focus(), 10);
@@ -130,7 +142,9 @@ export function SelectDropdown<T extends string = string>({
       {open && (
         <div
           role="listbox"
-          className="absolute z-50 mt-1.5 w-full rounded-lg bg-[#111726] border border-slate-700/90 shadow-2xl overflow-hidden"
+          className={`absolute z-50 w-full rounded-lg bg-[#111726] border border-slate-700/90 shadow-2xl overflow-hidden ${
+            resolvedUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          }`}
         >
           {isSearchEnabled && (
             <div className="p-2 border-b border-slate-800 flex items-center gap-2 bg-[#0c111d]">
@@ -234,6 +248,7 @@ interface MultiSelectCheckboxDropdownProps<T extends string = string> {
   maxSummaryItems?: number;
   disabled?: boolean;
   size?: 'sm' | 'md';
+  menuPlacement?: 'bottom' | 'top' | 'auto';
   className?: string;
 }
 
@@ -251,9 +266,11 @@ export function MultiSelectCheckboxDropdown<T extends string = string>({
   maxSummaryItems = 2,
   disabled = false,
   size = 'md',
+  menuPlacement = 'auto',
   className = '',
 }: MultiSelectCheckboxDropdownProps<T>) {
   const [open, setOpen] = useState(false);
+  const [resolvedUpward, setResolvedUpward] = useState(menuPlacement === 'top');
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -274,6 +291,15 @@ export function MultiSelectCheckboxDropdown<T extends string = string>({
     if (!open) {
       setQuery('');
       return;
+    }
+    if (menuPlacement === 'top') {
+      setResolvedUpward(true);
+    } else if (menuPlacement === 'bottom') {
+      setResolvedUpward(false);
+    } else if (containerRef.current && typeof window !== 'undefined') {
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setResolvedUpward(spaceBelow < 220 && rect.top > spaceBelow);
     }
     if (isSearchEnabled) {
       setTimeout(() => searchInputRef.current?.focus(), 10);

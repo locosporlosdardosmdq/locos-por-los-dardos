@@ -7,6 +7,7 @@ import { TournamentHeroBanner } from '@/components/comunidad/TournamentHeroBanne
 import { NationalRankings } from '@/components/comunidad/NationalRankings';
 import { BrandLogo } from '@/components/BrandLogo';
 import { LandingMembershipTopStrip } from '@/components/membresia/LandingMembershipTopStrip';
+import { RegionalAssociationHomeSpotlight } from '@/components/comunidad/RegionalAssociationHomeSpotlight';
 import { getStoredAssociationBankAccount, fetchAssociationBankAccountFromCloud } from '@/lib/storage';
 import { DEFAULT_ASSOCIATION_BANK_ACCOUNT } from '@/lib/constants';
 import { AssociationBankAccount } from '@/lib/types';
@@ -30,6 +31,9 @@ export default function HomePage() {
     <div className="w-full pb-16">
       {/* 0. TOP STRIP ANGOSTO NO INVASIVO (LICENCIA / FUNDADORES / PRUEBA 14D) */}
       <LandingMembershipTopStrip />
+
+      {/* 0B. CARTELERA REGIONAL PRIORITARIA SOLO PARA MIEMBROS DE ASOCIACIÓN EXTERNA APROBADA */}
+      <RegionalAssociationHomeSpotlight />
 
       <div className="w-full space-y-12 sm:space-y-16">
       {/* 1. HEAD / BANNER PROMOCIONAL DESTACADO (HERO TORNEOS) */}

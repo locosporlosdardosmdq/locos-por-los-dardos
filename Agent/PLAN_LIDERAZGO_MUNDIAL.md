@@ -70,7 +70,7 @@
 
 ---
 
-## Etapa 5B — Asociaciones Regionales Internacionales & Sedes Federadas (`/a/[slug]`, `/asociacion/solicitar`)
+## ✅ Etapa 5B (Completada) — Asociaciones Regionales Internacionales & Sedes Federadas (`/a/[slug]`, `/asociacion/solicitar`)
 - **Tenant Fundador Intacto (`darderos-mdq` por defecto):**
   - Todo visitante sin sesión y todo jugador de Mar del Plata / Argentina conserva **100% intacta** la identidad actual: **Asociación de Dardos Mar del Plata**, sede **Sociedad de Fomento**, escudo Darderos MDQ (+25%), organigrama MDQ/Argentina, CBU/Alias local y cartelera de torneos en `/`.
 - **Alta con Aprobación de `SUPERADMIN` y Rol `ASSOCIATION_ADMIN`:**
@@ -85,3 +85,8 @@
 
 ## Etapa 6 (Cierre de Fase) — Lobby Mundial Abierto 1v1 en Vivo
 - **Sala Pública Global en `/anotador`:** Lista en tiempo real de jugadores buscando partida inmediata (*"Rango AVG 45–55 • 501 DO • Cámara activa"*), filtro rápido con `SelectDropdown` y conexión 1v1 en un clic sin requerir código previo ni conocer al rival.
+
+---
+
+## Pendientes de Revisión Posterior (Backlog No Urgente)
+- **Traducción Integral i18n (`EN` / `PT-BR`) en Vistas Internas:** Actualmente el selector de idioma traduce navegación lateral y etiquetas clave; extender progresivamente el diccionario a textos internos completos de páginas secundarias cuando se expanda el tráfico internacional.

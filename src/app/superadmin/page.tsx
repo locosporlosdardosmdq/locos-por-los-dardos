@@ -119,6 +119,7 @@ import {
 import { CANONICAL_PLAYERS } from '@/lib/players-data';
 import { PresencialEnrollmentsManager } from '@/components/superadmin/PresencialEnrollmentsManager';
 import { SuperadminPlayersRoster } from '@/components/superadmin/SuperadminPlayersRoster';
+import { SuperadminMembershipsPanel } from '@/components/superadmin/SuperadminMembershipsPanel';
 
 export default function SuperadminPage() {
   // Estado de autenticación
@@ -135,7 +136,7 @@ export default function SuperadminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Pestañas principales del Super Admin
-  type MainTab = 'ENROLLMENTS' | 'INFRASTRUCTURE' | 'DEMOGRAPHICS' | 'SHOWCASES' | 'AUTHORITIES';
+  type MainTab = 'ENROLLMENTS' | 'INFRASTRUCTURE' | 'DEMOGRAPHICS' | 'SHOWCASES' | 'AUTHORITIES' | 'MEMBERSHIPS';
   const [activeTab, setActiveTab] = useState<MainTab>('ENROLLMENTS');
 
   // Subpestañas de Vitrinas (DBikes style)
@@ -1103,7 +1104,7 @@ export default function SuperadminPage() {
 
       {/* 2. BARRA DE PESTAÑAS PRINCIPALES DEL SUPERADMIN */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 bg-[#0f1422] border border-[#1e2a40] p-1.5 rounded-2xl shadow-xl">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 bg-[#0f1422] border border-[#1e2a40] p-1.5 rounded-2xl shadow-xl">
           <button
             onClick={() => setActiveTab('ENROLLMENTS')}
             className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all relative ${
@@ -1172,6 +1173,18 @@ export default function SuperadminPage() {
             <Building2 className="w-4 h-4 flex-shrink-0" />
             <span className="truncate">4. Comisión Directiva</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('MEMBERSHIPS')}
+            className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+              activeTab === 'MEMBERSHIPS'
+                ? 'bg-[#00e676] text-[#07090e] shadow-lg shadow-[#00e676]/25'
+                : 'text-slate-400 hover:text-white hover:bg-[#141a29]'
+            }`}
+          >
+            <CreditCard className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">5. Membresías</span>
+          </button>
         </div>
       </div>
 
@@ -1199,6 +1212,17 @@ export default function SuperadminPage() {
                 saveStoredLandingShowcases(next);
                 return next;
               });
+            }}
+          />
+        )}
+
+        {activeTab === 'MEMBERSHIPS' && (
+          <SuperadminMembershipsPanel
+            players={availablePlayers}
+            onRefreshPlayers={loadRegisteredPlayers}
+            onFeedback={(msg) => {
+              setSaveSuccessMsg(msg);
+              setTimeout(() => setSaveSuccessMsg(null), 3500);
             }}
           />
         )}

@@ -202,7 +202,41 @@ export interface PlayerProfile {
   lastTournamentDate?: string;
   lastTournamentTrophy?: 'GOLD' | 'SILVER' | 'BRONZE' | 'NONE';
   recentHistory?: PlayerHistoryDateItem[];
+  membership?: PlayerMembershipRecord;
   createdAt?: string;
+}
+
+export type MembershipTier =
+  | 'FOUNDER_LIFETIME'
+  | 'TRIAL_14D'
+  | 'PROMO_50_OFF'
+  | 'ACTIVE_MONTHLY'
+  | 'EXPIRED';
+
+export interface PlayerMembershipRecord {
+  tier: MembershipTier;
+  trialStartedAt?: string;
+  trialEndsAt?: string;
+  paidUntil?: string;
+  promoMonthsUsed?: number;
+  lastPaymentRef?: string;
+  lastPaymentCurrency?: 'ARS' | 'USD';
+  lastPaymentAmount?: number;
+  grantedByAdminAt?: string;
+  updatedAt?: string;
+}
+
+export interface PlatformMembershipConfig {
+  founderCutoffIso: string;
+  baseMonthlyUsd: number;
+  promoDiscountPercent: number;
+  promoMonthsCount: number;
+  trialDays: number;
+  arsExchangeRate: number;
+  softPaywallEnabled: boolean;
+  usdCheckoutUrl?: string;
+  supportWhatsApp?: string;
+  updatedAt?: string;
 }
 
 export type GameType = 'X01' | 'CRICKET' | 'ROUND_THE_CLOCK' | 'HALVE_IT';

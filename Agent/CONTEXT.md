@@ -9,7 +9,8 @@
 
 ## 2. Mapa Compacto de Rutas y Módulos
 ### Páginas (`src/app/`)
-- `/` — Landing, Hero de torneos, accesos rápidos, ranking previo y sedes.
+- `/` — Landing MDQ/Torneos con *top strip* angosto no invasivo (`LandingMembershipTopStrip`), Hero de torneos, accesos rápidos, ranking previo y sedes.
+- `/membresia` — Página dedicada sin modales (`MembershipPageClient`) con beneficio `FOUNDER_LIFETIME` gratuito, prueba 14 días + 2 meses 50% OFF, precios ARS en múltiplos de `$500` (Mercado Pago) + pasarela USD internacional y tabla transparente Pro-Torneos.
 - `/torneos` — Listado de torneos activos, ligas e historial (`TournamentManager.tsx`).
 - `/torneos/nuevo` — Página dedicada (sin modal) para crear torneo con *Calm Sport UI* y revelación progresiva estilo N01.
 - `/torneos/[id]` — Ficha del torneo (Resumen, Inscriptos, Cuadro/Zonas, Podio, Pistas `ClubBoardsControlPanel` con QRs fijos) con **Vista Espectador** (`?modo=espectador`) y **Mesa de Control** (`?deskToken=...`).
@@ -22,13 +23,13 @@
 - `/ranking` — Ranking oficial con AVG real desde 1ª partida, columna aislada `TRAINING`, vitrina de récords transferibles y cartelera (`NationalRankings`, `MortalKombatStats`).
 - `/perfil` — Registro, perfil deportivo con AVG oficial automático tras debutar, métricas separadas en 5 ámbitos (`RegisterAndProfile` + `TrainingProfileScopeCard`) y pestaña **Cámara & Audio Online** (`OnlineHardwareSettingsPanel`).
 - `/asociacion` y `/reglamento` — Organigrama institucional, datos bancarios y reglamento oficial / baremo.
-- `/superadmin` — Panel `SUPERADMIN` (Inscriptos, Cuotas, Demografía + padrón modular `SuperadminPlayersRoster` / `SuperadminPlayerRow` con moderación `SUSPENDED`/`BLOCKED`/`DELETE` en `blocked_emails_v1`, Vitrinas, Comisión).
+- `/superadmin` — Panel `SUPERADMIN` (Inscriptos, Cuotas, Demografía + padrón modular `SuperadminPlayersRoster`, Vitrinas, Comisión, Membresías & Corte Fundadores `SuperadminMembershipsPanel`).
 - `/tienda` — E-commerce preservado en código (oculto en nav).
 
 ### APIs (`src/app/api/`) y Librerías (`src/lib/`)
-- **APIs:** `/api/torneos` (CRUD + RBAC + ETag), `/api/jugadores` (PII masked + ETag + `RECORD_MATCH` + `player_match_history`), `/api/inscripciones`, `/api/salas` (1v1), `/api/desafios` (retos 1v1), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
-- **UI Kit & Anotador Modular:** `CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`), `LanguageSwitcher.tsx`, `OfflineSyncStatusBadge.tsx`, `MatchRivalSelectorPanel.tsx`, `MatchFormatRulesPanel.tsx`, `CheckoutDartsPrompt.tsx`, `MatchScoreSheetTable.tsx`, `ChallengePlayerPanel.tsx`, `ChallengeNotificationBanner.tsx`.
-- **Libs clave:** `site-config.ts` (SSR/OG + JSON-LD), `i18n.tsx` (`ES / EN / PT-BR`), `adaptive-bot.ts` (10 niveles `20–105 AVG`, 2 fases + ajuste leg a leg), `offline-sync.ts` (cola offline idempotente partidas + dianas club), `bracket-engine.ts`, `club-boards.ts` (`Diana 1..N` anti-colisión + `PATCH /api/torneos`), `player-badges.ts` + `tournament-honors.ts` + `player-filters.ts`, `portrait-cutout.ts`, `storage.ts`, `webrtc-room.ts`, `server-auth.ts`, `sound-effects.ts`.
+- **APIs:** `/api/torneos` (CRUD + RBAC + ETag), `/api/jugadores` (PII masked + ETag + `RECORD_MATCH` + `membership`), `/api/membresia` (config + consolidación `FOUNDER_LIFETIME` + ETag), `/api/inscripciones`, `/api/salas` (1v1), `/api/desafios` (retos 1v1), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
+- **UI Kit & Módulos:** `CalmSelect.tsx`, `LanguageSwitcher.tsx`, `OfflineSyncStatusBadge.tsx`, `SoftPaywallNoticeCard.tsx`, `ProfileMembershipStatusBanner.tsx`, `MatchRivalSelectorPanel.tsx`, `MatchFormatRulesPanel.tsx`, `CheckoutDartsPrompt.tsx`, `MatchScoreSheetTable.tsx`, `ChallengePlayerPanel.tsx`.
+- **Libs clave:** `site-config.ts` (SSR/OG + JSON-LD), `i18n.tsx` (`ES / EN / PT-BR`), `membership.ts` + `use-membership.ts` (`FOUNDER_LIFETIME` / `TRIAL_14D` / `50% OFF` / múltiplos `$500 ARS`), `adaptive-bot.ts`, `offline-sync.ts`, `bracket-engine.ts`, `club-boards.ts`, `player-badges.ts` + `tournament-honors.ts` + `player-filters.ts`, `portrait-cutout.ts`, `storage.ts`, `webrtc-room.ts`, `server-auth.ts`.
 
 ## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)
 1. **Calm Sport UI:** Prohibido anidar cajas neón multicolores o mostrar jerga técnica interna al usuario. Fondos oscuros sobrios (`#07090e` / `#0f1422`), bordes `border-slate-800`, un solo acento funcional y **revelación progresiva** (estilo N01).
@@ -44,7 +45,6 @@
 
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
 > **Hoja de ruta detallada (1 etapa por sesión):** ver `Agent/PLAN_LIDERAZGO_MUNDIAL.md`.
-- [x] **Etapas 1–4B:** SEO/GEO/TWA; `/entrenamiento` (`TRAINING`) + Bot Adaptativo 10 Niveles (`20–105 AVG`) + `MatchGameSettings` sin modales; Dianas Club (`Diana 1..N`, TV 32", QR `/diana/[numero]`) + Cola Offline Idempotente (`offline-sync.ts`, `sw.js` v3); AVG oficial desde 1ª partida + filtros `CalmSelect` + Insignias/Récords + padrón `/superadmin` + i18n (`ES / EN / PT-BR`).
-- [ ] **Etapa 5A:** **Comercialización & Membresías** (`FOUNDER_LIFETIME` gratuita registrados actuales; nuevos: 14d gratis + 2 meses 50% OFF, luego `USD 5` o ARS en múltiplos de `$500`; *top strip* angosto en `/` sin tocar foco MDQ + ruta `/membresia`).
+- [x] **Etapas 1–5A:** SEO/GEO/TWA; `/entrenamiento` (`TRAINING`) + Bot Adaptativo 10 Niveles + `MatchGameSettings` sin modales; Dianas Club (`Diana 1..N`, TV 32", QR `/diana/[numero]`) + Cola Offline (`offline-sync.ts`, `sw.js` v3); AVG oficial desde 1ª partida + filtros `CalmSelect` + Insignias/Récords + i18n (`ES / EN / PT-BR`); Comercialización `/membresia` (`FOUNDER_LIFETIME` gratuita registrados al corte, 14d gratis + 2 meses 50% OFF, múltiplos `$500 ARS` Mercado Pago + paywall suave pro-torneos).
 - [ ] **Etapa 5B:** **Asociaciones Regionales Internacionales** (`darderos-mdq` + Sociedad de Fomento intactos por defecto; alta `/asociacion/solicitar` aprobada por `SUPERADMIN`; rol `ASSOCIATION_ADMIN` acotado a sus `LOCAL_LEAGUE`/sede; ingreso `/a/[slug]` + menú dinámico y blindaje `NATIONAL_LEAGUE` por `countryCode`).
 - [ ] **Etapa 6 (Final):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.

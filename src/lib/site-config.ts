@@ -113,16 +113,33 @@ export function getPlatformJsonLd() {
         applicationCategory: 'SportsApplication',
         applicationSubCategory: 'Darts Scorer & Tournament Bracket Manager',
         operatingSystem: 'Web, Android, iOS, Windows, macOS',
-        inLanguage: 'es',
+        inLanguage: ['es', 'en', 'pt-BR'],
         isAccessibleForFree: true,
-        offers: {
-          '@type': 'Offer',
-          price: '0',
-          priceCurrency: 'USD',
-          availability: 'https://schema.org/InStock',
-        },
+        offers: [
+          {
+            '@type': 'Offer',
+            name: 'Torneos Presenciales de Club (Dianas QR / TV 32") y Marcador Local + Prueba 14 Días',
+            price: '0',
+            priceCurrency: 'USD',
+            availability: 'https://schema.org/InStock',
+          },
+          {
+            '@type': 'Offer',
+            name: 'Licencia Oficial — Promo Bienvenida Primeros 2 Meses (50% OFF)',
+            price: '2.50',
+            priceCurrency: 'USD',
+            availability: 'https://schema.org/InStock',
+          },
+          {
+            '@type': 'Offer',
+            name: 'Licencia Mensual Oficial (Perfil Cloud, Entrenamiento Diario, Bot 10 Niveles y Salas 1v1 Webcam)',
+            price: '5.00',
+            priceCurrency: 'USD',
+            availability: 'https://schema.org/InStock',
+          },
+        ],
         description:
-          'Plataforma web y PWA gratuita en español para jugar a los dardos online con cámara en vivo (501 Double Out, 301 y Cricket), gestionar torneos y ligas con zonas y llaves estilo N01, pantalla TV 32 pulgadas, ranking por promedio AVG y cartas oficiales de jugadores.',
+          'Plataforma web y PWA multilingüe (ES/EN/PT-BR) para jugar a los dardos online con cámara en vivo (501 Double Out, 301 y Cricket), gestionar torneos y ligas con zonas, llaves estilo N01 y dianas QR de club libres, pantalla TV 32 pulgadas, entrenamiento diario con Bot Adaptativo de 10 niveles, ranking AVG e insignias.',
         featureList: [
           'Anotador de dardos táctil gratuito para X01 (501, 301, Double Out, Single Out) y Cricket estándar',
           'Salas online 1v1 con videollamada WebRTC P2P, cámara de celular por código QR y soporte de cámaras USB de aros Autodarts',

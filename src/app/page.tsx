@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { TournamentHeroBanner } from '@/components/comunidad/TournamentHeroBanner';
 import { NationalRankings } from '@/components/comunidad/NationalRankings';
 import { BrandLogo } from '@/components/BrandLogo';
+import { LandingMembershipTopStrip } from '@/components/membresia/LandingMembershipTopStrip';
 import { getStoredAssociationBankAccount, fetchAssociationBankAccountFromCloud } from '@/lib/storage';
 import { DEFAULT_ASSOCIATION_BANK_ACCOUNT } from '@/lib/constants';
 import { AssociationBankAccount } from '@/lib/types';
@@ -26,7 +27,11 @@ import {
 
 export default function HomePage() {
   return (
-    <div className="w-full space-y-12 sm:space-y-16 pb-16">
+    <div className="w-full pb-16">
+      {/* 0. TOP STRIP ANGOSTO NO INVASIVO (LICENCIA / FUNDADORES / PRUEBA 14D) */}
+      <LandingMembershipTopStrip />
+
+      <div className="w-full space-y-12 sm:space-y-16">
       {/* 1. HEAD / BANNER PROMOCIONAL DESTACADO (HERO TORNEOS) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
         <TournamentHeroBanner />
@@ -302,6 +307,7 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <HomePaymentShowcase />
       </section>
+      </div>
     </div>
   );
 }

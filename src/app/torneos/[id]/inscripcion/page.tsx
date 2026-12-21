@@ -5,9 +5,13 @@ import { useParams, useRouter } from 'next/navigation';
 import { Tournament, AssociationBankAccount, PlayerProfile } from '@/lib/types';
 import {
   MOCK_TOURNAMENTS,
+  MOCK_CURRENT_USER,
   USER_ICEMAN,
   DEFAULT_ASSOCIATION_BANK_ACCOUNT,
+  isUserAdmin,
 } from '@/lib/constants';
+import { useMembership } from '@/lib/use-membership';
+import { SoftPaywallNoticeCard } from '@/components/membresia/SoftPaywallNoticeCard';
 import {
   getStoredTournaments,
   saveStoredTournaments,
@@ -41,7 +45,8 @@ export default function InscripcionTorneoPage() {
 
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [loading, setLoading] = useState(true);
-  const [currentUser] = useState<PlayerProfile>(() => getCurrentPlayerProfile(USER_ICEMAN));
+  const [currentUser] = useState<PlayerProfile>(() => getCurrentPlayerProfile(MOCK_CURRENT_USER));
+  const { status: membershipStatus, hydrated: membershipHydrated } = useMembership();
   const [availablePlayers, setAvailablePlayers] = useState<PlayerProfile[]>([USER_ICEMAN]);
   const [bankAccount, setBankAccount] = useState<AssociationBankAccount>(() =>
     getStoredAssociationBankAccount(DEFAULT_ASSOCIATION_BANK_ACCOUNT)
@@ -333,6 +338,26 @@ export default function InscripcionTorneoPage() {
   const whatsappUrl = `https://wa.me/${bankAccount.adminWhatsAppPhone}?text=${encodeURIComponent(
     `Hola ${bankAccount.adminWhatsAppName}, envío comprobante de inscripción al torneo "${tournament.title}".\n• Jugador: ${selectedLabelName}\n• Monto: $${entryFee.toLocaleString('es-AR')} ARS`
   )}`;
+
+  const isDeskOrAdmin =
+    isUserAdmin(currentUser?.email) ||
+    (typeof window !== 'undefined' && window.location.search.includes('deskToken='));
+
+  if (membershipHydrated && !membershipStatus.hasFeatureAccess && !isDeskOrAdmin) {
+    return (
+      <div className="w-full max-w-2xl mx-auto px-3 sm:px-6 py-6 space-y-4">
+        <button
+          type="button"
+          onClick={() => router.push(`/torneos/${encodeURIComponent(tournament.id)}`)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f1422] border border-slate-800 text-xs text-slate-300 hover:text-white"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Volver a la ficha del torneo</span>
+        </button>
+        <SoftPaywallNoticeCard featureLabel="Inscripción Digital Online a Torneos" />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-2xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">

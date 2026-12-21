@@ -6,6 +6,14 @@ import { calculateAgeFromBirthDate, calculateCategory } from '@/lib/constants';
 import { isAuthorizedAdmin } from '@/lib/server-auth';
 import { applyMatchToPlayerProfile, sanitizeAndDeduplicateProfileMatches, SavedMatch } from '@/lib/storage';
 import { extractOfficialTournamentHonors, resolveOfficialAvgAndCategory } from '@/lib/player-badges';
+import {
+  DEFAULT_MEMBERSHIP_CONFIG,
+  MEMBERSHIP_SETTINGS_DB_KEY,
+  PLAYERS_MEMBERSHIPS_DB_KEY,
+  buildInitialMembershipForNewPlayer,
+  normalizeMembershipConfig,
+} from '@/lib/membership';
+import { PlayerMembershipRecord } from '@/lib/types';
 
 export const revalidate = 60;
 
@@ -15,8 +23,9 @@ async function ensurePlayerStatsColumns(pool: any) {
   playerStatsSchemaChecked = true;
   try {
     await pool.query(`ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS best_set_darts INTEGER DEFAULT 0;`);
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS membership_tier TEXT;`);
   } catch {
-    // Si el rol de conexión es solo-lectura o restringe DDL, respaldamos en players_scoped_stats_v1
+    // Si el rol de conexión es solo-lectura o restringe DDL, respaldamos en platform_settings
   }
 }
 
@@ -89,7 +98,7 @@ export async function GET(request: NextRequest) {
       ORDER BY CASE WHEN COALESCE(s.matches_played, 0) > 0 AND COALESCE(s.overall_avg, 0) > 0 THEN s.overall_avg ELSE p.initial_estimated_avg END DESC NULLS LAST;
     `;
 
-    const [result, scopedRes, completedTourneysRes] = await Promise.all([
+    const [result, scopedRes, completedTourneysRes, memCfgRes, memMapRes] = await Promise.all([
       pool.query(query),
       pool.query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`).catch(() => ({ rows: [] as any[] })),
       pool.query(`
@@ -97,8 +106,16 @@ export async function GET(request: NextRequest) {
         FROM tournaments
         WHERE status = 'COMPLETED' OR (data->>'status') = 'COMPLETED'
         ORDER BY COALESCE(end_date, start_date, created_at) DESC;
-      `).catch(() => ({ rows: [] as any[] }))
+      `).catch(() => ({ rows: [] as any[] })),
+      pool.query(`SELECT data FROM platform_settings WHERE key = $1 LIMIT 1;`, [MEMBERSHIP_SETTINGS_DB_KEY]).catch(() => ({ rows: [] as any[] })),
+      pool.query(`SELECT data FROM platform_settings WHERE key = $1 LIMIT 1;`, [PLAYERS_MEMBERSHIPS_DB_KEY]).catch(() => ({ rows: [] as any[] })),
     ]);
+
+    const memConfig = normalizeMembershipConfig(memCfgRes.rows?.[0]?.data || DEFAULT_MEMBERSHIP_CONFIG);
+    const membershipsMap: Record<string, PlayerMembershipRecord> =
+      (memMapRes.rows?.[0]?.data && typeof memMapRes.rows[0].data === 'object')
+        ? memMapRes.rows[0].data
+        : {};
 
     const scopedMap: Record<string, { scopedStats?: any; recentHistory?: any[]; bestSetDarts?: number; manualCategoryOverride?: any }> =
       (scopedRes.rows?.[0]?.data && typeof scopedRes.rows[0].data === 'object')
@@ -173,6 +190,15 @@ export async function GET(request: NextRequest) {
         isProfileComplete: true,
         scopedStats: extended.scopedStats || undefined,
         recentHistory: Array.isArray(extended.recentHistory) ? extended.recentHistory : [],
+        createdAt: row.created_at ? new Date(row.created_at).toISOString() : undefined,
+        membership: isIcemanRow
+          ? { tier: 'FOUNDER_LIFETIME' as const, promoMonthsUsed: 0 }
+          : (membershipsMap[playerId] ||
+             (row.user_id ? membershipsMap[row.user_id] : undefined) ||
+             buildInitialMembershipForNewPlayer(
+               row.created_at ? new Date(row.created_at).toISOString() : memConfig.founderCutoffIso,
+               memConfig
+             )),
         stats: {
           overallAvg: effectiveAvg,
           first9Avg: matchesPlayed > 0 && row.first_9_avg ? parseFloat(row.first_9_avg) : effectiveAvg,
@@ -770,6 +796,43 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // 5. Inicializar o recuperar membresía auditada del jugador (FOUNDER_LIFETIME si es previo al corte, TRIAL_14D si es nuevo registro)
+    let resolvedMembership: PlayerMembershipRecord | undefined;
+    let resolvedCreatedAt: string | undefined;
+    try {
+      const [pMetaRes, mCfgRes, mMapRes] = await Promise.all([
+        pool.query(`SELECT created_at FROM profiles WHERE id = $1 LIMIT 1;`, [profileId]).catch(() => ({ rows: [] as any[] })),
+        pool.query(`SELECT data FROM platform_settings WHERE key = $1 LIMIT 1;`, [MEMBERSHIP_SETTINGS_DB_KEY]).catch(() => ({ rows: [] as any[] })),
+        pool.query(`SELECT data FROM platform_settings WHERE key = $1 LIMIT 1;`, [PLAYERS_MEMBERSHIPS_DB_KEY]).catch(() => ({ rows: [] as any[] })),
+      ]);
+      const memConfig = normalizeMembershipConfig(mCfgRes.rows?.[0]?.data || DEFAULT_MEMBERSHIP_CONFIG);
+      const memMap: Record<string, PlayerMembershipRecord> =
+        mMapRes.rows?.[0]?.data && typeof mMapRes.rows[0].data === 'object' ? { ...mMapRes.rows[0].data } : {};
+      resolvedCreatedAt = pMetaRes.rows?.[0]?.created_at
+        ? new Date(pMetaRes.rows[0].created_at).toISOString()
+        : new Date().toISOString();
+
+      if (email === 'marianodeux@gmail.com') {
+        resolvedMembership = { tier: 'FOUNDER_LIFETIME', promoMonthsUsed: 0, updatedAt: resolvedCreatedAt };
+      } else if (memMap[profileId]) {
+        resolvedMembership = memMap[profileId];
+      } else {
+        resolvedMembership = buildInitialMembershipForNewPlayer(resolvedCreatedAt, memConfig);
+        memMap[profileId] = resolvedMembership;
+        await pool.query(
+          `INSERT INTO platform_settings (key, data, updated_at)
+           VALUES ($1, $2, NOW())
+           ON CONFLICT (key) DO UPDATE SET data = $2, updated_at = NOW();`,
+          [PLAYERS_MEMBERSHIPS_DB_KEY, JSON.stringify(memMap)]
+        );
+        await pool
+          .query(`UPDATE profiles SET membership_tier = $1 WHERE id = $2;`, [resolvedMembership.tier, profileId])
+          .catch(() => {});
+      }
+    } catch (memErr) {
+      console.warn('[API /api/jugadores] Warning resolving membership:', memErr);
+    }
+
     const savedProfile: PlayerProfile = {
       ...profile as PlayerProfile,
       id: profileId,
@@ -780,7 +843,9 @@ export async function POST(request: NextRequest) {
       age: computedAge || undefined,
       category,
       estimatedAvg,
-      isProfileComplete: true
+      isProfileComplete: true,
+      ...(resolvedCreatedAt ? { createdAt: resolvedCreatedAt } : {}),
+      ...(resolvedMembership ? { membership: resolvedMembership } : {}),
     };
 
     return NextResponse.json({ success: true, profile: savedProfile });

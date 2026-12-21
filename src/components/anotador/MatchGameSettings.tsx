@@ -17,6 +17,8 @@ import {
   getAdaptiveBotLevelMeta,
 } from '@/lib/adaptive-bot';
 import { useI18n } from '@/lib/i18n';
+import { useMembership } from '@/lib/use-membership';
+import { SoftPaywallNoticeCard } from '@/components/membresia/SoftPaywallNoticeCard';
 import { OnlineRoomModal } from './OnlineRoomModal';
 import { ChallengePlayerPanel } from './ChallengePlayerPanel';
 import { MatchRivalSelectorPanel } from './MatchRivalSelectorPanel';
@@ -47,6 +49,9 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
   autoJoinOnlineRoom,
 }) => {
   const { locale, t } = useI18n();
+  const { status: membershipStatus, hydrated: membershipHydrated } = useMembership();
+  const [paywallFeature, setPaywallFeature] = useState<string | null>(null);
+  const isTournamentContext = Boolean(initialConfig?.tournamentId);
 
   const [gameType, setGameType] = useState<GameType>(initialConfig?.gameType || 'X01');
   const [cricketMode, setCricketMode] = useState<CricketMode>(initialConfig?.cricketMode || 'DEFAULT');
@@ -205,34 +210,64 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
 
       <button
         type="button"
-        onClick={() => setShowOnlineRoomModal(true)}
+        onClick={() => {
+          if (!isTournamentContext && membershipHydrated && !membershipStatus.hasFeatureAccess) {
+            setPaywallFeature('Salas Online 1v1 con Webcam / Cámara Móvil QR');
+            return;
+          }
+          setPaywallFeature(null);
+          setShowOnlineRoomModal(true);
+        }}
         className="w-full py-3 px-4 rounded-xl bg-[#07090e] hover:border-slate-600 text-slate-100 font-bold text-xs tracking-wide flex items-center justify-center gap-2 border border-slate-800 transition"
       >
         <Globe className="w-4 h-4 text-[#38bdf8]" />
         <span>{t('scorer.onlineRoomCta')}</span>
       </button>
 
-      <ChallengePlayerPanel
-        localPlayer={player1}
-        communityPlayers={registeredCommunityPlayers}
-        currentMatchConfig={buildCurrentMatchConfig()}
-        onRoomReady={(room, localPlayerIndex) => {
-          onStartMatch({
-            ...room.config,
-            isOnlineRoom: true,
-            onlineRoomCode: room.code,
-            localPlayerIndex,
-            player1: room.player1,
-            player2: room.player2 || player2,
-            player1Name: room.player1.name,
-            player2Name: room.player2?.name || player2.name,
-          });
-        }}
-      />
+      {paywallFeature && (
+        <SoftPaywallNoticeCard
+          featureLabel={paywallFeature}
+          compact
+          onDismiss={() => setPaywallFeature(null)}
+        />
+      )}
+
+      {(!membershipHydrated || membershipStatus.hasFeatureAccess || isTournamentContext) && (
+        <ChallengePlayerPanel
+          localPlayer={player1}
+          communityPlayers={registeredCommunityPlayers}
+          currentMatchConfig={buildCurrentMatchConfig()}
+          onRoomReady={(room, localPlayerIndex) => {
+            onStartMatch({
+              ...room.config,
+              isOnlineRoom: true,
+              onlineRoomCode: room.code,
+              localPlayerIndex,
+              player1: room.player1,
+              player2: room.player2 || player2,
+              player1Name: room.player1.name,
+              player2Name: room.player2?.name || player2.name,
+            });
+          }}
+        />
+      )}
 
       <button
         type="button"
-        onClick={() => onStartMatch(buildCurrentMatchConfig())}
+        onClick={() => {
+          const nextCfg = buildCurrentMatchConfig();
+          if (
+            nextCfg.isVsCpu &&
+            !isTournamentContext &&
+            membershipHydrated &&
+            !membershipStatus.hasFeatureAccess
+          ) {
+            setPaywallFeature('Entrenamiento vs Bot Adaptativo de 10 Niveles');
+            return;
+          }
+          setPaywallFeature(null);
+          onStartMatch(nextCfg);
+        }}
         className="w-full py-3.5 rounded-xl bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-black text-base tracking-wide flex items-center justify-center gap-2.5 transition active:scale-[0.99]"
       >
         <Play className="w-5 h-5 fill-current" />

@@ -58,7 +58,7 @@
 
 ---
 
-## Etapa 5A — Comercialización, Membresía Fundadores & Suscripción (`/membresia`)
+## ✅ Etapa 5A (Completada) — Comercialización, Membresía Fundadores & Suscripción (`/membresia`)
 - **Reglas de Negocio y Fidelización de Comunidad:**
   - **Jugadores Fundadores (Registrados hasta el corte oficial):** Membresía perpetua 100% gratuita (`FOUNDER_LIFETIME` auditable en DB y gestionable desde `/superadmin`).
   - **Nuevos Jugadores:** **14 días de prueba gratuita** completa + **primeros 2 meses al 50% OFF**, pasando luego a **USD 5 / mes** (o equivalente en ARS redondeado automáticamente a **múltiplos de `$500`**, ej. `$8.500 ARS` tarifa plena / múltiple de `$500` en promo, con tipo de cambio configurable en `/superadmin`).

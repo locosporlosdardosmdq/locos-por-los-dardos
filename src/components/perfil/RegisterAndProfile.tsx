@@ -66,6 +66,7 @@ import {
   Flame
 } from 'lucide-react';
 import { TrainingProfileScopeCard } from '@/components/perfil/TrainingProfileScopeCard';
+import { ProfileMembershipStatusBanner } from '@/components/perfil/ProfileMembershipStatusBanner';
 import { loadTrainingState } from '@/lib/training-storage';
 
 export const RegisterAndProfile: React.FC = () => {
@@ -700,6 +701,9 @@ export const RegisterAndProfile: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ESTADO DE MEMBRESÍA OFICIAL / FUNDADORES / PRUEBA 14D */}
+      <ProfileMembershipStatusBanner />
 
       {/* ALERTA DE ESTADO FEDERATIVO: SUSPENSIÓN O BAJA */}
       {profile.status === 'SUSPENDED' && (

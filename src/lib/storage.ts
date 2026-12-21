@@ -6,6 +6,7 @@
 import { MatchConfig, LandingShowcaseSettings, GrandTournamentRegistration, PlayerStats, PlayerHistoryDateItem, PlayerScopedStats, CompetitionScope, MatchLegBreakdown, MatchLegVisitCompact, PlayerHistoryMatchSummary } from './types';
 import { getAdminRequestHeaders } from './client-auth';
 import { calculateCategory } from './constants';
+import { getStoredMembershipConfig, resolvePlayerMembershipStatus } from './membership';
 import {
   enqueueMatchForCloudSync,
   enqueueOfflineSyncItem,
@@ -1469,6 +1470,12 @@ export function saveCurrentPlayerProfile(profile: any): void {
     // Notificar cambio a componentes oyentes
     window.dispatchEvent(new CustomEvent('lpld_profile_updated', { detail: profile }));
 
+    // Si la cuenta ya estaba registrada pero su licencia oficial venció (con Paywall Suave activo), pausar sincronización cloud hasta renovar
+    const memStatus = resolvePlayerMembershipStatus(profile, getStoredMembershipConfig());
+    if (memStatus.isRegistered && memStatus.effectiveTier === 'EXPIRED' && !memStatus.hasFeatureAccess) {
+      return;
+    }
+
     // Sincronizar asíncronamente con Supabase en la nube
     fetch('/api/jugadores', {
       method: 'POST',
@@ -1480,10 +1487,16 @@ export function saveCurrentPlayerProfile(profile: any): void {
         return;
       }
       const data = await res.json();
-      if (data.success && data.profile?.id && data.profile.id !== profile.id) {
-        const reconciled = { ...profile, id: data.profile.id };
+      if (data.success && data.profile?.id) {
+        const reconciled = {
+          ...profile,
+          id: data.profile.id,
+          ...(data.profile.createdAt ? { createdAt: data.profile.createdAt } : {}),
+          ...(data.profile.membership ? { membership: data.profile.membership } : {}),
+        };
         localStorage.setItem(STORAGE_KEYS.CURRENT_PLAYER, JSON.stringify(reconciled));
         localStorage.setItem(STORAGE_KEYS.LAST_PLAYER, JSON.stringify(reconciled));
+        window.dispatchEvent(new CustomEvent('lpld_profile_updated', { detail: reconciled }));
       }
     }).catch((err) => {
       console.warn('[Storage Cloud Sync] Error al sincronizar con Supabase:', err);

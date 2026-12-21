@@ -26,7 +26,8 @@ import {
   ShieldAlert,
   BookOpen,
   MessageCircle,
-  Flame
+  Flame,
+  CreditCard
 } from 'lucide-react';
 
 interface AppSidebarProps {
@@ -139,6 +140,15 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       badge: 'AVG',
       badgeColor: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
       description: 'Datos personales y cálculo de categoría'
+    },
+    {
+      title: t('nav.membership'),
+      subTitle: t('nav.membershipSub'),
+      href: '/membresia',
+      icon: CreditCard,
+      badge: 'PLAN',
+      badgeColor: 'bg-emerald-500/20 text-[#00e676] border-emerald-500/30',
+      description: 'Beneficio Fundadores, prueba 14 días y licencia oficial'
     },
     {
       title: t('nav.association'),

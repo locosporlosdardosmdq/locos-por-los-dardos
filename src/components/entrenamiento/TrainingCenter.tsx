@@ -16,6 +16,8 @@ import { Checkout121Drill } from './Checkout121Drill';
 import { AroundTheClockDrill } from './AroundTheClockDrill';
 import { AdaptiveBotDrill } from './AdaptiveBotDrill';
 import { useI18n } from '@/lib/i18n';
+import { useMembership } from '@/lib/use-membership';
+import { SoftPaywallNoticeCard } from '@/components/membresia/SoftPaywallNoticeCard';
 import { Target, Volume2, VolumeX, ArrowRight } from 'lucide-react';
 
 const ROUTINE_TABS: Array<{
@@ -42,6 +44,7 @@ const ROUTINE_TABS: Array<{
 
 export const TrainingCenter: React.FC = () => {
   const { t } = useI18n();
+  const { status: membershipStatus, hydrated: membershipHydrated } = useMembership();
   const [activeGame, setActiveGame] = useState<TrainingGameId>('BOBS_27');
   const [muted, setMuted] = useState(false);
   const [metrics, setMetrics] = useState<TrainingMotivationalMetrics>(() =>
@@ -123,63 +126,70 @@ export const TrainingCenter: React.FC = () => {
         </div>
       </header>
 
-      {/* Panel Mínimo de Progreso Motivador */}
-      <TrainingProgressPanel
-        metrics={metrics}
-        onSelectGame={(g) => setActiveGame(g)}
-      />
+      {/* Paywall Suave Pro-Torneos: requiere licencia activa (Fundador, Prueba 14d o Suscripción) */}
+      {membershipHydrated && !membershipStatus.hasFeatureAccess ? (
+        <SoftPaywallNoticeCard featureLabel="Centro de Entrenamiento Diario + Bot Adaptativo 10 Niveles" />
+      ) : (
+        <>
+          {/* Panel Mínimo de Progreso Motivador */}
+          <TrainingProgressPanel
+            metrics={metrics}
+            onSelectGame={(g) => setActiveGame(g)}
+          />
 
-      {/* Selector táctil limpio de las 4 rutinas */}
-      <nav
-        aria-label="Seleccionar rutina de entrenamiento"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#07090e] p-1 rounded-xl border border-slate-800"
-      >
-        {routineTabs.map((tab) => {
-          const active = activeGame === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveGame(tab.id)}
-              className={`py-2.5 px-3 rounded-lg text-left transition ${
-                active
-                  ? 'bg-[#0f1422] border border-slate-700 text-white'
-                  : 'border border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <span
-                className={`block text-xs sm:text-sm font-bold ${
-                  active ? 'text-[#00e676]' : 'text-slate-200'
-                }`}
-              >
-                {tab.title}
-              </span>
-              <span className="hidden sm:block text-[11px] text-slate-400 mt-0.5">
-                {tab.subtitle}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+          {/* Selector táctil limpio de las 4 rutinas */}
+          <nav
+            aria-label="Seleccionar rutina de entrenamiento"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#07090e] p-1 rounded-xl border border-slate-800"
+          >
+            {routineTabs.map((tab) => {
+              const active = activeGame === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveGame(tab.id)}
+                  className={`py-2.5 px-3 rounded-lg text-left transition ${
+                    active
+                      ? 'bg-[#0f1422] border border-slate-700 text-white'
+                      : 'border border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`block text-xs sm:text-sm font-bold ${
+                      active ? 'text-[#00e676]' : 'text-slate-200'
+                    }`}
+                  >
+                    {tab.title}
+                  </span>
+                  <span className="hidden sm:block text-[11px] text-slate-400 mt-0.5">
+                    {tab.subtitle}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
 
-      {/* Tablero activo (0 modales) */}
-      {activeGame === 'BOBS_27' && (
-        <Bobs27Drill
-          onSessionSaved={refreshMetrics}
-          focusDoubleHint={metrics.focusDoubleToday.key}
-        />
-      )}
-      {activeGame === 'CHECKOUT_121' && (
-        <Checkout121Drill onSessionSaved={refreshMetrics} />
-      )}
-      {activeGame === 'AROUND_CLOCK' && (
-        <AroundTheClockDrill onSessionSaved={refreshMetrics} />
-      )}
-      {activeGame === 'ADAPTIVE_BOT' && (
-        <AdaptiveBotDrill
-          highestBotLevelBeaten={metrics.highestBotLevelBeaten}
-          onSessionSaved={refreshMetrics}
-        />
+          {/* Tablero activo (0 modales) */}
+          {activeGame === 'BOBS_27' && (
+            <Bobs27Drill
+              onSessionSaved={refreshMetrics}
+              focusDoubleHint={metrics.focusDoubleToday.key}
+            />
+          )}
+          {activeGame === 'CHECKOUT_121' && (
+            <Checkout121Drill onSessionSaved={refreshMetrics} />
+          )}
+          {activeGame === 'AROUND_CLOCK' && (
+            <AroundTheClockDrill onSessionSaved={refreshMetrics} />
+          )}
+          {activeGame === 'ADAPTIVE_BOT' && (
+            <AdaptiveBotDrill
+              highestBotLevelBeaten={metrics.highestBotLevelBeaten}
+              onSessionSaved={refreshMetrics}
+            />
+          )}
+        </>
       )}
     </div>
   );

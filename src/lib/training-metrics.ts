@@ -154,6 +154,7 @@ export function buildMotivationalMetrics(
     bobs27: computeComparison('BOBS_27', state.bobs27BestScore, false),
     checkout121: computeComparison('CHECKOUT_121', state.checkout121BestTarget, false),
     aroundClock: computeComparison('AROUND_CLOCK', state.aroundClockBestDarts, true),
+    highestBotLevelBeaten: state.highestBotLevelBeaten ?? null,
     keyDoublesList,
     strongestDouble,
     focusDoubleToday,

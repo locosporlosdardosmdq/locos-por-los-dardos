@@ -10,6 +10,12 @@ import { ExitMatchModal } from './ExitMatchModal';
 import { CheckoutDartsPrompt, getMinimumCheckoutDarts } from './CheckoutDartsPrompt';
 import { MatchScoreSheetTable } from './MatchScoreSheetTable';
 import {
+  computeAdaptiveEffectiveAvg,
+  getAdaptiveBotLevelMeta,
+  resolveBotLevelFromConfig,
+  simulateAdaptiveBotVisit,
+} from '@/lib/adaptive-bot';
+import {
   COMPANION_STORAGE_KEYS,
   getOrCreateCompanionPeerId,
   subscribeCompanionCameraReceiver,
@@ -94,96 +100,6 @@ function getPlayerDisplayNick(player: { name: string; nickname?: string; isBot?:
     return matchQuotes[1].trim();
   }
   return formatCardPlayerName(player.name);
-}
-
-/**
- * Motor de Inteligencia Artificial para rivales CPU (Inspirado en My Dart Training)
- * Simula de forma realista visitas de 3 dardos según el AVG objetivo y probabilidades de cierre
- */
-function calculateBotTurnScore(
-  currentScore: number,
-  targetAvg: number,
-  outMode: 'SINGLE_OUT' | 'DOUBLE_OUT' | 'MASTER_OUT'
-): number {
-  const impossibleDoubleOutCheckouts = new Set([169, 168, 166, 165, 163, 162, 159]);
-  const canCheckout = currentScore <= 170 && !impossibleDoubleOutCheckouts.has(currentScore) && currentScore > 1;
-
-  if (canCheckout) {
-    // Curva de checkout según nivel de AVG objetivo (estilo My Dart Training)
-    const checkoutChance = Math.min(0.65, Math.max(0.10, (targetAvg - 20) / 100));
-    const directDoubleBonus = currentScore <= 40 && currentScore % 2 === 0 ? 0.08 : 0;
-    const finalCheckoutChance = Math.min(0.85, checkoutChance + directDoubleBonus);
-
-    if (Math.random() < finalCheckoutChance) {
-      return currentScore; // ¡Game Shot! Cierre exitoso
-    }
-
-    if (currentScore <= 40) {
-      const roll = Math.random();
-      if (roll < 0.08) {
-        return currentScore + 1 > 180 ? 0 : currentScore - 1; // Bust accidental
-      } else if (roll < 0.45) {
-        return 0; // Dardos afuera de la diana
-      } else {
-        const half = Math.floor(currentScore / 2);
-        if (half >= 2 && (currentScore - half) >= 2) {
-          return half;
-        }
-        return 0;
-      }
-    }
-
-    // Intento de setup a un doble cómodo (40, 32, 36, 24, 16)
-    const desirableLeaves = [40, 32, 36, 24, 16];
-    for (const leave of desirableLeaves) {
-      const neededScore = currentScore - leave;
-      if (neededScore > 0 && neededScore <= 140) {
-        if (Math.random() < 0.45) {
-          return neededScore;
-        }
-      }
-    }
-  }
-
-  // Puntuación regular (Scoring phase) con distribución de diana real
-  const commonScores = [26, 41, 45, 60, 60, 81, 85, 100, 100, 120, 140];
-  const u1 = Math.random() || 0.001;
-  const u2 = Math.random() || 0.001;
-  const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-  const jitter = z0 * 16;
-  let rawScore = Math.round(targetAvg + jitter);
-
-  // Atracción a puntajes comunes de 3 dardos en sector 20
-  if (Math.random() < 0.35) {
-    const closest = commonScores.reduce((prev, curr) => 
-      Math.abs(curr - rawScore) < Math.abs(prev - rawScore) ? curr : prev
-    );
-    if (Math.abs(closest - rawScore) < 18) {
-      rawScore = closest;
-    }
-  }
-
-  rawScore = Math.max(0, Math.min(180, rawScore));
-  const impossible3DartScores = new Set([179, 178, 176, 175, 173, 172, 169, 166, 163]);
-  if (impossible3DartScores.has(rawScore)) {
-    rawScore -= 1;
-  }
-
-  const remainingAfter = currentScore - rawScore;
-  if (remainingAfter < 0 || remainingAfter === 1) {
-    if (currentScore > 60) {
-      rawScore = Math.max(0, currentScore - 40);
-    } else if (currentScore > 2) {
-      if (Math.random() < 0.10) {
-        return currentScore + 1; // bust
-      }
-      return 0;
-    } else {
-      return 0;
-    }
-  }
-
-  return rawScore;
 }
 
 interface X01BoardProps {
@@ -1642,31 +1558,36 @@ export const X01Board: React.FC<X01BoardProps> = ({
     showFeedback(`Saque cambiado a ${nextTurn === 0 ? p1Display : p2Display}`, '#ef4444');
   };
 
-  // Detección de Bot CPU rival (My Dart Training Style)
+  // Detección de Bot Adaptativo de 10 niveles (simulación 2 fases + ajuste leg a leg)
   const isBotRival = !!(config.isVsCpu || config.player2.isBot || config.player2.id?.startsWith('bot-'));
-  const botTargetAvg = config.player2.botAvg || (
-    config.cpuDifficulty === 'BEGINNER' ? 40 :
-    config.cpuDifficulty === 'MEDIUM' ? 55 :
-    config.cpuDifficulty === 'ADVANCED' ? 70 :
-    config.cpuDifficulty === 'PRO' ? 85 : 50
-  );
+  const resolvedBotLevel = resolveBotLevelFromConfig(config);
+  const resolvedBotSpec = getAdaptiveBotLevelMeta(resolvedBotLevel);
+  const humanLiveAvg = totalDartsMatch[0] > 0 ? (totalPointsMatch[0] / totalDartsMatch[0]) * 3 : undefined;
+  const botTargetAvg = computeAdaptiveEffectiveAvg({
+    level: resolvedBotLevel,
+    botLegsWon: legsWon[1],
+    humanLegsWon: legsWon[0],
+    humanLiveAvg,
+    adaptive: config.botAdaptive ?? config.player2.botAdaptive ?? true,
+  });
   const isBotTurn = isBotRival && currentTurn === 1 && !isMatchFinished;
 
-  // Turno automático del Bot CPU (Inspirado en My Dart Training)
+  // Turno automático del Bot Adaptativo
   useEffect(() => {
     if (!isBotTurn) return;
 
     const timer = setTimeout(() => {
-      const botScore = calculateBotTurnScore(
-        scores[1],
-        botTargetAvg,
-        config.outMode
-      );
-      submitScore(botScore);
-    }, 1500);
+      const botOutcome = simulateAdaptiveBotVisit({
+        remainingScore: scores[1],
+        level: resolvedBotLevel,
+        effectiveAvg: botTargetAvg,
+        outMode: config.outMode,
+      });
+      submitScore(botOutcome.score, false, botOutcome.dartsUsed);
+    }, 1350);
 
     return () => clearTimeout(timer);
-  }, [isBotTurn, scores, currentTurn, botTargetAvg, config.outMode]);
+  }, [isBotTurn, scores, currentTurn, resolvedBotLevel, botTargetAvg, config.outMode]);
 
   // Botón Deshacer
   const handleUndo = () => {
@@ -2669,7 +2590,7 @@ export const X01Board: React.FC<X01BoardProps> = ({
           </p>
           <div className="pt-1 flex items-center justify-center gap-2">
             <span className="text-[11px] text-amber-400/90 font-mono font-bold">
-              Nivel: {config.cpuDifficulty || 'MEDIUM'} • Objetivo AVG: {botTargetAvg}
+              Nivel {resolvedBotLevel} ({resolvedBotSpec.minAvg}–{resolvedBotSpec.maxAvg} AVG) • Ritmo: {botTargetAvg} AVG
             </span>
           </div>
         </div>

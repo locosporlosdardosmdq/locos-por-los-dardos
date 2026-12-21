@@ -6,6 +6,12 @@
 import { MatchConfig, LandingShowcaseSettings, GrandTournamentRegistration, PlayerStats, PlayerHistoryDateItem, PlayerScopedStats, CompetitionScope, MatchLegBreakdown, MatchLegVisitCompact, PlayerHistoryMatchSummary } from './types';
 import { getAdminRequestHeaders } from './client-auth';
 import { calculateCategory } from './constants';
+import {
+  enqueueMatchForCloudSync,
+  enqueueOfflineSyncItem,
+  flushOfflineSyncQueue,
+  readOfflineSyncQueue,
+} from './offline-sync';
 
 /**
  * Calcula la menor cantidad de dardos empleada para ganar un Set completo (en formato SETS)
@@ -795,13 +801,7 @@ const STORAGE_KEYS = {
 
 export function syncMatchResultToCloud(match: SavedMatch): void {
   if (typeof window === 'undefined' || isBotMatchOrOpponent(match)) return;
-  fetch('/api/jugadores', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getAdminRequestHeaders() },
-    body: JSON.stringify({ action: 'RECORD_MATCH', match })
-  }).catch((err) => {
-    console.warn('[Storage Cloud Match Sync] Error sincronizando partida en la nube:', err);
-  });
+  enqueueMatchForCloudSync(match);
 }
 
 // --- Persistencia de Partidas (Anotador) ---
@@ -882,10 +882,9 @@ export function saveCompletedMatch(match: Omit<SavedMatch, 'id' | 'date'> & { id
       console.warn('[Storage] Error actualizando perfil local tras partida:', profErr);
     }
 
-    // Sincronizar en la nube para ambos jugadores (Player 1 y Player 2)
+    // Sincronizar en la nube para ambos jugadores con cola offline idempotente
     if (!duplicateOfficial) {
-      syncMatchResultToCloud(matchToProcess);
-      queueForSync('MATCH', matchToProcess);
+      enqueueMatchForCloudSync(matchToProcess);
     }
 
     window.dispatchEvent(new CustomEvent('lpld_matches_updated', { detail: matchToProcess }));
@@ -1382,36 +1381,27 @@ export function getBotStats(): {
 // --- Cola de Sincronización Remota (Offline-to-Online) ---
 export interface SyncItem {
   id: string;
-  type: 'MATCH' | 'PROFILE' | 'TOURNAMENT_RESULT';
+  type: 'MATCH' | 'CLUB_BOARD_ACTION' | 'PROFILE' | 'TOURNAMENT_RESULT';
   payload: any;
   createdAt: string;
 }
 
 export function queueForSync(type: SyncItem['type'], payload: any): void {
   if (typeof window === 'undefined') return;
-  try {
-    const queueData = localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE);
-    const queue: SyncItem[] = queueData ? JSON.parse(queueData) : [];
-    queue.push({
-      id: `sync_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      type,
-      payload,
-      createdAt: new Date().toISOString(),
-    });
-    localStorage.setItem(STORAGE_KEYS.OFFLINE_QUEUE, JSON.stringify(queue));
-  } catch (err) {
-    console.warn('[Storage] Error encolando sincronización:', err);
-  }
+  const key =
+    type === 'MATCH'
+      ? `match:${payload?.matchSignature || payload?.id || Date.now()}`
+      : `${type}:${payload?.id || Date.now()}`;
+  enqueueOfflineSyncItem({
+    idempotencyKey: key,
+    type,
+    payload,
+  });
+  void flushOfflineSyncQueue();
 }
 
 export function getSyncQueue(): SyncItem[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const queue = localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE);
-    return queue ? JSON.parse(queue) : [];
-  } catch {
-    return [];
-  }
+  return readOfflineSyncQueue();
 }
 
 export function clearSyncQueue(): void {

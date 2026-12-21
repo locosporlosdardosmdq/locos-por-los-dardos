@@ -5,6 +5,8 @@ import {
   TrainingGameId,
   TrainingMotivationalMetrics,
 } from '@/lib/training-storage';
+import { getAdaptiveBotLevelMeta } from '@/lib/adaptive-bot';
+import { useI18n } from '@/lib/i18n';
 import {
   Flame,
   TrendingUp,
@@ -12,6 +14,7 @@ import {
   ChevronDown,
   ChevronUp,
   ShieldCheck,
+  Bot,
 } from 'lucide-react';
 
 interface TrainingProgressPanelProps {
@@ -23,12 +26,14 @@ const GAME_NAMES: Record<TrainingGameId, string> = {
   BOBS_27: "Bob's 27",
   CHECKOUT_121: 'Checkout 121',
   AROUND_CLOCK: 'Vuelta al Reloj',
+  ADAPTIVE_BOT: 'Bot Adaptativo',
 };
 
 export const TrainingProgressPanel: React.FC<TrainingProgressPanelProps> = ({
   metrics,
   onSelectGame,
 }) => {
+  const { locale, t } = useI18n();
   const [showHistory, setShowHistory] = useState(false);
 
   return (
@@ -38,8 +43,8 @@ export const TrainingProgressPanel: React.FC<TrainingProgressPanelProps> = ({
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <ShieldCheck className="w-4 h-4 text-[#00e676] flex-shrink-0" />
           <span>
-            <strong className="text-white">5° Ámbito Estadístico Aislado (Entrenamiento):</strong>{' '}
-            Tus prácticas diarias nunca alteran tu AVG 501 ni tus cierres de torneos, ligas o partidas 1v1.
+            <strong className="text-white">{t('training.isolatedScope')}</strong>{' '}
+            {t('training.isolatedDesc')}
           </span>
         </div>
         <span className="text-[11px] font-mono text-slate-400">
@@ -53,7 +58,7 @@ export const TrainingProgressPanel: React.FC<TrainingProgressPanelProps> = ({
         <div className="lg:col-span-3 bg-[#0f1422] border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
           <div>
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span className="font-semibold uppercase tracking-wider">Constancia</span>
+              <span className="font-semibold uppercase tracking-wider">{t('training.streakTitle')}</span>
               <Flame
                 className={`w-4 h-4 ${
                   metrics.currentStreakDays > 0 ? 'text-[#00e676]' : 'text-slate-600'
@@ -103,12 +108,12 @@ export const TrainingProgressPanel: React.FC<TrainingProgressPanelProps> = ({
         <div className="lg:col-span-5 bg-[#0f1422] border border-slate-800 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-semibold uppercase tracking-wider">
-              Superación Personal (PB vs. Últimos 7 días)
+              {t('training.pbVs7d')}
             </span>
             <TrendingUp className="w-4 h-4 text-[#00e676]" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {(
               [
                 {
@@ -173,6 +178,38 @@ export const TrainingProgressPanel: React.FC<TrainingProgressPanelProps> = ({
                 </div>
               </button>
             ))}
+
+            {/* Tarjeta 4: Máximo Nivel de Bot Vencido */}
+            <button
+              type="button"
+              onClick={() => onSelectGame?.('ADAPTIVE_BOT')}
+              className="text-left bg-[#07090e] border border-slate-800 hover:border-slate-700 rounded-lg p-3 transition flex flex-col justify-between"
+            >
+              <div>
+                <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
+                  <Bot className="w-3.5 h-3.5 text-[#00e676]" />
+                  <span>{t('training.botTabTitle')}</span>
+                </span>
+                <div className="mt-1 flex items-baseline gap-1">
+                  <span className="text-xl font-black text-white font-mono">
+                    {metrics.highestBotLevelBeaten !== null ? `N${metrics.highestBotLevelBeaten}` : '—'}
+                  </span>
+                  {metrics.highestBotLevelBeaten !== null && (
+                    <span className="text-[10px] text-slate-400">/ 10</span>
+                  )}
+                </div>
+              </div>
+              <div className="mt-2 pt-2 border-t border-slate-800/80 space-y-1">
+                <span className="text-[11px] text-slate-400 block truncate">
+                  {metrics.highestBotLevelBeaten
+                    ? getAdaptiveBotLevelMeta(metrics.highestBotLevelBeaten).tierName[locale]
+                    : t('training.noBotBeatenYet')}
+                </span>
+                <span className="inline-block text-[10px] font-medium text-[#00e676]">
+                  {t('training.maxBotBeaten')}
+                </span>
+              </div>
+            </button>
           </div>
         </div>
 

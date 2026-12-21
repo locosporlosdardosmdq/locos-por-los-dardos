@@ -13,6 +13,12 @@ import {
   patchTournamentBoardInCloud,
 } from '@/lib/club-boards';
 import { clearActiveMatchSession, getStoredTournaments, saveStoredTournaments } from '@/lib/storage';
+import {
+  flushOfflineSyncQueue,
+  hasPendingTournamentBoardSync,
+} from '@/lib/offline-sync';
+import { useI18n } from '@/lib/i18n';
+import { OfflineSyncStatusBadge } from '@/components/layout/OfflineSyncStatusBadge';
 import { DartScorer } from '@/components/anotador/DartScorer';
 import { AlertCircle, ArrowLeft, CheckCircle2, Play, RefreshCw, Target, Trophy } from 'lucide-react';
 
@@ -25,6 +31,7 @@ export const ClubBoardStationView: React.FC<ClubBoardStationViewProps> = ({
   tournamentId,
   boardNumber,
 }) => {
+  const { t } = useI18n();
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -42,16 +49,22 @@ export const ClubBoardStationView: React.FC<ClubBoardStationViewProps> = ({
     async (isManual = false) => {
       if (isManual) setRefreshing(true);
       try {
-        const res = await fetch(`/api/torneos?id=${encodeURIComponent(tournamentId)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.tournament) {
-            setTournament(data.tournament);
-            return;
+        // Si hay resultados offline pendientes de esta diana, vaciarlos primero antes de pisar estado local
+        if (hasPendingTournamentBoardSync(tournamentId)) {
+          await flushOfflineSyncQueue();
+        }
+        if (!hasPendingTournamentBoardSync(tournamentId)) {
+          const res = await fetch(`/api/torneos?id=${encodeURIComponent(tournamentId)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.tournament) {
+              syncLocalTournament(data.tournament);
+              return;
+            }
           }
         }
       } catch {
-        // Fallback local
+        // Fallback local offline
       } finally {
         if (isManual) setRefreshing(false);
         setLoading(false);
@@ -60,8 +73,18 @@ export const ClubBoardStationView: React.FC<ClubBoardStationViewProps> = ({
       if (local) setTournament(local);
       setLoading(false);
     },
-    [tournamentId]
+    [tournamentId, syncLocalTournament]
   );
+
+  useEffect(() => {
+    const handleCloudSynced = (e: any) => {
+      if (e.detail && e.detail.id === tournamentId) {
+        syncLocalTournament(e.detail);
+      }
+    };
+    window.addEventListener('lpld_club_board_synced', handleCloudSynced);
+    return () => window.removeEventListener('lpld_club_board_synced', handleCloudSynced);
+  }, [tournamentId, syncLocalTournament]);
 
   useEffect(() => {
     fetchLatestTournament();
@@ -189,7 +212,7 @@ export const ClubBoardStationView: React.FC<ClubBoardStationViewProps> = ({
         <div className="bg-[#0f1422] border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="px-2.5 py-1 rounded-lg bg-[#00e676] text-[#07090e] font-black text-xs tracking-wider">
-              DIANA {boardNumber}
+              {t('station.board').toUpperCase()} {boardNumber}
             </span>
             <div className="truncate">
               <div className="text-xs sm:text-sm font-bold text-white truncate">{tournament.title}</div>
@@ -199,25 +222,28 @@ export const ClubBoardStationView: React.FC<ClubBoardStationViewProps> = ({
             </div>
           </div>
 
-          {matchFinishedReported ? (
-            <button
-              type="button"
-              onClick={handleReturnToBoardStandby}
-              className="px-3.5 py-2 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-bold text-xs flex items-center gap-1.5 transition-colors"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Cargar próximo partido de Diana {boardNumber}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleReturnToBoardStandby}
-              className="px-3 py-1.5 rounded-lg bg-[#07090e] hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 flex items-center gap-1.5"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Salir a espera</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            <OfflineSyncStatusBadge compact />
+            {matchFinishedReported ? (
+              <button
+                type="button"
+                onClick={handleReturnToBoardStandby}
+                className="px-3.5 py-2 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-bold text-xs flex items-center gap-1.5 transition-colors"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{t('station.loadNext')} {boardNumber}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleReturnToBoardStandby}
+                className="px-3 py-1.5 rounded-lg bg-[#07090e] hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 flex items-center gap-1.5"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{t('station.backToStandby')}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <DartScorer
@@ -301,7 +327,7 @@ export const ClubBoardStationView: React.FC<ClubBoardStationViewProps> = ({
             className="w-full py-3.5 px-5 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-[#07090e] font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#00e676]/15"
           >
             <Play className="w-4 h-4 fill-current" />
-            <span>Iniciar Partido en Diana {boardNumber}</span>
+            <span>{t('station.startMatch')} {boardNumber}</span>
           </button>
         </section>
       ) : (
@@ -310,9 +336,11 @@ export const ClubBoardStationView: React.FC<ClubBoardStationViewProps> = ({
             <Target className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-white">Diana {boardNumber} disponible</h2>
+            <h2 className="text-sm sm:text-base font-bold text-white">
+              {t('station.board')} {boardNumber} {t('station.available')}
+            </h2>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Esta pantalla se actualizará automáticamente en cuanto Mesa de Control asigne el próximo cruce a la Diana {boardNumber}.
+              {t('station.waitingAssignment')}
             </p>
           </div>
         </section>

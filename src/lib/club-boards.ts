@@ -6,6 +6,7 @@ import {
 } from './types';
 import { computePodium, reportResult } from './bracket-engine';
 import { getAdminRequestHeaders } from './client-auth';
+import { enqueueClubBoardActionForSync } from './offline-sync';
 
 export type ClubMatchOriginType = 'BRACKET' | 'GROUP';
 
@@ -593,8 +594,20 @@ export function buildMatchConfigForClubBoard(
 export async function patchTournamentBoardInCloud(
   tournamentId: string,
   payload: BoardPatchAction,
-  extraHeaders?: Record<string, string>
+  extraHeaders?: Record<string, string>,
+  options?: { queueOnOffline?: boolean }
 ): Promise<Tournament | null> {
+  const shouldQueue =
+    options?.queueOnOffline ??
+    (payload.action === 'START_BOARD_MATCH' || payload.action === 'REPORT_BOARD_RESULT');
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (shouldQueue) {
+      enqueueClubBoardActionForSync({ tournamentId, boardAction: payload, extraHeaders });
+    }
+    return null;
+  }
+
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -608,11 +621,19 @@ export async function patchTournamentBoardInCloud(
       headers,
       body: JSON.stringify({ tournamentId, ...payload }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (shouldQueue && res.status >= 500) {
+        enqueueClubBoardActionForSync({ tournamentId, boardAction: payload, extraHeaders });
+      }
+      return null;
+    }
     const data = await res.json();
     return data?.tournament || null;
   } catch (err) {
-    console.warn('[ClubBoards] Error sincronizando diana en la nube:', err);
+    console.warn('[ClubBoards] Sin conexión con servidor; encolando acción de diana offline:', err);
+    if (shouldQueue) {
+      enqueueClubBoardActionForSync({ tournamentId, boardAction: payload, extraHeaders });
+    }
     return null;
   }
 }

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Product, CartItem } from '@/lib/types';
+import { I18nProvider } from '@/lib/i18n';
 import { AppShell } from '@/components/layout/AppShell';
 import { Smartphone, Download, X, Share, PlusSquare } from 'lucide-react';
 
@@ -171,9 +172,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
           totalItems,
         }}
       >
-        <AppShell>
-          {children}
-        </AppShell>
+        <I18nProvider>
+          <AppShell>
+            {children}
+          </AppShell>
+        </I18nProvider>
 
         {/* Modal de Instrucciones para iPhone (Safari) y Otros Navegadores */}
         {showIOSModal && (

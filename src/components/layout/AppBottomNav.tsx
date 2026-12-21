@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useI18n } from '@/lib/i18n';
 import { 
   Target, 
   Trophy, 
@@ -16,6 +17,7 @@ interface AppBottomNavProps {
 }
 
 export const AppBottomNav: React.FC<AppBottomNavProps> = ({ onOpenMobileMenu }) => {
+  const { t } = useI18n();
   const pathname = usePathname();
 
   const isJugadoresActive = pathname.startsWith('/jugadores');
@@ -37,7 +39,7 @@ export const AppBottomNav: React.FC<AppBottomNavProps> = ({ onOpenMobileMenu }) 
           }`}
         >
           <Users className="w-5 h-5" />
-          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">Jugadores</span>
+          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">{t('nav.players')}</span>
         </Link>
 
         {/* 2. Torneos */}
@@ -51,7 +53,7 @@ export const AppBottomNav: React.FC<AppBottomNavProps> = ({ onOpenMobileMenu }) 
           }`}
         >
           <Trophy className="w-5 h-5" />
-          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">Torneos</span>
+          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">{t('nav.tournaments')}</span>
         </Link>
 
         {/* 3. ANOTADOR CENTRAL DESTACADO (Ideal para uso táctil en la diana) */}
@@ -59,7 +61,7 @@ export const AppBottomNav: React.FC<AppBottomNavProps> = ({ onOpenMobileMenu }) 
           href="/anotador"
           prefetch={true}
           className="relative -top-3.5 flex flex-col items-center justify-center"
-          title="Anotador de Partida"
+          title={t('nav.scorer')}
         >
           <div className={`w-13 h-13 rounded-2xl flex items-center justify-center shadow-xl transition-transform active:scale-95 ${
             isAnotadorActive
@@ -69,7 +71,7 @@ export const AppBottomNav: React.FC<AppBottomNavProps> = ({ onOpenMobileMenu }) 
             <Target className="w-7 h-7 stroke-[2.8]" />
           </div>
           <span className="text-[10px] font-black uppercase tracking-wider text-[#00e676] mt-0.5 font-mono">
-            Anotar
+            {t('nav.scoreAction')}
           </span>
         </Link>
 
@@ -84,7 +86,7 @@ export const AppBottomNav: React.FC<AppBottomNavProps> = ({ onOpenMobileMenu }) 
           }`}
         >
           <BarChart3 className="w-5 h-5" />
-          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">Ranking</span>
+          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">{t('nav.ranking')}</span>
         </Link>
 
         {/* 5. Menú / Más */}
@@ -95,7 +97,7 @@ export const AppBottomNav: React.FC<AppBottomNavProps> = ({ onOpenMobileMenu }) 
           aria-label="Abrir más opciones"
         >
           <Menu className="w-5 h-5" />
-          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">Más</span>
+          <span className="text-[10px] font-black uppercase tracking-wider mt-0.5">{t('nav.more')}</span>
         </button>
       </div>
     </nav>

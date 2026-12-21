@@ -14,6 +14,8 @@ import { TrainingProgressPanel } from './TrainingProgressPanel';
 import { Bobs27Drill } from './Bobs27Drill';
 import { Checkout121Drill } from './Checkout121Drill';
 import { AroundTheClockDrill } from './AroundTheClockDrill';
+import { AdaptiveBotDrill } from './AdaptiveBotDrill';
+import { useI18n } from '@/lib/i18n';
 import { Target, Volume2, VolumeX, ArrowRight } from 'lucide-react';
 
 const ROUTINE_TABS: Array<{
@@ -39,11 +41,21 @@ const ROUTINE_TABS: Array<{
 ];
 
 export const TrainingCenter: React.FC = () => {
+  const { t } = useI18n();
   const [activeGame, setActiveGame] = useState<TrainingGameId>('BOBS_27');
   const [muted, setMuted] = useState(false);
   const [metrics, setMetrics] = useState<TrainingMotivationalMetrics>(() =>
     buildMotivationalMetrics()
   );
+
+  const routineTabs: Array<{ id: TrainingGameId; title: string; subtitle: string }> = [
+    ...ROUTINE_TABS,
+    {
+      id: 'ADAPTIVE_BOT',
+      title: t('training.botTabTitle'),
+      subtitle: t('training.botTabSub'),
+    },
+  ];
 
   const refreshMetrics = useCallback(() => {
     setMetrics(buildMotivationalMetrics(loadTrainingState()));
@@ -78,10 +90,10 @@ export const TrainingCenter: React.FC = () => {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              Centro de Entrenamiento Diario
+              {t('training.title')}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Rutinas clásicas de precisión en dobles, cierres combinados y recorrido de diana con seguimiento propio.
+              {t('training.subtitle')}
             </p>
           </div>
         </div>
@@ -98,14 +110,14 @@ export const TrainingCenter: React.FC = () => {
             ) : (
               <Volume2 className="w-3.5 h-3.5 text-[#00e676]" />
             )}
-            <span>{muted ? 'Sin sonido' : 'Sonido'}</span>
+            <span>{muted ? t('training.soundOff') : t('training.soundOn')}</span>
           </button>
 
           <Link
             href="/anotador"
             className="px-3 py-2 rounded-lg bg-[#0f1422] border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition"
           >
-            <span>Ir al Anotador 501</span>
+            <span>{t('training.goToScorer')}</span>
             <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
           </Link>
         </div>
@@ -117,12 +129,12 @@ export const TrainingCenter: React.FC = () => {
         onSelectGame={(g) => setActiveGame(g)}
       />
 
-      {/* Selector táctil limpio de las 3 rutinas */}
+      {/* Selector táctil limpio de las 4 rutinas */}
       <nav
         aria-label="Seleccionar rutina de entrenamiento"
-        className="grid grid-cols-3 gap-2 bg-[#07090e] p-1 rounded-xl border border-slate-800"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#07090e] p-1 rounded-xl border border-slate-800"
       >
-        {ROUTINE_TABS.map((tab) => {
+        {routineTabs.map((tab) => {
           const active = activeGame === tab.id;
           return (
             <button
@@ -162,6 +174,12 @@ export const TrainingCenter: React.FC = () => {
       )}
       {activeGame === 'AROUND_CLOCK' && (
         <AroundTheClockDrill onSessionSaved={refreshMetrics} />
+      )}
+      {activeGame === 'ADAPTIVE_BOT' && (
+        <AdaptiveBotDrill
+          highestBotLevelBeaten={metrics.highestBotLevelBeaten}
+          onSessionSaved={refreshMetrics}
+        />
       )}
     </div>
   );

@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AppSidebar } from './AppSidebar';
 import { AppBottomNav } from './AppBottomNav';
+import { OfflineSyncStatusBadge } from './OfflineSyncStatusBadge';
 import { CartDrawer } from '@/components/tienda/CartDrawer';
 import { OnboardingProfileModal } from '@/components/perfil/OnboardingProfileModal';
 import { ChallengeNotificationBanner } from '@/components/anotador/ChallengeNotificationBanner';
 import { useCart } from '@/app/providers';
+import { useI18n } from '@/lib/i18n';
 import { getActiveMatchSession, ActiveMatchSession } from '@/lib/storage';
 import { Play, Target, ArrowRight } from 'lucide-react';
 
@@ -17,6 +19,7 @@ interface AppShellProps {
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+  const { t } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isCartOpen, closeCart, items, updateQuantity, removeFromCart, clearCart } = useCart();
   const pathname = usePathname();
@@ -54,6 +57,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Contenedor principal: margen fijo en desktop (lg:pl-20) para evitar saltos de pantalla */}
       <div className="flex-1 flex flex-col lg:pl-20 transition-all duration-300 ease-in-out">
+        {/* INDICADOR GLOBAL DE MODO OFFLINE Y COLA DE SINCRONIZACIÓN */}
+        <OfflineSyncStatusBadge />
+
         {/* BANNER GLOBAL PERSISTENTE: PARTIDA EN JUEGO */}
         {activeSession && !isPlayingAnotador && (
           <aside aria-label="Partida activa en curso" className="sticky top-0 z-40 bg-[#07090e]/95 backdrop-blur-md border-b-2 border-[#00e676] px-3 sm:px-6 py-2 shadow-2xl flex items-center justify-between gap-3 animate-in slide-in-from-top-2">
@@ -63,7 +69,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-[#00e676]"></span>
               </span>
               <div className="flex items-center gap-1.5 truncate text-xs">
-                <span className="font-black text-[#00e676] uppercase tracking-wider hidden sm:inline">Partida en Curso:</span>
+                <span className="font-black text-[#00e676] uppercase tracking-wider hidden sm:inline">{t('shell.liveMatch')}</span>
                 <span className="font-black text-white truncate">
                   {activeSession.config.player1.name} <span className="text-slate-500 font-normal">vs</span> {activeSession.config.player2.name}
                 </span>
@@ -83,7 +89,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               className="flex-shrink-0 px-3.5 py-1.5 rounded-xl bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-lg shadow-[#00e676]/20 transition-transform active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Volver a la Partida ↗</span>
+              <span>{t('shell.returnToMatch')}</span>
             </Link>
           </aside>
         )}

@@ -65,6 +65,7 @@ import {
 import { TournamentSpectatorLivePanel } from './TournamentSpectatorLivePanel';
 import { TournamentFormatAdvisor, TournamentFormatRecommendation } from './TournamentFormatAdvisor';
 import { DartScorer } from '@/components/anotador/DartScorer';
+import { useI18n } from '@/lib/i18n';
 import { 
   Trophy, 
   Plus, 
@@ -222,6 +223,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
   initialTournamentId,
   initialEnroll
 }) => {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   // Pestaña principal: Torneos Activos vs Ligas & Posiciones vs Historial
@@ -2253,8 +2255,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                 }`}
               >
                 <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                <span className="truncate hidden sm:inline">Torneos Activos</span>
-                <span className="truncate sm:hidden">Activos</span>
+                <span className="truncate">{t('tournaments.activeTab')}</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black min-w-[18px] text-center ${
                   mainTab === 'ACTIVE_TAB' ? 'bg-[#07090e] text-[#00e676]' : 'bg-[#1e2a40] text-slate-300'
                 }`}>
@@ -2274,8 +2275,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                 }`}
               >
                 <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#ffe600] flex-shrink-0" />
-                <span className="truncate hidden sm:inline">Ligas & Posiciones</span>
-                <span className="truncate sm:hidden">Ligas</span>
+                <span className="truncate">{t('tournaments.leaguesTab')}</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black min-w-[18px] text-center ${
                   mainTab === 'LEAGUES_TAB' ? 'bg-[#07090e] text-[#ffe600]' : 'bg-[#1e2a40] text-slate-300'
                 }`}>
@@ -2298,8 +2298,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                 }`}
               >
                 <History className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                <span className="truncate hidden sm:inline">Historial de Torneos</span>
-                <span className="truncate sm:hidden">Historial</span>
+                <span className="truncate">{t('tournaments.historyTab')}</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black min-w-[18px] text-center ${
                   mainTab === 'HISTORY_TAB' ? 'bg-[#07090e] text-[#00e676]' : 'bg-[#1e2a40] text-slate-300'
                 }`}>
@@ -2323,7 +2322,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                 className="px-3 sm:px-4 py-2 sm:py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold rounded-lg text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none"
               >
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                <span>Nuevo torneo</span>
+                <span>{t('tournaments.newTournament')}</span>
               </button>
             </div>
           </div>
@@ -2341,10 +2340,10 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                     <div>
                       <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
                         <Trophy className="w-6 h-6 text-[#00e676]" />
-                        <span>Torneos Oficiales Activos</span>
+                        <span>{t('tournaments.activeHeading')}</span>
                       </h2>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Circuito Federal • Competición en vivo, tablas y llaves eliminatorias
+                        {t('tournaments.activeSub')}
                       </p>
                     </div>
 

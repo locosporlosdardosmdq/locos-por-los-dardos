@@ -9,7 +9,9 @@ import { getCurrentPlayerProfile, clearCurrentPlayerSession } from '@/lib/storag
 import { PlayerProfile } from '@/lib/types';
 import { LoginModal } from '@/components/perfil/LoginModal';
 import { InvitePlayersModal } from '@/components/comunidad/InvitePlayersModal';
+import { useI18n } from '@/lib/i18n';
 import { InstallAppButton } from './InstallAppButton';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { 
   ShoppingBag, 
   Trophy, 
@@ -36,10 +38,12 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   mobileOpen,
   onCloseMobile
 }) => {
+  const { t } = useI18n();
   const pathname = usePathname();
   const [isHovered, setIsHovered] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [currentUser, setCurrentUser] = useState<PlayerProfile>(() => {
     return getCurrentPlayerProfile(MOCK_CURRENT_USER);
   });
@@ -58,10 +62,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   }, []);
 
   const handleLogout = () => {
-    if (confirm(`¿Deseas cerrar la sesión de ${currentUser.nickname || currentUser.fullName}?`)) {
-      clearCurrentPlayerSession();
-      setIsLoginModalOpen(true);
+    if (!confirmingLogout) {
+      setConfirmingLogout(true);
+      window.setTimeout(() => setConfirmingLogout(false), 3500);
+      return;
     }
+    setConfirmingLogout(false);
+    clearCurrentPlayerSession();
+    setIsLoginModalOpen(true);
   };
 
   // Módulos oficiales en el orden exacto solicitado:
@@ -82,8 +90,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Equipamiento profesional y repuestos'
     }, */
     {
-      title: 'Torneos',
-      subTitle: 'Llaves y Grupos',
+      title: t('nav.tournaments'),
+      subTitle: t('nav.tournamentsSub'),
       href: '/torneos',
       icon: Trophy,
       badge: 'VIVO',
@@ -91,8 +99,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Gestor de cuadros, cruces y partidas en vivo'
     },
     {
-      title: 'Anotador',
-      subTitle: '501 • Cricket • Webcam',
+      title: t('nav.scorer'),
+      subTitle: t('nav.scorerSub'),
       href: '/anotador',
       icon: Target,
       badge: 'PRO',
@@ -100,8 +108,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Marcador táctil con árbitro de voz'
     },
     {
-      title: 'Entrenamiento',
-      subTitle: "Bob's 27 • 121 • Reloj",
+      title: t('nav.training'),
+      subTitle: t('nav.trainingSub'),
       href: '/entrenamiento',
       icon: Flame,
       badge: 'DIARIO',
@@ -109,7 +117,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Rutinas diarias y métricas aisladas de dobles'
     },
     {
-      title: 'Ranking',
+      title: t('nav.ranking'),
       href: '/ranking',
       icon: BarChart3,
       badge: 'TOP',
@@ -117,7 +125,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Tabla de posiciones nacional federada'
     },
     {
-      title: 'Jugadores',
+      title: t('nav.players'),
       href: '/jugadores',
       icon: Users,
       badge: 'ARG',
@@ -125,7 +133,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Directorio federal y fichas deportivas'
     },
     {
-      title: 'Configuración / Mi Perfil',
+      title: t('nav.profile'),
       href: '/perfil',
       icon: Settings,
       badge: 'AVG',
@@ -133,7 +141,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Datos personales y cálculo de categoría'
     },
     {
-      title: 'Asociación',
+      title: t('nav.association'),
       subTitle: 'MDQ & Argentina',
       href: '/asociacion',
       icon: ShieldCheck,
@@ -142,7 +150,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Autoridades oficiales y datos de la asociación'
     },
     {
-      title: 'Reglamento & Fair Play',
+      title: t('nav.rules'),
       subTitle: 'Código de Conducta',
       href: '/reglamento',
       icon: BookOpen,
@@ -151,7 +159,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       description: 'Normativa federada, medidas y juego online'
     },
     ...(isUserAdmin(currentUser?.email) ? [{
-      title: 'Superadmin',
+      title: t('nav.superadmin'),
       subTitle: 'Centro de Control',
       href: '/superadmin',
       icon: ShieldAlert,
@@ -332,7 +340,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           <MessageCircle className="w-4 h-4 flex-shrink-0 text-[#00e676]" />
           {isExpanded && (
             <div className="flex-1 text-left flex items-center justify-between min-w-0">
-              <span className="truncate">Invitar por WhatsApp</span>
+              <span className="truncate">{t('nav.inviteWhatsapp')}</span>
               <span className="text-[9px] bg-emerald-500/20 text-[#00e676] px-1.5 py-0.2 rounded font-black border border-emerald-500/30 ml-1">
                 LINK
               </span>
@@ -340,6 +348,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           )}
         </button>
       </div>
+
+      {/* Selector Multilenguaje (ES / EN / PT-BR) */}
+      <LanguageSwitcher isCollapsed={!isExpanded} />
 
       {/* Botón de Instalación PWA en Celular */}
       <InstallAppButton variant="sidebar" isCollapsed={!isExpanded} />
@@ -393,10 +404,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Cerrar Sesión"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-[#ef4444] hover:bg-[#1a2333] border border-transparent hover:border-red-900/40 transition-colors"
+                title={confirmingLogout ? 'Toca de nuevo para confirmar salida' : 'Cerrar Sesión'}
+                className={`p-1.5 rounded-lg border transition-colors ${
+                  confirmingLogout
+                    ? 'bg-[#ef4444] text-white border-[#ef4444]'
+                    : 'text-slate-400 hover:text-[#ef4444] hover:bg-[#1a2333] border-transparent hover:border-red-900/40'
+                }`}
               >
-                <LogOut className="w-4 h-4 text-[#ef4444]" />
+                <LogOut className={`w-4 h-4 ${confirmingLogout ? 'text-white' : 'text-[#ef4444]'}`} />
               </button>
             </div>
           ) : (

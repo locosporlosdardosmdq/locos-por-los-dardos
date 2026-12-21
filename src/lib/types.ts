@@ -49,6 +49,7 @@ export interface TrainingScopedSummary {
   bobs27BestScore: number | null;
   checkout121BestTarget: number | null;
   aroundClockBestDarts: number | null;
+  highestBotLevelBeaten?: number | null;
   keyDoubles: Record<'D20' | 'D16' | 'D10' | 'D8' | 'BULL', TrainingKeyDoubleCounter>;
 }
 
@@ -210,6 +211,7 @@ export type OutMode = 'SINGLE_OUT' | 'DOUBLE_OUT' | 'MASTER_OUT';
 export type InputFormat = 'SCORE' | 'DART_BY_DART';
 export type DistanceType = 'LEGS' | 'SETS';
 export type CpuDifficulty = 'BEGINNER' | 'MEDIUM' | 'ADVANCED' | 'PRO';
+export type AdaptiveBotLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export interface ParticipantPlayer {
   id: string;
@@ -221,6 +223,8 @@ export interface ParticipantPlayer {
   teammateNickname?: string;
   isBot?: boolean;
   botAvg?: number;
+  botLevel?: AdaptiveBotLevel;
+  botAdaptive?: boolean;
 }
 
 export interface MatchConfig {
@@ -237,6 +241,8 @@ export interface MatchConfig {
   isDoubles: boolean;
   isVsCpu: boolean;
   cpuDifficulty: CpuDifficulty;
+  botLevel?: AdaptiveBotLevel;
+  botAdaptive?: boolean;
   player1: ParticipantPlayer;
   player2: ParticipantPlayer;
   // Campos retrocompatibles y contexto de competición

@@ -8,6 +8,9 @@ import { MatchPdcStatsModal } from './MatchPdcStatsModal';
 import { MatchConfig } from '@/lib/types';
 import { USER_ICEMAN } from '@/lib/constants';
 import { saveCompletedMatch, getActiveMatchSession, clearActiveMatchSession, ActiveMatchSession, getCurrentPlayerProfile, reconcileSavedMatchesWithProfile, computeBestSetDartsFromLegs } from '@/lib/storage';
+import { recordAdaptiveBotTrainingOutcome } from '@/lib/training-storage';
+import { resolveBotLevelFromConfig } from '@/lib/adaptive-bot';
+import { useI18n } from '@/lib/i18n';
 import { matchBroadcast } from '@/lib/broadcast';
 import { Play, Trash2, Clock } from 'lucide-react';
 
@@ -24,6 +27,7 @@ export const DartScorer: React.FC<DartScorerProps> = ({
   initialOnlineRoomCode,
   autoJoinOnlineRoom
 }) => {
+  const { t } = useI18n();
   // Configuración por defecto
   const localUser = getCurrentPlayerProfile(USER_ICEMAN);
   const defaultMatchConfig: MatchConfig = {
@@ -231,6 +235,20 @@ export const DartScorer: React.FC<DartScorerProps> = ({
 
     setMatchStatsData(statsPayload);
 
+    // Si es entrenamiento contra Bot Adaptativo, acreditar racha diaria y "Máximo Nivel de Bot Vencido" en ámbito TRAINING (100% aislado de métricas humanas)
+    if (activeConfig.isVsCpu || activeConfig.player2?.isBot || activeConfig.player2?.id?.startsWith('bot-')) {
+      recordAdaptiveBotTrainingOutcome({
+        matchId: result.matchId,
+        level: resolveBotLevelFromConfig(activeConfig),
+        humanWon: isP1Winner,
+        humanAvg: parseFloat(result.avgP1 || '0') || 0,
+        legsHuman: statsPayload.legsP1,
+        legsBot: statsPayload.legsP2,
+        startingScore: activeConfig.startingScore || 501,
+        durationSeconds: result.durationSeconds,
+      });
+    }
+
     // Guardar en persistencia local y sincronizar estadísticas separadas por ámbito (Individual / Torneo / Liga Local / Liga Nacional)
     try {
       saveCompletedMatch({
@@ -325,33 +343,33 @@ export const DartScorer: React.FC<DartScorerProps> = ({
       {viewState === 'SETTINGS' ? (
         <div className="space-y-4">
           {standbySession && (
-            <div className="w-full max-w-lg mx-auto bg-black border-2 border-amber-500/50 rounded-2xl p-4 shadow-xl shadow-black space-y-2 animate-in fade-in">
+            <div className="w-full max-w-lg mx-auto bg-[#0f1422] border border-amber-500/40 rounded-2xl p-4 shadow-xl space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-amber-400 font-black text-xs uppercase tracking-wider">
                   <Clock className="w-4 h-4 animate-pulse" />
-                  <span>Partida en Pausa (Stand By)</span>
+                  <span>{t('scorer.standbyTitle')}</span>
                 </div>
                 <button
                   onClick={handleDiscardStandby}
                   className="text-slate-500 hover:text-[#ef4444] text-[11px] font-bold flex items-center gap-1 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Descartar</span>
+                  <span>{t('scorer.discard')}</span>
                 </button>
               </div>
               <div className="text-sm font-black text-white">
                 {standbySession.config.player1.name} <span className="text-slate-500 font-normal">vs</span> {standbySession.config.player2.name}
               </div>
               <p className="text-xs text-slate-400">
-                Puntuaciones: {standbySession.scores[0]} pts ({standbySession.legsWon[0]} legs) • {standbySession.scores[1]} pts ({standbySession.legsWon[1]} legs)
+                {standbySession.scores[0]} pts ({standbySession.legsWon[0]}L) • {standbySession.scores[1]} pts ({standbySession.legsWon[1]}L)
                 {standbySession.tournamentTitle ? ` • ${standbySession.tournamentTitle}` : ''}
               </p>
               <button
                 onClick={handleResumeStandby}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-[#00e676]/20 transition-transform active:scale-95"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition active:scale-95"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>Reanudar Partida en la Diana</span>
+                <span>{t('scorer.resume')}</span>
               </button>
             </div>
           )}

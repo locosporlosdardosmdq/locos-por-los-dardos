@@ -48,7 +48,7 @@
 
 ---
 
-## Etapa 4B — Bot Adaptativo (10 Niveles) en Entrenamiento, Anotador Offline-First & Multilenguaje (`ES / EN / PT`)
+## ✅ Etapa 4B (Completada) — Bot Adaptativo (10 Niveles) en Entrenamiento, Anotador Offline-First & Multilenguaje (`ES / EN / PT`)
 - **Entrenamiento vs Bot Adaptativo (`src/lib/adaptive-bot.ts` + pestaña inline en `/entrenamiento` y `/anotador`):**
   - **Selector `CalmSelect` de 10 Niveles Progresivos:** `Nivel 1 — Principiante (20–30 AVG)`, `Nivel 2 — Amateur (30–40)`, `Nivel 3 — Club (40–50)`, `Nivel 4 — Intermedio (50–60)`, `Nivel 5 — Competitivo (60–70)`, `Nivel 6 — Avanzado (70–75)`, `Nivel 7 — Liga A (75–79)`, `Nivel 8 — Semi-Pro (80–85)`, `Nivel 9 — Pro (85–88)` y `Nivel 10 — PDC Elite (88–105 AVG)`.
   - **UX Directa estilo Training Card (0 modales):** Selección/alta rápida de perfil con botón `+`, control de sonido integrado, lanzamiento directo `¡Entrenar Ahora!` en 501/301 y simulación realista en 2 fases (dispersión de *scoring* + % real de *checkout* por nivel, con ajuste adaptativo leg a leg).

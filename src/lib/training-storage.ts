@@ -5,7 +5,7 @@ import { computeStreaks, buildMotivationalMetrics } from './training-metrics';
 
 export { computeStreaks, buildMotivationalMetrics };
 
-export type TrainingGameId = 'BOBS_27' | 'CHECKOUT_121' | 'AROUND_CLOCK';
+export type TrainingGameId = 'BOBS_27' | 'CHECKOUT_121' | 'AROUND_CLOCK' | 'ADAPTIVE_BOT';
 export type KeyDoubleKey = 'D20' | 'D16' | 'D10' | 'D8' | 'BULL';
 export type AroundClockMode = 'SINGLES' | 'DOUBLES' | 'FAST_ADVANCE';
 
@@ -22,6 +22,7 @@ export interface TrainingSessionRecord {
   secondaryLabel: string;
   keyDoublesDelta?: Partial<Record<KeyDoubleKey, TrainingKeyDoubleCounter>>;
   aroundClockMode?: AroundClockMode;
+  sourceMatchId?: string;
 }
 
 export interface TrainingStateV1 {
@@ -31,6 +32,7 @@ export interface TrainingStateV1 {
   bobs27BestScore: number | null;
   checkout121BestTarget: number | null;
   aroundClockBestDarts: number | null;
+  highestBotLevelBeaten: number | null;
   bestStreakDays: number;
   keyDoubles: Record<KeyDoubleKey, TrainingKeyDoubleCounter>;
 }
@@ -61,6 +63,7 @@ export interface TrainingMotivationalMetrics {
   bobs27: GameComparisonMetric;
   checkout121: GameComparisonMetric;
   aroundClock: GameComparisonMetric;
+  highestBotLevelBeaten: number | null;
   keyDoublesList: KeyDoubleStatItem[];
   strongestDouble: KeyDoubleStatItem | null;
   focusDoubleToday: KeyDoubleStatItem;
@@ -95,6 +98,7 @@ function createEmptyState(): TrainingStateV1 {
     bobs27BestScore: null,
     checkout121BestTarget: null,
     aroundClockBestDarts: null,
+    highestBotLevelBeaten: null,
     bestStreakDays: 0,
     keyDoubles: emptyKeyDoubles(),
   };
@@ -125,6 +129,7 @@ export function loadTrainingState(): TrainingStateV1 {
           bobs27BestScore: cloud.bobs27BestScore ?? null,
           checkout121BestTarget: cloud.checkout121BestTarget ?? null,
           aroundClockBestDarts: cloud.aroundClockBestDarts ?? null,
+          highestBotLevelBeaten: cloud.highestBotLevelBeaten ?? null,
           bestStreakDays: cloud.bestStreakDays || 0,
           keyDoubles: { ...emptyKeyDoubles(), ...(cloud.keyDoubles || {}) },
         };
@@ -141,6 +146,8 @@ export function loadTrainingState(): TrainingStateV1 {
         typeof parsed.checkout121BestTarget === 'number' ? parsed.checkout121BestTarget : null,
       aroundClockBestDarts:
         typeof parsed.aroundClockBestDarts === 'number' ? parsed.aroundClockBestDarts : null,
+      highestBotLevelBeaten:
+        typeof parsed.highestBotLevelBeaten === 'number' ? parsed.highestBotLevelBeaten : null,
       bestStreakDays: typeof parsed.bestStreakDays === 'number' ? parsed.bestStreakDays : 0,
       keyDoubles: { ...emptyKeyDoubles(), ...(parsed.keyDoubles || {}) },
     };
@@ -153,6 +160,9 @@ export function recordTrainingSession(
   input: Omit<TrainingSessionRecord, 'id' | 'completedAt' | 'localDate'>
 ): TrainingStateV1 {
   const state = loadTrainingState();
+  if (input.sourceMatchId && state.sessions.some((s) => s.sourceMatchId === input.sourceMatchId)) {
+    return state;
+  }
   const now = new Date();
   const localDate = toLocalDateKey(now);
 
@@ -169,6 +179,7 @@ export function recordTrainingSession(
   let bobs27Best = state.bobs27BestScore;
   let c121Best = state.checkout121BestTarget;
   let clockBest = state.aroundClockBestDarts;
+  let botBestLevel = state.highestBotLevelBeaten ?? null;
 
   if (record.validForOfficialPB) {
     if (record.game === 'BOBS_27' && record.primaryMetric >= 0) {
@@ -177,6 +188,8 @@ export function recordTrainingSession(
       c121Best = c121Best === null ? record.primaryMetric : Math.max(c121Best, record.primaryMetric);
     } else if (record.game === 'AROUND_CLOCK' && record.primaryMetric >= 21) {
       clockBest = clockBest === null ? record.primaryMetric : Math.min(clockBest, record.primaryMetric);
+    } else if (record.game === 'ADAPTIVE_BOT' && record.primaryMetric >= 1 && record.primaryMetric <= 10) {
+      botBestLevel = botBestLevel === null ? record.primaryMetric : Math.max(botBestLevel, record.primaryMetric);
     }
   }
 
@@ -203,6 +216,7 @@ export function recordTrainingSession(
     bobs27BestScore: bobs27Best,
     checkout121BestTarget: c121Best,
     aroundClockBestDarts: clockBest,
+    highestBotLevelBeaten: botBestLevel,
     bestStreakDays: finalBestStreak,
     keyDoubles: nextDoubles,
   };
@@ -236,8 +250,31 @@ export function buildTrainingSummaryFromState(
     bobs27BestScore: state.bobs27BestScore ?? existingSummary?.bobs27BestScore ?? null,
     checkout121BestTarget: state.checkout121BestTarget ?? existingSummary?.checkout121BestTarget ?? null,
     aroundClockBestDarts: state.aroundClockBestDarts ?? existingSummary?.aroundClockBestDarts ?? null,
+    highestBotLevelBeaten: state.highestBotLevelBeaten ?? existingSummary?.highestBotLevelBeaten ?? null,
     keyDoubles: state.keyDoubles,
   };
+}
+
+export function recordAdaptiveBotTrainingOutcome(params: {
+  matchId?: string;
+  level: number;
+  humanWon: boolean;
+  humanAvg: number;
+  legsHuman: number;
+  legsBot: number;
+  startingScore: number;
+  durationSeconds?: number;
+}): TrainingStateV1 {
+  const safeLv = Math.max(1, Math.min(10, Math.round(params.level || 4)));
+  const outcomeTag = params.humanWon ? 'Victoria' : 'Práctica';
+  return recordTrainingSession({
+    game: 'ADAPTIVE_BOT',
+    durationSeconds: Math.max(30, Number(params.durationSeconds || 180)),
+    primaryMetric: params.humanWon ? safeLv : 0,
+    validForOfficialPB: params.humanWon,
+    secondaryLabel: `${outcomeTag} vs Nivel ${safeLv} (${params.startingScore} • ${params.legsHuman}-${params.legsBot} • ${params.humanAvg.toFixed(1)} AVG)`,
+    sourceMatchId: params.matchId,
+  });
 }
 
 export function syncTrainingStateToActiveProfile(
@@ -262,6 +299,7 @@ export function syncTrainingStateToActiveProfile(
       prev.bobs27BestScore === summary.bobs27BestScore &&
       prev.checkout121BestTarget === summary.checkout121BestTarget &&
       prev.aroundClockBestDarts === summary.aroundClockBestDarts &&
+      prev.highestBotLevelBeaten === summary.highestBotLevelBeaten &&
       prev.lastTrainedDate === summary.lastTrainedDate;
 
     if (unchanged) return;

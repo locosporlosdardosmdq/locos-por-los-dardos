@@ -210,26 +210,65 @@ export function recordTrainingSession(
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(resolveActiveStorageKey(), JSON.stringify(updated));
-      const profile = getCurrentPlayerProfile(MOCK_CURRENT_USER);
-      if (profile && profile.isProfileComplete) {
-        const summary: TrainingScopedSummary = {
-          totalSessions: Math.max(profile.scopedStats?.training?.totalSessions || 0, 0) + 1,
-          currentStreakDays: currentStreak,
-          bestStreakDays: finalBestStreak,
-          lastTrainedDate: localDate,
-          bobs27BestScore: bobs27Best,
-          checkout121BestTarget: c121Best,
-          aroundClockBestDarts: clockBest,
-          keyDoubles: nextDoubles,
-        };
-        saveCurrentPlayerProfile({
-          ...profile,
-          scopedStats: { ...(profile.scopedStats || {}), training: summary },
-        });
-      }
+      syncTrainingStateToActiveProfile(updated, currentStreak);
       window.dispatchEvent(new CustomEvent('lpld_training_updated', { detail: updated }));
     } catch {}
   }
 
   return updated;
+}
+
+export function buildTrainingSummaryFromState(
+  state: TrainingStateV1 = loadTrainingState(),
+  existingSummary?: TrainingScopedSummary
+): TrainingScopedSummary {
+  const todayKey = toLocalDateKey();
+  const { currentStreak, bestStreak } = computeStreaks(state.activeDates, todayKey);
+  const lastDate = state.activeDates.length
+    ? [...state.activeDates].sort()[state.activeDates.length - 1]
+    : existingSummary?.lastTrainedDate;
+
+  return {
+    totalSessions: Math.max(state.sessions.length, existingSummary?.totalSessions || 0),
+    currentStreakDays: currentStreak,
+    bestStreakDays: Math.max(state.bestStreakDays || 0, bestStreak, existingSummary?.bestStreakDays || 0),
+    lastTrainedDate: lastDate,
+    bobs27BestScore: state.bobs27BestScore ?? existingSummary?.bobs27BestScore ?? null,
+    checkout121BestTarget: state.checkout121BestTarget ?? existingSummary?.checkout121BestTarget ?? null,
+    aroundClockBestDarts: state.aroundClockBestDarts ?? existingSummary?.aroundClockBestDarts ?? null,
+    keyDoubles: state.keyDoubles,
+  };
+}
+
+export function syncTrainingStateToActiveProfile(
+  state: TrainingStateV1 = loadTrainingState(),
+  streakOverride?: number
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const profile = getCurrentPlayerProfile(MOCK_CURRENT_USER);
+    if (!profile || !profile.isProfileComplete) return;
+    const prev = profile.scopedStats?.training;
+    const summary = buildTrainingSummaryFromState(state, prev);
+    if (typeof streakOverride === 'number') {
+      summary.currentStreakDays = streakOverride;
+    }
+    if (summary.totalSessions <= 0) return;
+
+    const unchanged =
+      prev &&
+      prev.totalSessions === summary.totalSessions &&
+      prev.currentStreakDays === summary.currentStreakDays &&
+      prev.bobs27BestScore === summary.bobs27BestScore &&
+      prev.checkout121BestTarget === summary.checkout121BestTarget &&
+      prev.aroundClockBestDarts === summary.aroundClockBestDarts &&
+      prev.lastTrainedDate === summary.lastTrainedDate;
+
+    if (unchanged) return;
+
+    saveCurrentPlayerProfile({
+      ...profile,
+      scopedStats: { ...(profile.scopedStats || {}), training: summary },
+    });
+  } catch {}
 }

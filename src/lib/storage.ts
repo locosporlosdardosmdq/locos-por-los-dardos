@@ -5,6 +5,38 @@
 
 import { MatchConfig, LandingShowcaseSettings, GrandTournamentRegistration, PlayerStats, PlayerHistoryDateItem, PlayerScopedStats, CompetitionScope, MatchLegBreakdown, MatchLegVisitCompact, PlayerHistoryMatchSummary } from './types';
 import { getAdminRequestHeaders } from './client-auth';
+import { calculateCategory } from './constants';
+
+/**
+ * Calcula la menor cantidad de dardos empleada para ganar un Set completo (en formato SETS)
+ * a partir del desglose cronológico de legs de la partida.
+ */
+export function computeBestSetDartsFromLegs(
+  legsBreakdown: MatchLegBreakdown[] | undefined,
+  bestOfLegs: number = 3
+): [number, number] {
+  if (!Array.isArray(legsBreakdown) || legsBreakdown.length === 0) return [0, 0];
+  const targetLegs = Math.max(1, Math.ceil((bestOfLegs || 3) / 2));
+  let setLegs: [number, number] = [0, 0];
+  let setDarts: [number, number] = [0, 0];
+  const bestSet: [number, number] = [0, 0];
+
+  for (const leg of legsBreakdown) {
+    setDarts[0] += leg.dartsP1 || 0;
+    setDarts[1] += leg.dartsP2 || 0;
+    const w: 0 | 1 = leg.winnerIndex === 1 ? 1 : 0;
+    setLegs[w] += 1;
+    if (setLegs[w] >= targetLegs) {
+      const used = setDarts[w];
+      if (used >= 9 * targetLegs && used < 300) {
+        bestSet[w] = bestSet[w] > 0 ? Math.min(bestSet[w], used) : used;
+      }
+      setLegs = [0, 0];
+      setDarts = [0, 0];
+    }
+  }
+  return bestSet;
+}
 
 export interface SavedMatchPlayer {
   id?: string;
@@ -16,6 +48,7 @@ export interface SavedMatchPlayer {
   legsWon: number;
   dartsThrown: number;
   bestLegDarts?: number;
+  bestSetDarts?: number;
   highestCheckout?: number;
   checkoutAttempts?: number;
   checkoutHits?: number;
@@ -31,6 +64,8 @@ export interface SavedMatch {
   matchSignature?: string;
   gameType: 'X01' | 'CRICKET' | 'ROUND_THE_CLOCK';
   startingScore?: number;
+  outMode?: 'SINGLE_OUT' | 'DOUBLE_OUT' | 'MASTER_OUT';
+  distanceType?: 'LEGS' | 'SETS';
   date: string;
   time?: string;
   durationSeconds?: number;
@@ -72,7 +107,8 @@ export function createEmptyPlayerStats(initialAvg = 0): PlayerStats {
     count140Plus: 0,
     count100Plus: 0,
     count60Plus: 0,
-    bestLegDarts: 0
+    bestLegDarts: 0,
+    bestSetDarts: 0
   };
 }
 
@@ -113,13 +149,22 @@ export function mergePlayerMatchStats(
     ? Number(((newCheckoutHits / newCheckoutAttempts) * 100).toFixed(1))
     : 0;
 
-  const candidateBestLeg = mp.bestLegDarts && mp.bestLegDarts > 0 && mp.bestLegDarts < 99
+  const candidateBestLeg = mp.bestLegDarts && mp.bestLegDarts >= 9 && mp.bestLegDarts < 99
     ? mp.bestLegDarts
-    : (mp.dartsThrown && mp.dartsThrown > 0 && mp.dartsThrown < 99 ? mp.dartsThrown : 0);
+    : 0;
 
   const newBestLegDarts = candidateBestLeg > 0
-    ? (prev.bestLegDarts > 0 ? Math.min(prev.bestLegDarts, candidateBestLeg) : candidateBestLeg)
-    : (prev.bestLegDarts || 0);
+    ? (prev.bestLegDarts >= 9 ? Math.min(prev.bestLegDarts, candidateBestLeg) : candidateBestLeg)
+    : (prev.bestLegDarts >= 9 ? prev.bestLegDarts : 0);
+
+  const candidateBestSet = mp.bestSetDarts && mp.bestSetDarts >= 9 && mp.bestSetDarts < 300
+    ? mp.bestSetDarts
+    : 0;
+
+  const prevBestSet = prev.bestSetDarts && prev.bestSetDarts >= 9 ? prev.bestSetDarts : 0;
+  const newBestSetDarts = candidateBestSet > 0
+    ? (prevBestSet > 0 ? Math.min(prevBestSet, candidateBestSet) : candidateBestSet)
+    : prevBestSet;
 
   return {
     overallAvg: newOverallAvg,
@@ -136,7 +181,8 @@ export function mergePlayerMatchStats(
     count140Plus: (prev.count140Plus || 0) + (mp.count140Plus || 0),
     count100Plus: (prev.count100Plus || 0) + (mp.count100Plus || 0),
     count60Plus: (prev.count60Plus || 0) + (mp.count60Plus || 0),
-    bestLegDarts: newBestLegDarts
+    bestLegDarts: newBestLegDarts,
+    bestSetDarts: newBestSetDarts
   };
 }
 
@@ -555,7 +601,8 @@ export function applyMatchToPlayerProfile(profile: any, match: SavedMatch): { up
     nationalPointsPresencial: profile.scopedStats?.nationalPointsPresencial || 0,
     nationalTotalPoints: profile.scopedStats?.nationalTotalPoints || 0,
     byCompetitionId: { ...(profile.scopedStats?.byCompetitionId || {}) },
-    syncedMatchIds: [...(profile.scopedStats?.syncedMatchIds || [])]
+    syncedMatchIds: [...(profile.scopedStats?.syncedMatchIds || [])],
+    training: profile.scopedStats?.training
   };
 
   const canonicalSig = computeCanonicalMatchSignature(match);
@@ -668,9 +715,11 @@ export function applyMatchToPlayerProfile(profile: any, match: SavedMatch): { up
   });
   const updatedHistory = partitionAndRetainHistory([historyItem, ...filteredHistory]);
 
+  const hasRealAvg = updatedGlobalStats.matchesPlayed > 0 && updatedGlobalStats.overallAvg > 0;
   const updatedProfile = {
     ...profile,
-    estimatedAvg: updatedGlobalStats.overallAvg > 0 ? updatedGlobalStats.overallAvg : profile.estimatedAvg,
+    estimatedAvg: hasRealAvg ? updatedGlobalStats.overallAvg : profile.estimatedAvg,
+    category: hasRealAvg ? calculateCategory(updatedGlobalStats.overallAvg) : profile.category,
     stats: updatedGlobalStats,
     scopedStats: prevScoped,
     recentHistory: updatedHistory
@@ -1106,11 +1155,22 @@ export function reconcileSavedMatchesWithProfile(baseProfile?: any): any {
                 session.config.player2?.name || 'Jugador 2'
               );
 
+              const isRec501DO =
+                session.config.gameType !== 'CRICKET' &&
+                (session.config.startingScore || 501) === 501 &&
+                (session.config.outMode || 'DOUBLE_OUT') === 'DOUBLE_OUT';
+              const recBestSets =
+                isRec501DO && session.config.distanceType === 'SETS'
+                  ? computeBestSetDartsFromLegs(legsBreakdown, session.config.bestOfLegs || 3)
+                  : [0, 0];
+
               saveCompletedMatch({
                 id: session.id,
                 date: session.savedAt || session.updatedAt || session.startedAt || new Date().toISOString(),
                 gameType: (session.config.gameType === 'CRICKET' ? 'CRICKET' : 'X01'),
                 startingScore: session.config.startingScore || 501,
+                outMode: session.config.outMode,
+                distanceType: session.config.distanceType,
                 isVsCpu: session.config.isVsCpu,
                 cpuDifficulty: session.config.cpuDifficulty,
                 competitionScope: session.config.competitionScope,
@@ -1132,7 +1192,8 @@ export function reconcileSavedMatchesWithProfile(baseProfile?: any): any {
                     first9Avg: p1First9,
                     legsWon: finalP1Legs,
                     dartsThrown: session.totalDartsMatch?.[0] || 0,
-                    bestLegDarts: session.bestLegDarts?.[0] < 99 ? session.bestLegDarts[0] : 0,
+                    bestLegDarts: isRec501DO && session.bestLegDarts?.[0] >= 9 && session.bestLegDarts?.[0] < 99 ? session.bestLegDarts[0] : 0,
+                    bestSetDarts: recBestSets[0],
                     highestCheckout: session.highestCheckout?.[0] || 0,
                     count180s: session.count180s?.[0] || 0,
                     count140Plus: session.count140s?.[0] || 0,
@@ -1148,7 +1209,8 @@ export function reconcileSavedMatchesWithProfile(baseProfile?: any): any {
                     first9Avg: p2First9,
                     legsWon: finalP2Legs,
                     dartsThrown: session.totalDartsMatch?.[1] || 0,
-                    bestLegDarts: session.bestLegDarts?.[1] < 99 ? session.bestLegDarts[1] : 0,
+                    bestLegDarts: isRec501DO && session.bestLegDarts?.[1] >= 9 && session.bestLegDarts?.[1] < 99 ? session.bestLegDarts[1] : 0,
+                    bestSetDarts: recBestSets[1],
                     highestCheckout: session.highestCheckout?.[1] || 0,
                     count180s: session.count180s?.[1] || 0,
                     count140Plus: session.count140s?.[1] || 0,

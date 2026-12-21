@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 77] - 2026-12-20
+- **Objetivo:** Ejecutar completa la **Etapa 4A** de `PLAN_LIDERAZGO_MUNDIAL.md` (AVG oficial automático en 1ª partida, columna aislada `TRAINING`, filtros escalables `CalmSelect`, Sistema de Insignias/Récords y extracción modular del padrón `/superadmin`).
+- **Cambios:** Creados `src/lib/player-badges.ts`, `src/lib/tournament-honors.ts`, `src/lib/player-filters.ts`, `src/components/jugadores/PlayerBadgesShowcase.tsx`, `src/components/superadmin/SuperadminPlayersRoster.tsx` y `SuperadminPlayerRow.tsx` (todos `< 350` líneas, 0 modales nuevos); añadido `bestSetDarts` y validación estricta `501 DO` en `storage.ts` y `DartScorer.tsx`; reemplazo automático de AVG declarado + recálculo de nivel en `/api/jugadores` (+ ETag `304`), `server-players.ts` y `RegisterAndProfile.tsx`; actualizados `NationalRankings.tsx`, `PlayerDirectory.tsx`, `UltimateDartsCard.tsx` (máx. 3 pines con tooltip), `PlayerDetailModal.tsx` y `/jugadores/[id]`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores), `Agent/CONTEXT.md` `< 8 KB` verificado y sincronizado en rama `dev`.
+
 ## [Sesión 76] - 2026-12-20
 - **Objetivo:** Replanificación arquitectónica y comercial de `PLAN_LIDERAZGO_MUNDIAL.md` y `CONTEXT.md` (Etapas 4B, 5 y 6).
 - **Cambios:** Incorporado en **Etapa 4B** el **Bot Adaptativo de 10 Niveles** (`20–30 AVG` Principiante a `88–105 AVG` PDC Elite, selector rápido de perfil `+`, sonido y motor 2 fases scoring/checkout en `/entrenamiento` y `/anotador`); creada **Etapa 5 de Comercialización** (`FOUNDER_LIFETIME` perpetua gratuita para registrados actuales, `USD 5`/mes o ARS en múltiplos de `$500`, 14 días gratis + 2 meses al 50% OFF, *head* angosto en `/` preservando foco local MDQ/torneos y ruta dedicada `/membresia`); movido Lobby Mundial 1v1 a **Etapa 6**.

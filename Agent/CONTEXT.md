@@ -18,17 +18,17 @@
 - `/torneos/tv-bracket` — Vista pantalla completa para TV 32" sin scroll con cartelera de llamado a dianas en vivo (`NakkaTvBracketView.tsx`).
 - `/anotador`, `/anotador/camara-movil` y `/anotador/camara-popout` — Marcador táctil en vivo X01 + Cricket (`DartScorer`, `X01Board`, `CricketBoard`), transmisor móvil de cámara trasera vía QR (`companion-camera.ts`) y 2ª pantalla TV WebRTC.
 - `/entrenamiento` — Centro de Entrenamiento Diario sin modales (`TrainingCenter`, `Bobs27Drill`, `Checkout121Drill`, `AroundTheClockDrill`, `TrainingProgressPanel`) con 5° ámbito aislado `TRAINING` (`training-storage.ts`).
-- `/jugadores` y `/jugadores/[id]` — Directorio federal/internacional (`PlayerDirectory`) y página pública de ficha + carta coleccionable (`UltimateDartsCard`).
-- `/ranking` — Ranking nacional y cartelera de récords (`NationalRankings`, `MortalKombatStats`).
-- `/perfil` — Registro, perfil deportivo, métricas separadas en 5 ámbitos (`RegisterAndProfile` + `TrainingProfileScopeCard`) y pestaña **Cámara & Audio Online** (`OnlineHardwareSettingsPanel`, compatible con cámaras USB de aros Autodarts + rotación + medidor de voz).
+- `/jugadores` y `/jugadores/[id]` — Directorio escalable con filtros `CalmSelect` (`PlayerDirectory`) y ficha pública con vitrina de insignias/récords (`PlayerBadgesShowcase`) + pines metálicos en `UltimateDartsCard`.
+- `/ranking` — Ranking oficial con AVG real desde 1ª partida, columna aislada `TRAINING`, vitrina de récords transferibles y cartelera (`NationalRankings`, `MortalKombatStats`).
+- `/perfil` — Registro, perfil deportivo con AVG oficial automático tras debutar, métricas separadas en 5 ámbitos (`RegisterAndProfile` + `TrainingProfileScopeCard`) y pestaña **Cámara & Audio Online** (`OnlineHardwareSettingsPanel`).
 - `/asociacion` y `/reglamento` — Organigrama institucional, datos bancarios y reglamento oficial / baremo.
-- `/superadmin` — Panel `SUPERADMIN` (Inscriptos, Cuotas, Demografía + moderación `SUSPENDED`/`BLOCKED`/`DELETE` con bloqueo en `blocked_emails_v1`, Vitrinas, Comisión).
+- `/superadmin` — Panel `SUPERADMIN` (Inscriptos, Cuotas, Demografía + padrón modular `SuperadminPlayersRoster` / `SuperadminPlayerRow` con moderación `SUSPENDED`/`BLOCKED`/`DELETE` en `blocked_emails_v1`, Vitrinas, Comisión).
 - `/tienda` — E-commerce preservado en código (oculto en nav).
 
 ### APIs (`src/app/api/`) y Librerías (`src/lib/`)
-- **APIs:** `/api/torneos` (CRUD + RBAC + ETag), `/api/jugadores` (PII masked + `RECORD_MATCH` + tabla SQL `player_match_history`), `/api/inscripciones`, `/api/salas` (salas 1v1), `/api/desafios` (notificaciones 1v1 dirigidas a jugador específico), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
-- **UI Kit & Anotador Modular:** `CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); `CheckoutDartsPrompt.tsx` (1/2/3 dardos al cierre), `MatchScoreSheetTable.tsx` (planilla 2 columnas con columna central `DARDOS` 3, 6, 9...), `ChallengePlayerPanel.tsx` y `ChallengeNotificationBanner.tsx`.
-- **Libs clave:** `site-config.ts` (metadatos SSR/OpenGraph + JSON-LD `SoftwareApplication`), `bracket-engine.ts` (KO Simple, Doble Eliminación `de_gf_2`, `resolveCompetitorUnits`), `club-boards.ts` (asignación `Diana 1..N` sin colisiones y cierre atómico `PATCH /api/torneos`), `portrait-cutout.ts` (silueta IA WebP en navegador), `storage.ts` (retención permanente 100% torneos/ligas + 100 indiv. + 30 bot), `webrtc-room.ts`, `server-auth.ts`, `sound-effects.ts`.
+- **APIs:** `/api/torneos` (CRUD + RBAC + ETag), `/api/jugadores` (PII masked + ETag + `RECORD_MATCH` + `player_match_history`), `/api/inscripciones`, `/api/salas` (1v1), `/api/desafios` (retos 1v1), `/api/auth`, `/api/config`, `/api/showcases`, `/api/sync/google-form`, `/api/checkout/mercadopago`, `/api/webhook/mercadopago`.
+- **UI Kit & Anotador Modular:** `CalmSelect.tsx` (`SelectDropdown`, `MultiSelectCheckboxDropdown`, `CalmCheckboxRow`); `CheckoutDartsPrompt.tsx` (1/2/3 dardos al cierre), `MatchScoreSheetTable.tsx` (planilla 2 columnas + `DARDOS` 3, 6, 9...), `ChallengePlayerPanel.tsx`, `ChallengeNotificationBanner.tsx`.
+- **Libs clave:** `site-config.ts` (SSR/OG + JSON-LD), `bracket-engine.ts` (KO, Doble Elim `de_gf_2`, `resolveCompetitorUnits`), `club-boards.ts` (`Diana 1..N` anti-colisión + `PATCH /api/torneos`), `player-badges.ts` + `tournament-honors.ts` + `player-filters.ts` (AVG oficial en 1ª partida, honores `1°/2°/3°`, Campeón Nacional transferible, récords `501 DO` Leg/Set y filtros), `portrait-cutout.ts`, `storage.ts`, `webrtc-room.ts`, `server-auth.ts`, `sound-effects.ts`.
 
 ## 3. Invariantes Vigentes de Arquitectura y UX (No Romper)
 1. **Calm Sport UI:** Prohibido anidar cajas neón multicolores o mostrar jerga técnica interna al usuario. Fondos oscuros sobrios (`#07090e` / `#0f1422`), bordes `border-slate-800`, un solo acento funcional y **revelación progresiva** (estilo N01).
@@ -44,8 +44,7 @@
 
 ## 4. Estado Actual & Próximos Pasos Prioritarios (Backlog Activo)
 > **Hoja de ruta detallada (1 etapa por sesión):** ver `Agent/PLAN_LIDERAZGO_MUNDIAL.md`.
-- [x] **Etapas 1–3:** Pack SEO + GEO + TWA; Centro de Entrenamiento (`/entrenamiento`, ámbito `TRAINING`); Dianas en Club (`Diana 1..N`, TV 32" y QR `/torneos/[id]/diana/[numero]`).
-- [ ] **Etapa 4A:** AVG real automático en 1ª partida oficial + columna aislada `TRAINING` + filtros (`Liga`, `Nivel`, `País`, `Provincia`, `Localidad`) + **Sistema de Insignias/Récords** (`180s App/Oficiales`, `100+`, `Mejor Leg/Set 501 DO`, `Campeón Nacional`, `Torneos` y `Podios`).
+- [x] **Etapas 1–4A:** Pack SEO + GEO + TWA; Centro de Entrenamiento (`/entrenamiento`, ámbito `TRAINING`); Dianas en Club (`Diana 1..N`, TV 32" y QR `/torneos/[id]/diana/[numero]`); AVG oficial automático desde 1ª partida + columna `TRAINING` + filtros escalables + Insignias/Récords (`501 DO` Leg/Set, `180s`, `Ton+`, `Campeón Nacional`, `Podios`) + padrón modular `/superadmin`.
 - [ ] **Etapa 4B:** **Bot Adaptativo 10 Niveles (`20–30` a `88–105 AVG`)** en `/entrenamiento` y `/anotador` + desmodalización `MatchGameSettings.tsx` + Anotador Offline-First + Multilenguaje (`ES / EN / PT-BR`).
 - [ ] **Etapa 5:** **Comercialización & Membresías** (`FOUNDER_LIFETIME` gratuita registrados actuales; nuevos: 14d gratis + 2 meses 50% OFF, luego `USD 5` o ARS en múltiplos de `$500`; *head* angosto en `/` sin tocar foco local MDQ/torneos + ruta dedicada `/membresia`).
 - [ ] **Etapa 6 (Final):** Lobby Mundial Abierto 1v1 en Vivo con matchmaking por AVG y filtro de cámara.

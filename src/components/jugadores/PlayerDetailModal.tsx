@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { UltimateDartsCardData, RecentHistoryItem } from '@/components/jugadores/UltimateDartsCard';
+import { PlayerDetailBadgesSection } from '@/components/jugadores/PlayerBadgesShowcase';
 import { getCountryFlag } from '@/lib/constants';
 import { 
   Trophy, 
@@ -27,6 +28,7 @@ type HistoryTabType = 'NATIONAL_LEAGUE' | 'LOCAL_LEAGUE' | 'STANDALONE_TOURNAMEN
 
 interface PlayerDetailModalProps {
   player: UltimateDartsCardData | null;
+  cohortPlayers?: UltimateDartsCardData[];
   isOpen: boolean;
   onClose: () => void;
   mode?: 'modal' | 'page';
@@ -35,6 +37,7 @@ interface PlayerDetailModalProps {
 
 export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
   player,
+  cohortPlayers,
   isOpen,
   onClose,
   mode = 'modal',
@@ -246,6 +249,11 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* ======================================================== */}
+        {/* VITRINA COMPLETA DE INSIGNIAS, RÉCORDS Y MEDALLERO 1°/2°/3° */}
+        {/* ======================================================== */}
+        <PlayerDetailBadgesSection player={player} cohort={cohortPlayers} />
 
         {/* ======================================================== */}
         {/* SECCIÓN 2: TORNEOS QUE GANÓ (TÍTULOS OFICIALES) */}

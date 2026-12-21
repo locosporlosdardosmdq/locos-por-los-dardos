@@ -16,6 +16,13 @@ export interface PlayerStats {
   count100Plus: number;
   count60Plus: number;
   bestLegDarts: number;
+  bestSetDarts?: number;
+}
+
+export interface PlayerPodiumCounts {
+  gold: number;
+  silver: number;
+  bronze: number;
 }
 
 export interface PlayerTournamentWin {
@@ -114,6 +121,8 @@ export interface PlayerHistoryMatchSummary {
   highFinishP2: number;
   bestLegP1: number;
   bestLegP2: number;
+  bestSetP1?: number;
+  bestSetP2?: number;
   count100sP1: number;
   count100sP2: number;
   count140sP1: number;
@@ -184,6 +193,9 @@ export interface PlayerProfile {
   stats: PlayerStats;
   scopedStats?: PlayerScopedStats;
   tournamentsWonList?: PlayerTournamentWin[];
+  podiumCounts?: PlayerPodiumCounts;
+  isReigningNationalChampion?: boolean;
+  reigningNationalTitle?: string;
   lastTournamentRank?: number;
   lastTournamentName?: string;
   lastTournamentDate?: string;

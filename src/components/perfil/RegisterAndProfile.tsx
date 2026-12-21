@@ -492,14 +492,21 @@ export const RegisterAndProfile: React.FC = () => {
     }
   };
 
-  const calculatedCategory = calculateCategory(estimatedAvg);
-  const categoryInfo = CATEGORY_DETAILS[selectedCategory || calculatedCategory];
+  const hasOfficialMatchesPlayed = (profile.stats?.matchesPlayed || 0) > 0 && (profile.stats?.overallAvg || 0) > 0;
+  const effectiveOfficialAvg = hasOfficialMatchesPlayed ? profile.stats.overallAvg : estimatedAvg;
+  const calculatedCategory = calculateCategory(effectiveOfficialAvg);
+  const categoryInfo = CATEGORY_DETAILS[hasOfficialMatchesPlayed ? calculatedCategory : (selectedCategory || calculatedCategory)];
 
-  // Cambio directo e interactivo de categoría al hacer click
+  // Cambio directo e interactivo de categoría al hacer click (solo antes de la 1ª partida oficial)
   const handleQuickCategoryChange = (newCat: PlayerCategory) => {
+    if (hasOfficialMatchesPlayed) {
+      setCategoryFeedback('Tu categoría oficial ahora se calcula automáticamente según tu AVG 501 en partidas reales.');
+      setTimeout(() => setCategoryFeedback(null), 3500);
+      return;
+    }
     setSelectedCategory(newCat);
     
-    // Si el usuario cambia la categoría, ajustar estimatedAvg de forma armónica
+    // Si el usuario cambia la categoría antes de debutar, ajustar estimatedAvg de forma armónica
     let newAvg = estimatedAvg;
     if (newCat === 'PRINCIPIANTE' && newAvg >= 40) newAvg = 38.0;
     if (newCat === 'INTERMEDIA' && (newAvg < 40 || newAvg >= 55)) newAvg = 48.0;
@@ -547,8 +554,8 @@ export const RegisterAndProfile: React.FC = () => {
       countryCode,
       province,
       city,
-      estimatedAvg,
-      category: selectedCategory || calculatedCategory,
+      estimatedAvg: hasOfficialMatchesPlayed ? profile.estimatedAvg : estimatedAvg,
+      category: hasOfficialMatchesPlayed ? calculateCategory(profile.stats.overallAvg) : (selectedCategory || calculatedCategory),
       bio,
       preferredDartWeight: preferredWeight,
       dartBrand: dartBrand.trim(),
@@ -1878,65 +1885,73 @@ export const RegisterAndProfile: React.FC = () => {
               </div>
             </div>
 
-            {/* SECCIÓN ESTIMACIÓN DE AVG AUTOMÁTICA EN VERDE DIANA */}
-            <div className="bg-[#14161f] border-2 border-[#00b853]/40 rounded-2xl p-5 space-y-4">
+            {/* SECCIÓN AVG OFICIAL AUTOMÁTICO O ESTIMACIÓN INICIAL */}
+            <div className="bg-[#0f1422] border border-slate-800 rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-                    <Target className="w-4 h-4 text-[#00b853]" />
-                    Promedio Estimado en 501 (AVG)
+                    <Target className="w-4 h-4 text-[#00e676]" />
+                    {hasOfficialMatchesPlayed ? 'AVG 501 Oficial Verificado' : 'Promedio Estimado Inicial en 501 (AVG)'}
                   </h4>
-                  <p className="text-xs text-[#b8ad98]">
-                    Ajusta tu promedio por visita para que el sistema asigne tu categoría automáticamente.
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {hasOfficialMatchesPlayed
+                      ? `Calculado automáticamente a partir de tus ${profile.stats.matchesPlayed} partidas oficiales disputadas.`
+                      : 'Ajusta tu promedio estimado inicial. Al jugar tu 1ª partida oficial será reemplazado automáticamente por tu AVG real.'}
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-4xl font-black text-[#00b853] font-mono">
-                    {estimatedAvg.toFixed(1)}
+                  <span className="text-4xl font-black text-[#00e676] font-mono">
+                    {effectiveOfficialAvg.toFixed(1)}
                   </span>
-                  <span className="text-xs text-[#b8ad98] block font-bold">Puntos / 3 dardos</span>
+                  <span className="text-xs text-slate-400 block font-bold">
+                    {hasOfficialMatchesPlayed ? 'AVG Real Oficial' : 'Puntos / 3 dardos'}
+                  </span>
                 </div>
               </div>
 
-              <input
-                type="range"
-                min="20"
-                max="100"
-                step="0.5"
-                value={estimatedAvg}
-                onChange={(e) => {
-                  const val = parseFloat(e.target.value);
-                  setEstimatedAvg(val);
-                  setSelectedCategory(calculateCategory(val));
-                }}
-                className="w-full accent-[#00b853] h-2 bg-[#242836] rounded-lg cursor-pointer"
-              />
+              {!hasOfficialMatchesPlayed && (
+                <>
+                  <input
+                    type="range"
+                    min="20"
+                    max="100"
+                    step="0.5"
+                    value={estimatedAvg}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      setEstimatedAvg(val);
+                      setSelectedCategory(calculateCategory(val));
+                    }}
+                    className="w-full accent-[#00e676] h-2 bg-slate-800 rounded-lg cursor-pointer"
+                  />
 
-              {/* Selección Manual de Categoría */}
-              <div className="space-y-2 pt-2 border-t border-[#313647]">
-                <span className="text-xs font-bold text-[#efe7d8] block uppercase">
-                  Seleccionar Categoría Oficial:
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(Object.keys(CATEGORY_DETAILS) as PlayerCategory[]).map((catKey) => {
-                    const isSelected = selectedCategory === catKey;
-                    return (
-                      <button
-                        key={catKey}
-                        type="button"
-                        onClick={() => handleQuickCategoryChange(catKey)}
-                        className={`p-2.5 rounded-xl text-xs font-black transition-all flex flex-col items-center justify-center gap-1 border ${
-                          isSelected
-                            ? 'bg-[#00e676] text-[#07090e] border-[#00e676] shadow-md shadow-[#00e676]/30 ring-2 ring-[#00e676]/50'
-                            : 'bg-[#14161f] text-slate-300 border-[#313647] hover:border-slate-500 hover:text-white'
-                        }`}
-                      >
-                        <span>{CATEGORY_DETAILS[catKey].label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                  {/* Selección Manual de Categoría (Solo antes de la 1ª partida oficial) */}
+                  <div className="space-y-2 pt-2 border-t border-slate-800">
+                    <span className="text-xs font-bold text-slate-300 block uppercase">
+                      Categoría Inicial Declarada:
+                    </span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {(Object.keys(CATEGORY_DETAILS) as PlayerCategory[]).map((catKey) => {
+                        const isSelected = selectedCategory === catKey;
+                        return (
+                          <button
+                            key={catKey}
+                            type="button"
+                            onClick={() => handleQuickCategoryChange(catKey)}
+                            className={`p-2.5 rounded-xl text-xs font-black transition-all flex flex-col items-center justify-center gap-1 border ${
+                              isSelected
+                                ? 'bg-[#00e676] text-[#07090e] border-[#00e676]'
+                                : 'bg-[#07090e] text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white'
+                            }`}
+                          >
+                            <span>{CATEGORY_DETAILS[catKey].label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="p-4 rounded-xl bg-[#1c1f2b] border border-[#313647] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>

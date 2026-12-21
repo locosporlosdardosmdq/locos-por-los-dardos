@@ -6,6 +6,7 @@ import {
   TrainingMotivationalMetrics,
   buildMotivationalMetrics,
   loadTrainingState,
+  syncTrainingStateToActiveProfile,
 } from '@/lib/training-storage';
 import { TrainingProgressPanel } from '@/components/entrenamiento/TrainingProgressPanel';
 import { ArrowRight, Target } from 'lucide-react';
@@ -18,6 +19,7 @@ export const TrainingProfileScopeCard: React.FC = () => {
   useEffect(() => {
     const refresh = () => setMetrics(buildMotivationalMetrics(loadTrainingState()));
     refresh();
+    syncTrainingStateToActiveProfile();
     window.addEventListener('lpld_training_updated', refresh);
     return () => window.removeEventListener('lpld_training_updated', refresh);
   }, []);

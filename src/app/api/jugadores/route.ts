@@ -2,11 +2,32 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
 import { PlayerProfile } from '@/lib/types';
 import { ICEMAN_CARD_DATA } from '@/lib/players-data';
-import { calculateAgeFromBirthDate } from '@/lib/constants';
+import { calculateAgeFromBirthDate, calculateCategory } from '@/lib/constants';
 import { isAuthorizedAdmin } from '@/lib/server-auth';
 import { applyMatchToPlayerProfile, sanitizeAndDeduplicateProfileMatches, SavedMatch } from '@/lib/storage';
+import { extractOfficialTournamentHonors, resolveOfficialAvgAndCategory } from '@/lib/player-badges';
 
 export const revalidate = 60;
+
+let playerStatsSchemaChecked = false;
+async function ensurePlayerStatsColumns(pool: any) {
+  if (playerStatsSchemaChecked) return;
+  playerStatsSchemaChecked = true;
+  try {
+    await pool.query(`ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS best_set_darts INTEGER DEFAULT 0;`);
+  } catch {
+    // Si el rol de conexión es solo-lectura o restringe DDL, respaldamos en players_scoped_stats_v1
+  }
+}
+
+function fastFnv1aHex(str: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
 
 // Mapeo de perfiles desde la base de datos PostgreSQL de Supabase
 export async function GET(request: NextRequest) {
@@ -16,6 +37,7 @@ export async function GET(request: NextRequest) {
     const includeAll = searchParams.get('all') === 'true' && isAdmin;
 
     const pool = getDbPool();
+    await ensurePlayerStatsColumns(pool);
     const query = `
       SELECT 
         p.id,
@@ -64,15 +86,21 @@ export async function GET(request: NextRequest) {
       LEFT JOIN users u ON p.user_id = u.id
       LEFT JOIN player_stats s ON p.user_id = s.user_id
       ${includeAll ? '' : "WHERE (p.status IS NULL OR p.status = 'ACTIVE')"}
-      ORDER BY COALESCE(s.overall_avg, p.initial_estimated_avg) DESC;
+      ORDER BY CASE WHEN COALESCE(s.matches_played, 0) > 0 AND COALESCE(s.overall_avg, 0) > 0 THEN s.overall_avg ELSE p.initial_estimated_avg END DESC NULLS LAST;
     `;
 
-    const [result, scopedRes] = await Promise.all([
+    const [result, scopedRes, completedTourneysRes] = await Promise.all([
       pool.query(query),
-      pool.query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`).catch(() => ({ rows: [] as any[] }))
+      pool.query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`).catch(() => ({ rows: [] as any[] })),
+      pool.query(`
+        SELECT id, title, tournament_type, status, start_date, end_date, created_at, data
+        FROM tournaments
+        WHERE status = 'COMPLETED' OR (data->>'status') = 'COMPLETED'
+        ORDER BY COALESCE(end_date, start_date, created_at) DESC;
+      `).catch(() => ({ rows: [] as any[] }))
     ]);
 
-    const scopedMap: Record<string, { scopedStats?: any; recentHistory?: any[] }> =
+    const scopedMap: Record<string, { scopedStats?: any; recentHistory?: any[]; bestSetDarts?: number; manualCategoryOverride?: any }> =
       (scopedRes.rows?.[0]?.data && typeof scopedRes.rows[0].data === 'object')
         ? scopedRes.rows[0].data
         : {};
@@ -99,6 +127,18 @@ export async function GET(request: NextRequest) {
 
       const playerId = row.id || row.user_id;
       const extended = scopedMap[playerId] || scopedMap[row.user_id] || (row.nickname ? scopedMap[row.nickname.toLowerCase()] : undefined) || {};
+      const matchesPlayed = parseInt(row.matches_played || '0', 10);
+      const declaredAvg = parseFloat(row.initial_estimated_avg || '45.0');
+      const dbOverallAvg = row.overall_avg ? parseFloat(row.overall_avg) : 0;
+      const { effectiveAvg, effectiveCategory } = resolveOfficialAvgAndCategory({
+        estimatedAvg: declaredAvg,
+        category: row.category || 'INTERMEDIA',
+        manualCategoryOverride: extended.manualCategoryOverride,
+        stats: {
+          matchesPlayed,
+          overallAvg: dbOverallAvg,
+        },
+      });
 
       const rawPlayer = {
         id: playerId,
@@ -117,8 +157,8 @@ export async function GET(request: NextRequest) {
           ? (row.photo_url || '/images/iceman-perfil.png') 
           : realPhoto,
         logoUrl: row.logo_url || (isIcemanRow ? '/logos/logo-iceman-card.png' : undefined),
-        estimatedAvg: parseFloat(row.initial_estimated_avg || '45.0'),
-        category: row.category || 'INTERMEDIA',
+        estimatedAvg: declaredAvg,
+        category: effectiveCategory,
         status: row.status || 'ACTIVE',
         isVerified: !!row.is_verified,
         bio: row.bio || '',
@@ -134,9 +174,9 @@ export async function GET(request: NextRequest) {
         scopedStats: extended.scopedStats || undefined,
         recentHistory: Array.isArray(extended.recentHistory) ? extended.recentHistory : [],
         stats: {
-          overallAvg: row.overall_avg ? parseFloat(row.overall_avg) : parseFloat(row.initial_estimated_avg || '45.0'),
-          first9Avg: row.first_9_avg ? parseFloat(row.first_9_avg) : parseFloat(row.initial_estimated_avg || '45.0'),
-          matchesPlayed: parseInt(row.matches_played || '0', 10),
+          overallAvg: effectiveAvg,
+          first9Avg: matchesPlayed > 0 && row.first_9_avg ? parseFloat(row.first_9_avg) : effectiveAvg,
+          matchesPlayed,
           matchesWon: parseInt(row.matches_won || '0', 10),
           legsPlayed: parseInt(row.legs_played || '0', 10),
           legsWon: parseInt(row.legs_won || '0', 10),
@@ -148,7 +188,8 @@ export async function GET(request: NextRequest) {
           count140Plus: parseInt(row.count_140_plus || '0', 10),
           count100Plus: parseInt(row.count_100_plus || '0', 10),
           count60Plus: parseInt(row.count_60_plus || '0', 10),
-          bestLegDarts: parseInt(row.best_leg_darts || '0', 10)
+          bestLegDarts: parseInt(row.best_leg_darts || '0', 10),
+          bestSetDarts: parseInt(String(extended.bestSetDarts ?? extended.scopedStats?.bestSetDarts ?? '0'), 10)
         }
       };
 
@@ -213,11 +254,58 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ success: true, players }, {
+    // Enriquecer jugadores con honores oficiales auditados desde la tabla de torneos completados
+    if (completedTourneysRes.rows && completedTourneysRes.rows.length > 0) {
+      const normalizedTourneys = completedTourneysRes.rows.map((tr: any) => ({
+        ...(tr.data || {}),
+        id: String(tr.id),
+        title: tr.data?.title || tr.title,
+        status: tr.data?.status || tr.status,
+        startDate: tr.data?.startDate || tr.start_date,
+        endDate: tr.data?.endDate || tr.end_date,
+        createdAt: tr.created_at,
+      }));
+      const honorsMap = extractOfficialTournamentHonors(normalizedTourneys, players);
+      players.forEach((pl: any) => {
+        const h = honorsMap.get(pl.id);
+        if (h) {
+          pl.tournamentsWonList = h.tournamentsWonList;
+          pl.podiumCounts = h.podiumCounts;
+          pl.isReigningNationalChampion = h.isReigningNationalChampion;
+          pl.reigningNationalTitle = h.reigningNationalTitle;
+          if (h.lastTournamentRank) {
+            pl.lastTournamentRank = h.lastTournamentRank;
+            pl.lastTournamentName = h.lastTournamentName;
+            pl.lastTournamentDate = h.lastTournamentDate;
+            pl.lastTournamentTrophy = h.lastTournamentTrophy;
+          }
+        }
+      });
+    }
+
+    const payloadObj = { success: true, players };
+    if (!includeAll) {
+      const etag = `W/"pl-${fastFnv1aHex(JSON.stringify(payloadObj))}"`;
+      if (request.headers.get('if-none-match') === etag) {
+        return new NextResponse(null, {
+          status: 304,
+          headers: {
+            ETag: etag,
+            'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+          },
+        });
+      }
+      return NextResponse.json(payloadObj, {
+        headers: {
+          ETag: etag,
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      });
+    }
+
+    return NextResponse.json(payloadObj, {
       headers: {
-        'Cache-Control': includeAll
-          ? 'private, no-cache, no-store, max-age=0'
-          : 'public, s-maxage=60, stale-while-revalidate=300'
+        'Cache-Control': 'private, no-cache, no-store, max-age=0'
       }
     });
   } catch (err: any) {
@@ -304,7 +392,7 @@ export async function POST(request: NextRequest) {
         pool.query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`).catch(() => ({ rows: [] as any[] }))
       ]);
 
-      const scopedMap: Record<string, { scopedStats?: any; recentHistory?: any[] }> =
+      const scopedMap: Record<string, { scopedStats?: any; recentHistory?: any[]; bestSetDarts?: number; manualCategoryOverride?: any }> =
         (scopedRes.rows?.[0]?.data && typeof scopedRes.rows[0].data === 'object')
           ? { ...scopedRes.rows[0].data }
           : {};
@@ -347,6 +435,7 @@ export async function POST(request: NextRequest) {
         const { updated, profile: newProf } = applyMatchToPlayerProfile(baseCleanProf, match);
         if ((cleaned || updated) && row.user_id) {
           const st = newProf.stats;
+          const recalculatedCat = existingExt.manualCategoryOverride || calculateCategory(st.overallAvg);
           await pool.query(
             `INSERT INTO player_stats (
               user_id, overall_avg, first_9_avg, matches_played, matches_won,
@@ -392,8 +481,26 @@ export async function POST(request: NextRequest) {
             ]
           );
 
+          // Recalcular automáticamente la categoría oficial en profiles desde la 1ª partida oficial
+          if (st.matchesPlayed > 0 && st.overallAvg > 0) {
+            await pool.query(
+              `UPDATE profiles SET category = $1, updated_at = NOW() WHERE id = $2;`,
+              [recalculatedCat, row.id]
+            ).catch(() => {});
+          }
+
+          const bestSetVal = st.bestSetDarts || existingExt.bestSetDarts || 0;
+          if (bestSetVal > 0) {
+            await pool.query(
+              `UPDATE player_stats SET best_set_darts = $1 WHERE user_id = $2;`,
+              [bestSetVal, row.user_id]
+            ).catch(() => {});
+          }
+
           scopedMap[playerId] = {
-            scopedStats: newProf.scopedStats,
+            ...existingExt,
+            bestSetDarts: bestSetVal,
+            scopedStats: { ...(newProf.scopedStats || {}), bestSetDarts: bestSetVal },
             recentHistory: newProf.recentHistory
           };
           if (row.nickname) {
@@ -482,8 +589,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const category = profile.category || 'INTERMEDIA';
+    // Consultar si el jugador ya registra partidas oficiales en DB para no sobrescribir su AVG oficial ni su categoría automática
+    const existingStatsRes = await pool
+      .query(`SELECT overall_avg, first_9_avg, matches_played FROM player_stats WHERE user_id = $1 LIMIT 1;`, [userId])
+      .catch(() => ({ rows: [] as any[] }));
+    const dbMatchesPlayed = parseInt(existingStatsRes.rows?.[0]?.matches_played || '0', 10);
+    const dbRealAvg = existingStatsRes.rows?.[0]?.overall_avg ? parseFloat(existingStatsRes.rows[0].overall_avg) : 0;
+    const hasOfficialDbStats = dbMatchesPlayed > 0 && dbRealAvg > 0;
+
     const estimatedAvg = profile.estimatedAvg || (profile.stats?.overallAvg) || 45.0;
+    const category = hasOfficialDbStats
+      ? calculateCategory(dbRealAvg)
+      : (profile.category || calculateCategory(estimatedAvg));
     const birthDate = profile.birthDate || null;
     const computedAge = profile.age || (birthDate ? calculateAgeFromBirthDate(birthDate) : null);
 
@@ -580,9 +697,9 @@ export async function POST(request: NextRequest) {
       profileId = newProf.rows[0].id;
     }
 
-    // 3. Upsert en tabla `player_stats`
+    // 3. Upsert en tabla `player_stats` (protegiendo métricas oficiales si ya disputó >= 1 partida en DB y el cliente envía stats vacías)
     const stats = profile.stats;
-    if (stats) {
+    if (stats && (!hasOfficialDbStats || (stats.matchesPlayed || 0) >= dbMatchesPlayed)) {
       await pool.query(
         `INSERT INTO player_stats (
           user_id, overall_avg, first_9_avg, matches_played, matches_won,
@@ -610,8 +727,8 @@ export async function POST(request: NextRequest) {
           updated_at = NOW();`,
         [
           userId,
-          stats.overallAvg || estimatedAvg,
-          stats.first9Avg || estimatedAvg,
+          (stats.matchesPlayed || 0) > 0 && stats.overallAvg ? stats.overallAvg : estimatedAvg,
+          (stats.matchesPlayed || 0) > 0 && stats.first9Avg ? stats.first9Avg : estimatedAvg,
           stats.matchesPlayed || 0,
           stats.matchesWon || 0,
           stats.legsPlayed || 0,
@@ -636,7 +753,8 @@ export async function POST(request: NextRequest) {
         const scopedMap: Record<string, any> = (scopedRes.rows?.[0]?.data && typeof scopedRes.rows[0].data === 'object') ? { ...scopedRes.rows[0].data } : {};
         const prevEntry = scopedMap[profileId] || scopedMap[nickname.toLowerCase()] || {};
         const nextEntry = {
-          scopedStats: profile.scopedStats || prevEntry.scopedStats || {},
+          ...prevEntry,
+          scopedStats: { ...(prevEntry.scopedStats || {}), ...(profile.scopedStats || {}) },
           recentHistory: Array.isArray(profile.recentHistory) && profile.recentHistory.length > 0 ? profile.recentHistory : (prevEntry.recentHistory || [])
         };
         scopedMap[profileId] = nextEntry;
@@ -765,6 +883,24 @@ export async function PATCH(request: NextRequest) {
       } catch (roleSyncErr: any) {
         console.warn('[API /api/jugadores PATCH] Warning syncing users.role:', roleSyncErr?.message);
       }
+    }
+
+    // Si Superadmin reasigna manualmente la categoría vía PATCH, registrar override explícito
+    if (category && isAuthorizedAdmin(request)) {
+      try {
+        const scRes = await pool
+          .query(`SELECT data FROM platform_settings WHERE key = 'players_scoped_stats_v1' LIMIT 1;`)
+          .catch(() => ({ rows: [] as any[] }));
+        const scMap: Record<string, any> =
+          scRes.rows?.[0]?.data && typeof scRes.rows[0].data === 'object' ? { ...scRes.rows[0].data } : {};
+        scMap[String(id)] = { ...(scMap[String(id)] || {}), manualCategoryOverride: category };
+        await pool.query(
+          `INSERT INTO platform_settings (key, data, updated_at)
+           VALUES ('players_scoped_stats_v1', $1, NOW())
+           ON CONFLICT (key) DO UPDATE SET data = $1, updated_at = NOW();`,
+          [JSON.stringify(scMap)]
+        );
+      } catch {}
     }
 
     return NextResponse.json({ success: true, message: 'Perfil actualizado exitosamente' });

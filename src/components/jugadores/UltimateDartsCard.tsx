@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Target, ArrowUpRight } from 'lucide-react';
 import { calculateCategory } from '@/lib/constants';
+import { PlayerCardFrontPins } from './PlayerBadgesShowcase';
+import { PlayerPodiumCounts } from '@/lib/types';
 
 export type HistoryCompetitionType = 'INDIVIDUAL' | 'STANDALONE_TOURNAMENT' | 'LOCAL_LEAGUE' | 'NATIONAL_LEAGUE' | 'TOURNAMENT' | 'LEAGUE';
 
@@ -46,6 +48,8 @@ export interface UltimateDartsCardData {
   matchesWon: number;
   matchesTotal: number;
   count180s: number;
+  count140Plus?: number;
+  count100Plus?: number;
   highestCheckout: number;
   isVerified?: boolean;
   majorTitle?: string;
@@ -53,6 +57,7 @@ export interface UltimateDartsCardData {
   dartBrand?: string;
   dartWeight?: number;
   bestLeg?: number;
+  bestSet?: number;
   nationalPoints?: number;
   nationalRank?: number;
   mdqLeaguePoints?: number;
@@ -60,6 +65,9 @@ export interface UltimateDartsCardData {
   presentialPoints?: number;
   presentialRank?: number;
   presentialPodiums?: string;
+  podiumCounts?: PlayerPodiumCounts;
+  isReigningNationalChampion?: boolean;
+  reigningNationalTitle?: string;
   lastTournamentRank?: number;
   lastTournamentName?: string;
   lastTournamentDate?: string;
@@ -77,6 +85,7 @@ export type RankingMode = 'AVG' | 'LIGA_ARG' | 'LIGA_MDQ' | 'PRESENCIAL_MDQ';
 
 interface UltimateDartsCardProps {
   player: UltimateDartsCardData;
+  cohortPlayers?: UltimateDartsCardData[];
   showActions?: boolean;
   rankingMode?: RankingMode;
   displayRank?: number;
@@ -399,6 +408,7 @@ export function formatCardPlayerName(rawName: string): string {
 
 export const UltimateDartsCard: React.FC<UltimateDartsCardProps> = ({
   player,
+  cohortPlayers,
   showActions = true,
   rankingMode,
   displayRank,
@@ -448,11 +458,12 @@ export const UltimateDartsCard: React.FC<UltimateDartsCardProps> = ({
     <div className="flex flex-col items-center group select-none w-full max-w-[290px]">
       {/* Contenedor SVG Escalable Vectorial Completo */}
       <div 
-        className="w-full aspect-[340/545] transition-all duration-300 transform group-hover:-translate-y-2 group-hover:scale-[1.02]"
+        className="relative w-full aspect-[340/545] transition-all duration-300 transform group-hover:-translate-y-2 group-hover:scale-[1.02]"
         style={{
           filter: `drop-shadow(0 15px 25px rgba(0,0,0,0.85)) drop-shadow(0 0 18px ${theme.borderGlow})`
         }}
       >
+        <PlayerCardFrontPins player={player} cohort={cohortPlayers} maxPins={3} />
         <svg 
           viewBox="0 0 340 545" 
           className="w-full h-full overflow-visible"

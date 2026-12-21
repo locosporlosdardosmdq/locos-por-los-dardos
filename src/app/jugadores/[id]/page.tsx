@@ -14,6 +14,7 @@ export default function JugadorFichaPage() {
   const id = params?.id ? decodeURIComponent(params.id) : '';
 
   const [player, setPlayer] = useState<UltimateDartsCardData | null>(null);
+  const [cohortPlayers, setCohortPlayers] = useState<UltimateDartsCardData[]>(CANONICAL_PLAYERS);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -30,6 +31,7 @@ export default function JugadorFichaPage() {
     const localProfile = getCurrentPlayerProfile(null);
     const seedList = [...CANONICAL_PLAYERS];
     if (localProfile) seedList.push(mapPlayerToCard(localProfile));
+    setCohortPlayers(seedList);
     const seedMatch = findMatch(seedList);
     if (seedMatch) {
       setPlayer(seedMatch);
@@ -42,6 +44,7 @@ export default function JugadorFichaPage() {
       .then((data) => {
         if (data?.players && Array.isArray(data.players)) {
           const mapped: UltimateDartsCardData[] = data.players.map(mapPlayerToCard);
+          setCohortPlayers(mapped);
           const cloudMatch = findMatch(mapped);
           if (cloudMatch) setPlayer(cloudMatch);
         }
@@ -77,6 +80,7 @@ export default function JugadorFichaPage() {
     <div className="w-full max-w-5xl mx-auto px-3 sm:px-6 py-4">
       <PlayerDetailModal
         player={player}
+        cohortPlayers={cohortPlayers}
         isOpen={true}
         mode="page"
         onClose={() => router.push('/jugadores')}

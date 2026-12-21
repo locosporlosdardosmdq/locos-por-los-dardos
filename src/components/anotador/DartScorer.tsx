@@ -7,7 +7,7 @@ import { CricketBoard } from './CricketBoard';
 import { MatchPdcStatsModal } from './MatchPdcStatsModal';
 import { MatchConfig } from '@/lib/types';
 import { USER_ICEMAN } from '@/lib/constants';
-import { saveCompletedMatch, getActiveMatchSession, clearActiveMatchSession, ActiveMatchSession, getCurrentPlayerProfile, reconcileSavedMatchesWithProfile } from '@/lib/storage';
+import { saveCompletedMatch, getActiveMatchSession, clearActiveMatchSession, ActiveMatchSession, getCurrentPlayerProfile, reconcileSavedMatchesWithProfile, computeBestSetDartsFromLegs } from '@/lib/storage';
 import { matchBroadcast } from '@/lib/broadcast';
 import { Play, Trash2, Clock } from 'lucide-react';
 
@@ -219,6 +219,16 @@ export const DartScorer: React.FC<DartScorerProps> = ({
       legsBreakdown: result.legsBreakdown
     };
 
+    const isOfficial501DO =
+      activeConfig.gameType === 'X01' &&
+      (activeConfig.startingScore || 501) === 501 &&
+      activeConfig.outMode === 'DOUBLE_OUT';
+
+    const bestSets501DO =
+      isOfficial501DO && activeConfig.distanceType === 'SETS'
+        ? computeBestSetDartsFromLegs(result.legsBreakdown, activeConfig.bestOfLegs || 3)
+        : [0, 0];
+
     setMatchStatsData(statsPayload);
 
     // Guardar en persistencia local y sincronizar estadísticas separadas por ámbito (Individual / Torneo / Liga Local / Liga Nacional)
@@ -235,6 +245,8 @@ export const DartScorer: React.FC<DartScorerProps> = ({
         finishedAt: result.finishedAt,
         gameType: (activeConfig.gameType === 'X01' ? 'X01' : 'CRICKET') as any,
         startingScore: activeConfig.startingScore || 501,
+        outMode: activeConfig.outMode,
+        distanceType: activeConfig.distanceType,
         isVsCpu: activeConfig.isVsCpu,
         cpuDifficulty: activeConfig.cpuDifficulty,
         competitionScope: activeConfig.competitionScope,
@@ -256,7 +268,8 @@ export const DartScorer: React.FC<DartScorerProps> = ({
             first9Avg: parseFloat(result.first9P1 || '0'),
             legsWon: statsPayload.legsP1,
             dartsThrown: result.totalDartsP1 || statsPayload.bestLegP1,
-            bestLegDarts: statsPayload.bestLegP1,
+            bestLegDarts: isOfficial501DO && statsPayload.bestLegP1 >= 9 ? statsPayload.bestLegP1 : 0,
+            bestSetDarts: bestSets501DO[0],
             highestCheckout: statsPayload.highFinishP1,
             checkoutAttempts: result.checkoutAttemptsP1,
             checkoutHits: result.checkoutHitsP1 ?? statsPayload.legsP1,
@@ -274,7 +287,8 @@ export const DartScorer: React.FC<DartScorerProps> = ({
             first9Avg: parseFloat(result.first9P2 || '0'),
             legsWon: statsPayload.legsP2,
             dartsThrown: result.totalDartsP2 || statsPayload.bestLegP2,
-            bestLegDarts: statsPayload.bestLegP2,
+            bestLegDarts: isOfficial501DO && statsPayload.bestLegP2 >= 9 ? statsPayload.bestLegP2 : 0,
+            bestSetDarts: bestSets501DO[1],
             highestCheckout: statsPayload.highFinishP2,
             checkoutAttempts: result.checkoutAttemptsP2,
             checkoutHits: result.checkoutHitsP2 ?? statsPayload.legsP2,

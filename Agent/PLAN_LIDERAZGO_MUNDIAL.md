@@ -33,7 +33,7 @@
 
 ---
 
-## Etapa 4A — Ranking Escalable, AVG Oficial Automático & Sistema de Insignias de Jugador
+## ✅ Etapa 4A (Completada) — Ranking Escalable, AVG Oficial Automático & Sistema de Insignias de Jugador
 - **AVG Oficial Automático desde la 1ª Partida + Métrica de Entrenamiento Visible:**
   - Al disputar la **1ª partida oficial**, el `overallAvg` real reemplaza automáticamente al AVG declarado al registrarse en todas las vistas (Ranking, Directorio, Perfil y Superadmin) y recalcula el nivel/categoría oficial en DB.
   - Sincronizar resumen liviano del ámbito `TRAINING` al perfil y exponer columna diferenciada de **Entrenamiento / Práctica** en la tabla general de jugadores (100% aislada del ordenamiento de `AVG 501 Oficial`).

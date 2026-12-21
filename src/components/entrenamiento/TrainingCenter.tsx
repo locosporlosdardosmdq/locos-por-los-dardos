@@ -7,6 +7,7 @@ import {
   TrainingMotivationalMetrics,
   buildMotivationalMetrics,
   loadTrainingState,
+  syncTrainingStateToActiveProfile,
 } from '@/lib/training-storage';
 import { isAppAudioMuted, setAppAudioMuted } from '@/lib/sound-effects';
 import { TrainingProgressPanel } from './TrainingProgressPanel';
@@ -50,6 +51,7 @@ export const TrainingCenter: React.FC = () => {
 
   useEffect(() => {
     refreshMetrics();
+    syncTrainingStateToActiveProfile();
     setMuted(isAppAudioMuted());
     const handleUpdate = () => refreshMetrics();
     window.addEventListener('lpld_training_updated', handleUpdate);

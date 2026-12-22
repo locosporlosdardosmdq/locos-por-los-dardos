@@ -23,9 +23,13 @@ interface TrainingProgressPanelProps {
 }
 
 const GAME_NAMES: Record<TrainingGameId, string> = {
+  WEEKLY_ROUTINE_45: 'Rutina 45 min',
   BOBS_27: "Bob's 27",
   CHECKOUT_121: 'Checkout 121',
   AROUND_CLOCK: 'Vuelta al Reloj',
+  SCORING_TARGET: '100 Dardos / Scoring',
+  CATCH_40: 'Catch 40 (61–100)',
+  HIGHSCORE: 'Highscore',
   ADAPTIVE_BOT: 'Bot Adaptativo',
 };
 
@@ -113,9 +117,16 @@ export const TrainingProgressPanel: React.FC<TrainingProgressPanelProps> = ({
             <TrendingUp className="w-4 h-4 text-[#00e676]" />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {(
               [
+                {
+                  id: 'SCORING_TARGET' as TrainingGameId,
+                  title: '100 al 20',
+                  unit: 'pts',
+                  data: metrics.scoring100,
+                  fmtAvg: (v: number) => `${Math.round(v)} pts`,
+                },
                 {
                   id: 'BOBS_27' as TrainingGameId,
                   title: "Bob's 27",
@@ -124,18 +135,25 @@ export const TrainingProgressPanel: React.FC<TrainingProgressPanelProps> = ({
                   fmtAvg: (v: number) => `${Math.round(v)} pts`,
                 },
                 {
+                  id: 'CATCH_40' as TrainingGameId,
+                  title: 'Catch 40',
+                  unit: 'pts',
+                  data: metrics.catch40,
+                  fmtAvg: (v: number) => `${Math.round(v)} pts`,
+                },
+                {
                   id: 'CHECKOUT_121' as TrainingGameId,
-                  title: 'Checkout 121',
+                  title: 'Juego 121',
                   unit: '',
                   data: metrics.checkout121,
                   fmtAvg: (v: number) => `${v.toFixed(1)}`,
                 },
                 {
-                  id: 'AROUND_CLOCK' as TrainingGameId,
-                  title: 'Vuelta al Reloj',
-                  unit: 'dardos',
-                  data: metrics.aroundClock,
-                  fmtAvg: (v: number) => `${v.toFixed(1)} d`,
+                  id: 'HIGHSCORE' as TrainingGameId,
+                  title: 'Highscore 7R',
+                  unit: 'pts',
+                  data: metrics.highscore7r,
+                  fmtAvg: (v: number) => `${Math.round(v)} pts`,
                 },
               ] as const
             ).map((card) => (

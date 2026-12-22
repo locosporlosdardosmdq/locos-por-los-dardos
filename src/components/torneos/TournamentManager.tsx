@@ -65,6 +65,7 @@ import {
 import { TournamentSpectatorLivePanel } from './TournamentSpectatorLivePanel';
 import { TournamentFormatAdvisor, TournamentFormatRecommendation } from './TournamentFormatAdvisor';
 import { DartScorer } from '@/components/anotador/DartScorer';
+import { SelectDropdown, CalmSelectOption } from '@/components/ui/CalmSelect';
 import { useI18n } from '@/lib/i18n';
 import { 
   Trophy, 
@@ -2756,10 +2757,10 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                     />
                   ) : (
                     <>
-                      {/* Header del Torneo con Paleta Diana */}
-                      <div className="bg-[#0f1422] border border-[#ef4444]/30 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                          <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-black border-2 border-[#ef4444] p-2 flex items-center justify-center flex-shrink-0 shadow-lg shadow-[#ef4444]/20">
+                      {/* Header del Torneo Calm Sport UI (sin bordes rojos ni exceso de botones) */}
+                      <div className="bg-[#0f1422] border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#07090e] border border-slate-800 p-2 flex items-center justify-center flex-shrink-0">
                             <Image
                               src={currentTournament.bannerImageUrl || '/logos/logo-mdq.png'}
                               alt={currentTournament.title}
@@ -2770,232 +2771,139 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
 
                           <div>
                             <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                                currentTournament.type === 'MIXTO'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                                  : currentTournament.type === 'PRESENCIAL'
-                                  ? 'bg-[#ef4444]/20 text-[#ef4444] border-[#ef4444]/30'
-                                  : 'bg-sky-500/20 text-sky-300 border-sky-500/30'
-                              }`}>
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#07090e] text-slate-300 border border-slate-800">
                                 {currentTournament.type === 'MIXTO' ? 'Mixto (Presencial / Online)' : currentTournament.type}
                               </span>
                               {(() => {
                                 const s = getTournamentStatusBadge(currentTournament.status);
                                 return (
-                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border whitespace-nowrap inline-flex items-center gap-1.5 ${s.className}`}>
+                                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider border whitespace-nowrap inline-flex items-center gap-1.5 ${s.className}`}>
                                     <span className="w-1.5 h-1.5 rounded-full bg-current flex-shrink-0" />
                                     <span>{s.label}</span>
                                   </span>
                                 );
                               })()}
+                              {copiedLinkType && copiedLinkType.endsWith(currentTournament.id) && (
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-[#00e676] border border-emerald-500/30">
+                                  ✓ Enlace copiado al portapapeles
+                                </span>
+                              )}
                             </div>
-                            <h2 className="text-xl sm:text-2xl font-black text-white tracking-wide">
+                            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
                               {currentTournament.title}
                             </h2>
                             <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                              <MapPin className="w-3.5 h-3.5 text-[#ef4444]" />
+                              <MapPin className="w-3.5 h-3.5 text-slate-400" />
                               <span>{currentTournament.venueName} • {currentTournament.city}, {currentTournament.province}</span>
                             </p>
                           </div>
                         </div>
 
-                        {/* Selector rápido y Acciones */}
-                        <div className="flex flex-wrap items-center gap-2">
-                          {/* Botón Copiar Link Inscripción */}
-                          <button
-                            type="button"
-                            onClick={(e) => handleCopyCustomLink('ENROLL', currentTournament, e)}
-                            className={`px-3 py-2 rounded-xl border font-black text-xs flex items-center gap-1.5 transition-all ${
-                              copiedLinkType === `ENROLL-${currentTournament.id}`
-                                ? 'bg-[#00e676] text-black border-[#00e676] shadow-md shadow-[#00e676]/30'
-                                : 'bg-[#111622] hover:bg-[#1a2234] text-slate-200 border-slate-700 hover:border-[#00e676]'
-                            }`}
-                            title="Copiar enlace para invitar a inscribirse"
-                          >
-                            {copiedLinkType === `ENROLL-${currentTournament.id}` ? (
-                              <>
-                                <Check className="w-4 h-4" />
-                                <span>¡Link Inscripción!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Share2 className="w-4 h-4 text-[#00e676]" />
-                                <span>Link Inscripción</span>
-                              </>
-                            )}
-                          </button>
-
-                          {/* Botón Copiar Link Espectador */}
-                          <button
-                            type="button"
-                            onClick={(e) => handleCopyCustomLink('SPECTATOR', currentTournament, e)}
-                            className={`px-3 py-2 rounded-xl border font-black text-xs flex items-center gap-1.5 transition-all ${
-                              copiedLinkType === `SPECTATOR-${currentTournament.id}`
-                                ? 'bg-blue-500 text-white border-blue-500 shadow-md shadow-blue-500/30'
-                                : 'bg-[#111622] hover:bg-[#1a2234] text-slate-300 border-slate-700 hover:border-blue-400'
-                            }`}
-                            title="Copiar enlace público de espectador en vivo"
-                          >
-                            {copiedLinkType === `SPECTATOR-${currentTournament.id}` ? (
-                              <>
-                                <Check className="w-4 h-4" />
-                                <span>¡Link Espectador!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Link2 className="w-4 h-4 text-blue-400" />
-                                <span className="hidden sm:inline">Espectadores</span>
-                              </>
-                            )}
-                          </button>
-
-                          {/* Botón Copiar Link Mesa de Control (solo para organizadores titulares, oculto dentro de modo Mesa) */}
-                          {isOwnerOrSystemAdmin(currentTournament) && !effectiveDeskMode && (
-                            <button
-                              type="button"
-                              onClick={(e) => handleCopyCustomLink('DESK', currentTournament, e)}
-                              className={`px-3 py-2 rounded-xl border font-black text-xs flex items-center gap-1.5 transition-all ${
-                                copiedLinkType === `DESK-${currentTournament.id}`
-                                  ? 'bg-amber-400 text-black border-amber-400 shadow-md shadow-amber-400/30'
-                                  : 'bg-[#111622] hover:bg-[#1a2234] text-amber-300 border-amber-500/40 hover:border-amber-400'
-                              }`}
-                              title="Copiar enlace con acceso operativo para Mesa de Control / Planilleros"
-                            >
-                              {copiedLinkType === `DESK-${currentTournament.id}` ? (
-                                <>
-                                  <Check className="w-4 h-4" />
-                                  <span>¡Link Mesa!</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Lock className="w-4 h-4 text-amber-400" />
-                                  <span className="hidden sm:inline">Mesa de Control</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-
-                          {/* Botón WhatsApp */}
-                          <a
-                            href={getWhatsAppShareUrl(currentTournament)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition-all"
-                            title="Enviar invitación por WhatsApp"
-                          >
-                            <MessageCircle className="w-4 h-4 text-emerald-400" />
-                            <span>WhatsApp</span>
-                          </a>
-
+                        {/* Acciones primarias sobrias + Desplegable de enlaces y herramientas */}
+                        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                           {currentTournament.status === 'REGISTRATION_OPEN' ? (
-                            <div className="flex items-center gap-1.5">
+                            <>
                               <button
                                 type="button"
                                 onClick={() => {
                                   const qs = activeDeskToken ? `?deskToken=${encodeURIComponent(activeDeskToken)}` : '';
                                   router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/inscripcion${qs}`);
                                 }}
-                                className="px-3.5 py-2 bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors"
+                                className="h-9 px-3.5 bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors"
                               >
-                                <Users className="w-4 h-4" />
+                                <Users className="w-3.5 h-3.5" />
                                 <span>+ {(isCurrentUserEnrolled || effectiveDeskMode) ? 'Acreditar jugador' : 'Inscribirme'}</span>
                               </button>
                               {isCurrentUserEnrolled && !effectiveDeskMode && (
                                 <button
                                   type="button"
                                   onClick={() => handleRemovePlayer(currentUser.id, currentUser.fullName)}
-                                  className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 font-bold rounded-xl text-xs flex items-center gap-1.5 border border-red-500/30 transition-all"
-                                  title="Darse de baja de este torneo"
+                                  className="h-9 px-3 bg-[#07090e] hover:bg-slate-800 text-rose-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                                 >
                                   <UserMinus className="w-3.5 h-3.5" />
-                                  <span className="hidden sm:inline">Darse de Baja</span>
+                                  <span>Darse de baja</span>
                                 </button>
                               )}
-                            </div>
+                            </>
                           ) : (
-                            <div className="px-3 py-2 bg-slate-800/80 border border-slate-700 text-slate-300 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-not-allowed">
-                              <Lock className="w-3.5 h-3.5 text-amber-400" />
-                              <span>Inscripción Cerrada ({currentTournament.status === 'IN_PROGRESS' ? 'En Sesión' : 'Finalizado'})</span>
+                            <div className="h-9 px-3 bg-[#07090e] border border-slate-800 text-slate-400 rounded-lg text-xs flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Inscripción cerrada</span>
                             </div>
                           )}
 
-                          {/* Controles operativos (Mesa + Admin): Poner en Sesión */}
                           {canManageTournament(currentTournament) && (
                             <button
                               type="button"
                               onClick={() => handleToggleTournamentSession(currentTournament)}
-                              className={`px-3 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 border transition-all ${
-                                currentTournament.status === 'REGISTRATION_OPEN'
-                                  ? 'bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border-amber-500/40 shadow-sm'
-                                  : 'bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border-emerald-500/40 shadow-sm'
-                              }`}
-                              title={
-                                currentTournament.status === 'REGISTRATION_OPEN'
-                                  ? 'Cerrar inscripciones e iniciar sesión del torneo (Nakka style)'
-                                  : 'Reabrir inscripciones si aún no se jugaron partidos'
-                              }
+                              className="h-9 px-3 rounded-lg bg-[#07090e] hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors"
                             >
                               {currentTournament.status === 'REGISTRATION_OPEN' ? (
                                 <>
-                                  <Lock className="w-4 h-4 text-amber-400" />
-                                  <span>Iniciar Sesión (Cerrar Cupo)</span>
+                                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                  <span>Iniciar sesión</span>
                                 </>
                               ) : (
                                 <>
-                                  <Unlock className="w-4 h-4 text-emerald-400" />
-                                  <span>Reabrir Inscripción</span>
+                                  <Unlock className="w-3.5 h-3.5 text-[#00e676]" />
+                                  <span>Reabrir cupo</span>
                                 </>
                               )}
                             </button>
                           )}
 
-                          {/* Controles estructurales exclusivos del Organizador / Superadmin (ocultos en Mesa de Control) */}
                           {isOwnerOrSystemAdmin(currentTournament) && !effectiveDeskMode && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/configuracion`)}
-                                className="px-3 py-2 bg-[#0f1422] hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
-                                title="Configuración del torneo"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                                <span>Configuración</span>
-                              </button>
-
-                              {/* Botón rápido para alternar formato Eliminación Simple vs Fase de Grupos */}
-                              {currentTournament.format === 'ROUND_ROBIN' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleTournamentFormat('SINGLE_ELIMINATION')}
-                                  className="px-3 py-2 bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/40 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition-all"
-                                  title="Cambiar formato a Eliminación Simple (Cuadro KO)"
-                                >
-                                  <Layers className="w-4 h-4 text-purple-400" />
-                                  <span>Pasar a KO Simple</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleTournamentFormat('ROUND_ROBIN')}
-                                  className="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition-all"
-                                  title="Cambiar formato a Fase de Grupos (Round Robin + Playoffs)"
-                                >
-                                  <Users className="w-4 h-4 text-emerald-400" />
-                                  <span>Cambiar a Fase de Grupos</span>
-                                </button>
-                              )}
-                            </>
+                            <button
+                              type="button"
+                              onClick={() => router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/configuracion`)}
+                              className="h-9 px-3 bg-[#07090e] hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Configuración</span>
+                            </button>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => setShowWebcamModal(true)}
-                            className="px-3 py-2 bg-[#111622] hover:bg-[#1a2234] text-slate-200 border border-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all"
-                            title="Configuración de Cámara"
-                          >
-                            <Video className="w-4 h-4 text-[#00e676]" />
-                            <span className="hidden sm:inline">Cámara</span>
-                          </button>
+                          <div className="w-full sm:w-56">
+                            <SelectDropdown
+                              size="sm"
+                              value=""
+                              placeholder="Enlaces y herramientas..."
+                              onChange={(action) => {
+                                if (action === 'COPY_ENROLL') handleCopyCustomLink('ENROLL', currentTournament);
+                                else if (action === 'COPY_SPECTATOR') handleCopyCustomLink('SPECTATOR', currentTournament);
+                                else if (action === 'COPY_DESK') handleCopyCustomLink('DESK', currentTournament);
+                                else if (action === 'WHATSAPP') {
+                                  window.open(getWhatsAppShareUrl(currentTournament), '_blank', 'noopener,noreferrer');
+                                } else if (action === 'CAMERA') {
+                                  setShowWebcamModal(true);
+                                } else if (action === 'TOGGLE_FORMAT') {
+                                  handleToggleTournamentFormat(
+                                    currentTournament.format === 'ROUND_ROBIN' ? 'SINGLE_ELIMINATION' : 'ROUND_ROBIN'
+                                  );
+                                }
+                              }}
+                              options={[
+                                { value: 'COPY_ENROLL', label: 'Copiar link de inscripción' },
+                                { value: 'COPY_SPECTATOR', label: 'Copiar link de espectadores' },
+                                ...(isOwnerOrSystemAdmin(currentTournament) && !effectiveDeskMode
+                                  ? [{ value: 'COPY_DESK', label: 'Copiar link Mesa de Control' }]
+                                  : []),
+                                { value: 'WHATSAPP', label: 'Compartir invitación por WhatsApp' },
+                                { value: 'CAMERA', label: 'Configurar cámara USB / móvil' },
+                                ...(isOwnerOrSystemAdmin(currentTournament) && !effectiveDeskMode
+                                  ? [
+                                      {
+                                        value: 'TOGGLE_FORMAT',
+                                        label:
+                                          currentTournament.format === 'ROUND_ROBIN'
+                                            ? 'Cambiar formato a Eliminación Simple'
+                                            : 'Cambiar formato a Fase de Grupos',
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
+                          </div>
                         </div>
                       </div>
 
@@ -3037,83 +2945,68 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                     onOpenTvView={handleOpenTvWindow}
                   />
 
-                  {/* Pestañas de Navegación del Torneo */}
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
-                      {currentTournament.format === 'ROUND_ROBIN' ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setTournamentSubTab('GROUPS')}
-                            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                              tournamentSubTab === 'GROUPS'
-                                ? 'bg-[#00e676] text-[#07090e] shadow-md shadow-[#00e676]/25'
-                                : 'bg-[#111622] text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                          >
-                            <Users className="w-3.5 h-3.5" />
-                            <span>Fase de Grupos (Zonas & Partidas)</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setTournamentSubTab('BRACKET')}
-                            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                              tournamentSubTab === 'BRACKET'
-                                ? 'bg-[#00e676] text-[#07090e] shadow-md shadow-[#00e676]/25'
-                                : 'bg-[#111622] text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                          >
-                            <Trophy className="w-3.5 h-3.5" />
-                            <span>Llave de Playoffs</span>
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setTournamentSubTab('BRACKET')}
-                          className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap ${
-                            tournamentSubTab === 'BRACKET'
-                              ? 'bg-[#00e676] text-[#07090e] shadow-md shadow-[#00e676]/25'
-                              : 'bg-[#111622] text-slate-400 hover:text-white border border-slate-800'
-                          }`}
-                        >
-                          Cuadro Eliminatorio (Brackets)
-                        </button>
-                      )}
-                      {!effectiveSpectatorMode && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setTournamentSubTab('PLAYERS')}
-                            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap ${
-                              tournamentSubTab === 'PLAYERS'
-                                ? 'bg-[#00e676] text-[#07090e] shadow-md shadow-[#00e676]/25'
-                                : 'bg-[#111622] text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                          >
-                            Inscriptos ({tournamentEnrolledList.length}/{currentTournament.maxParticipants})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setTournamentSubTab('LIVE_BOARD')}
-                            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                              tournamentSubTab === 'LIVE_BOARD'
-                                ? 'bg-[#ef4444] text-white shadow-md shadow-[#ef4444]/25'
-                                : 'bg-[#111622] text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-ping" />
-                            <span>Pantalla TV Club</span>
-                          </button>
-                        </>
-                      )}
+                  {/* Selector desplegable Calm UI para cambiar de sección del torneo sin saturar de pestañas */}
+                  <div className="bg-[#0f1422] border border-slate-800 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="w-full sm:w-80">
+                      <SelectDropdown
+                        size="sm"
+                        label="Sección activa del torneo"
+                        value={tournamentSubTab}
+                        onChange={(v) => setTournamentSubTab(v as any)}
+                        options={
+                          [
+                            ...(currentTournament.format === 'ROUND_ROBIN'
+                              ? [
+                                  {
+                                    value: 'GROUPS',
+                                    label: 'Fase de Grupos (Zonas y Partidas)',
+                                  },
+                                  {
+                                    value: 'BRACKET',
+                                    label: 'Llave de Playoffs (Eliminatoria)',
+                                  },
+                                ]
+                              : [
+                                  {
+                                    value: 'BRACKET',
+                                    label: 'Cuadro Eliminatorio (Llaves)',
+                                  },
+                                ]),
+                            ...(!effectiveSpectatorMode
+                              ? [
+                                  {
+                                    value: 'PLAYERS',
+                                    label: `Inscriptos (${tournamentEnrolledList.length}/${currentTournament.maxParticipants})`,
+                                  },
+                                  {
+                                    value: 'LIVE_BOARD',
+                                    label: 'Pantalla TV Club en Vivo',
+                                  },
+                                ]
+                              : []),
+                          ] as CalmSelectOption<string>[]
+                        }
+                      />
                     </div>
 
-                    <div className="hidden lg:flex items-center gap-3 text-xs text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <DollarSign className="w-3.5 h-3.5 text-[#00e676]" />
-                        Premio: <strong className="text-white">${currentTournament.prizePoolArs?.toLocaleString('es-AR')} ARS</strong>
-                      </span>
+                    <div className="flex items-center gap-3 text-xs text-slate-400">
+                      {(currentTournament.prizePoolArs ?? 0) > 0 && (
+                        <span className="flex items-center gap-1">
+                          <DollarSign className="w-3.5 h-3.5 text-[#00e676]" />
+                          Premio:{' '}
+                          <strong className="text-white">
+                            ${currentTournament.prizePoolArs?.toLocaleString('es-AR')} ARS
+                          </strong>
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleOpenTvWindow}
+                        className="h-9 px-3 rounded-lg bg-[#07090e] hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition"
+                      >
+                        <Tv className="w-3.5 h-3.5 text-[#00e676]" />
+                        <span>Proyectar TV 32&quot;</span>
+                      </button>
                     </div>
                   </div>
 
@@ -3213,6 +3106,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                       groupsCount={currentTournament.groupsCount || 2}
                       groupSizingMode={currentTournament.groupSizingMode}
                       playersPerGroup={currentTournament.playersPerGroup}
+                      maxParticipants={currentTournament.maxParticipants}
                       tournamentStatus={currentTournament.status}
                       qualifiersPerGroup={currentTournament.qualifiersPerGroup || 2}
                       enrolledPlayers={currentTournament.enrolledPlayers || []}

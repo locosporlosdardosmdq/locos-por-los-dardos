@@ -49,6 +49,9 @@ export interface TrainingScopedSummary {
   bobs27BestScore: number | null;
   checkout121BestTarget: number | null;
   aroundClockBestDarts: number | null;
+  scoring100BestPoints?: number | null;
+  catch40BestPoints?: number | null;
+  highscore7rBestScore?: number | null;
   highestBotLevelBeaten?: number | null;
   keyDoubles: Record<'D20' | 'D16' | 'D10' | 'D8' | 'BULL', TrainingKeyDoubleCounter>;
 }

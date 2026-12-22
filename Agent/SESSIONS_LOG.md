@@ -1,6 +1,12 @@
-﻿- **2026-12-21** Cámara: config/prueba colapsable antes de iniciar partida (CameraSetupCollapsible en MatchGameSettings) + apertura robusta de cámaras USB (src/lib/camera-stream.ts: deviceId exact, sin max, reintento sin audio) usada en X01Board y OnlineHardwareSettingsPanel. tsc OK.
-# Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
+﻿# Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
+
+## [Sesión 82] - 2026-12-22
+- **Objetivo:** Sumar a `/entrenamiento` los juegos estilo *My Dart Training* + **Rutina Semanal de 45 min** (4 hojas Excel), corregir el tope fijo de 3 jugadores en tablas de zonas (4 zonas × 4 jugadores) y aplicar estética *Calm Sport UI* con desplegables `CalmSelect` en torneos.
+- **Cambios:** Creados `ScoringTargetDrill.tsx` (100 al 20 / Cover Shot), `Catch40Drill.tsx` (61–100), `HighscoreDrill.tsx` (7/10/15R), `WeeklyRoutine45View.tsx`, `WeeklyProgressCyclePanel.tsx`, `Bobs27SheetCollapsible.tsx`, `training-routine-45m.ts`, `group-stage-engine.ts` y `TournamentZoneCard.tsx` (todos `< 350` líneas); ampliado `AroundTheClockDrill.tsx` a 6 modos/5 segmentos; corregido `distributeIntoZones` (`targetPlayersPerZone` en vez de `3`) y sincronizado `TournamentSettingsForm.tsx`; migrados selectores/herramientas de `TournamentGroupStage.tsx` y `TournamentManager.tsx` a `SelectDropdown` conservando colores de puntos en tablas.
+- **Estado:** `npx tsc --noEmit` OK (0 errores), `Agent/CONTEXT.md` `< 8 KB` verificado y push a `dev`.
+
+- **2026-12-21** Cámara: config/prueba colapsable antes de iniciar partida (CameraSetupCollapsible en MatchGameSettings) + apertura robusta de cámaras USB (src/lib/camera-stream.ts: deviceId exact, sin max, reintento sin audio) usada en X01Board y OnlineHardwareSettingsPanel. tsc OK.
 
 ## [Sesión 81] - 2026-12-21
 - **Objetivo:** Corregir de raíz el recorte visual de opciones al elegir cantidad de dianas (`ClubBoardsControlPanel`) y blindar todos los desplegables `CalmSelect` contra contenedores con `overflow-hidden` / `overflow-x-auto`.

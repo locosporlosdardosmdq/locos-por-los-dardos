@@ -22,6 +22,7 @@ import { ArrowLeft, Award, Bot, Check, Play, Plus, Volume2, VolumeX, X } from 'l
 interface AdaptiveBotDrillProps {
   highestBotLevelBeaten: number | null;
   onSessionSaved?: () => void;
+  presetBestOfLegs?: number;
 }
 
 interface QuickTrainingProfile {
@@ -42,6 +43,7 @@ const LEGS_OPTIONS = [
 export const AdaptiveBotDrill: React.FC<AdaptiveBotDrillProps> = ({
   highestBotLevelBeaten,
   onSessionSaved,
+  presetBestOfLegs,
 }) => {
   const { locale, t } = useI18n();
   const defaultLevel = useMemo<AdaptiveBotLevel>(() => {
@@ -51,7 +53,11 @@ export const AdaptiveBotDrill: React.FC<AdaptiveBotDrillProps> = ({
 
   const [botLevel, setBotLevel] = useState<AdaptiveBotLevel>(defaultLevel);
   const [startingScore, setStartingScore] = useState<301 | 501>(501);
-  const [bestOfLegs, setBestOfLegs] = useState<number>(3);
+  const [bestOfLegs, setBestOfLegs] = useState<number>(presetBestOfLegs || 3);
+
+  useEffect(() => {
+    if (presetBestOfLegs) setBestOfLegs(presetBestOfLegs);
+  }, [presetBestOfLegs]);
   const [doubleOut, setDoubleOut] = useState<boolean>(true);
   const [botAdaptive, setBotAdaptive] = useState<boolean>(true);
   const [voiceCaller, setVoiceCaller] = useState<boolean>(true);

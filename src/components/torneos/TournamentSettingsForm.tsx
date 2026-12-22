@@ -133,10 +133,11 @@ const GROUP_SIZING_MODE_OPTIONS: CalmSelectOption<'BY_ZONES' | 'BY_PLAYERS_PER_Z
 ];
 
 const PLAYERS_PER_GROUP_OPTIONS: CalmSelectOption<string>[] = [
-  { value: '3', label: 'Zonas de ~3 (3 partidos por zona)' },
-  { value: '4', label: 'Zonas de ~4 (6 partidos por zona • estándar)' },
-  { value: '5', label: 'Zonas de ~5 (10 partidos por zona)' },
-  { value: '6', label: 'Zonas de ~6 (15 partidos por zona)' },
+  { value: '3', label: '3 por zona (3 partidos por zona)' },
+  { value: '4', label: '4 por zona (6 partidos por zona • estándar)' },
+  { value: '5', label: '5 por zona (10 partidos por zona)' },
+  { value: '6', label: '6 por zona (15 partidos por zona)' },
+  { value: '8', label: '8 por zona (28 partidos por zona)' },
 ];
 
 const GROUPS_COUNT_OPTIONS: CalmSelectOption<string>[] = [
@@ -884,6 +885,10 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         playersPerGroup: format === 'ROUND_ROBIN' ? playersPerGroup : initialTournament.playersPerGroup,
         qualifiersPerGroup:
           format === 'ROUND_ROBIN' ? qualifiersPerGroup : initialTournament.qualifiersPerGroup,
+        groupStageData:
+          format === 'ROUND_ROBIN' && !initialTournament.groupStageData?.isDrawn
+            ? undefined
+            : initialTournament.groupStageData,
         isPaid,
         hasCashPrizes: isPaid ? hasCashPrizes : false,
         entryFeeArs: isPaid ? entryFeeArs : 0,
@@ -1218,7 +1223,7 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
             }}
             label="Fase de grupos (Round Robin + Playoffs)"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <SelectDropdown
                 size="sm"
                 label="Criterio de armado"
@@ -1227,23 +1232,35 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
                 options={GROUP_SIZING_MODE_OPTIONS}
               />
 
-              {groupSizingMode === 'BY_ZONES' ? (
+              {groupSizingMode === 'BY_ZONES' && (
                 <SelectDropdown
                   size="sm"
                   label="Cantidad de zonas"
                   value={String(groupsCount)}
-                  onChange={(v) => setGroupsCount(Number(v))}
+                  onChange={(v) => {
+                    const nextZones = Number(v);
+                    setGroupsCount(nextZones);
+                    const nextQuota = nextZones * playersPerGroup * (isDoubles ? 2 : 1);
+                    setMaxParticipants(Math.max(enrolledCount, nextQuota));
+                  }}
                   options={GROUPS_COUNT_OPTIONS}
                 />
-              ) : (
-                <SelectDropdown
-                  size="sm"
-                  label="Jugadores por zona"
-                  value={String(playersPerGroup)}
-                  onChange={(v) => setPlayersPerGroup(Number(v))}
-                  options={PLAYERS_PER_GROUP_OPTIONS}
-                />
               )}
+
+              <SelectDropdown
+                size="sm"
+                label={isDoubles ? 'Parejas por zona' : 'Jugadores por zona'}
+                value={String(playersPerGroup)}
+                onChange={(v) => {
+                  const nextPerZone = Number(v);
+                  setPlayersPerGroup(nextPerZone);
+                  if (groupSizingMode === 'BY_ZONES') {
+                    const nextQuota = groupsCount * nextPerZone * (isDoubles ? 2 : 1);
+                    setMaxParticipants(Math.max(enrolledCount, nextQuota));
+                  }
+                }}
+                options={PLAYERS_PER_GROUP_OPTIONS}
+              />
 
               <SelectDropdown
                 size="sm"
@@ -1256,7 +1273,17 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
                 size="sm"
                 label="Cupo total del torneo"
                 value={String(maxParticipants)}
-                onChange={(v) => setMaxParticipants(Math.max(enrolledCount, Number(v)))}
+                onChange={(v) => {
+                  const nextMax = Math.max(enrolledCount, Number(v));
+                  setMaxParticipants(nextMax);
+                  if (groupSizingMode === 'BY_ZONES' && groupsCount > 0) {
+                    const units = isDoubles ? Math.max(2, Math.floor(nextMax / 2)) : nextMax;
+                    const exactPerZone = Math.round(units / groupsCount);
+                    if ([3, 4, 5, 6, 8].includes(exactPerZone)) {
+                      setPlayersPerGroup(exactPerZone);
+                    }
+                  }
+                }}
                 options={quotaOptions}
               />
             </div>

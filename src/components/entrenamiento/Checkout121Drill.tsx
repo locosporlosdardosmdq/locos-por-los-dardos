@@ -25,11 +25,21 @@ const ROUND_LENGTH_OPTIONS = [
 
 const PURE_KEY_DOUBLE_BY_SCORE: Record<number, KeyDoubleKey> = { 40: 'D20', 32: 'D16', 20: 'D10', 16: 'D8', 50: 'BULL' };
 interface VisitSnapshot { remainingBefore: number; dartsLeftBefore: number; targetBefore: number; roundIndexBefore: number; }
-interface Checkout121DrillProps { onSessionSaved: () => void; }
+interface Checkout121DrillProps {
+  onSessionSaved: () => void;
+  presetRounds?: number;
+}
 
-export const Checkout121Drill: React.FC<Checkout121DrillProps> = ({ onSessionSaved }) => {
+export const Checkout121Drill: React.FC<Checkout121DrillProps> = ({
+  onSessionSaved,
+  presetRounds,
+}) => {
   const [startTargetStr, setStartTargetStr] = useState('121');
-  const [totalRoundsStr, setTotalRoundsStr] = useState('10');
+  const [totalRoundsStr, setTotalRoundsStr] = useState(String(presetRounds || 10));
+
+  React.useEffect(() => {
+    if (presetRounds) setTotalRoundsStr(String(presetRounds));
+  }, [presetRounds]);
 
   const [isRunning, setIsRunning] = useState(false);
   const [startedAtMs, setStartedAtMs] = useState(0);

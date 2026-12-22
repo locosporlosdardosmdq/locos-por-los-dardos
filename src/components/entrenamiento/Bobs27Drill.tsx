@@ -5,11 +5,13 @@ import { CalmCheckboxRow } from '@/components/ui/CalmSelect';
 import { SoundEngine } from '@/lib/sound-effects';
 import {
   KeyDoubleKey,
+  loadTrainingState,
   recordTrainingSession,
 } from '@/lib/training-storage';
 import { TrainingKeyDoubleCounter } from '@/lib/types';
 import { Play, Undo2 } from 'lucide-react';
 import { DrillSummaryBanner } from './DrillSummaryBanner';
+import { Bobs27SheetCollapsible } from './Bobs27SheetCollapsible';
 
 interface Bobs27Target {
   label: string;
@@ -67,6 +69,7 @@ export const Bobs27Drill: React.FC<Bobs27DrillProps> = ({
   const currentIndex = steps.length;
   const currentScore = steps.length > 0 ? steps[steps.length - 1].scoreAfter : 27;
   const currentTarget = BOBS27_TARGETS[currentIndex] || BOBS27_TARGETS[BOBS27_TARGETS.length - 1];
+  const pbBest = loadTrainingState().bobs27BestScore;
 
   const handleStart = () => {
     setSteps([]);
@@ -303,27 +306,32 @@ export const Bobs27Drill: React.FC<Bobs27DrillProps> = ({
             </div>
           </div>
 
-          {/* Botonera táctil directa de 1 toque en el oche */}
+          {/* Botonera táctil 2x2 estilo My Dart Training con sobriedad Calm UI */}
           <div>
-            <p className="text-xs text-slate-400 mb-2">
-              ¿Cuántos de tus 3 dardos entraron en <strong className="text-white">{currentTarget.label}</strong>?
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {([0, 1, 2, 3] as const).map((h) => {
+            <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span>
+                ¿Cuántos dardos entraron en <strong className="text-white">{currentTarget.label}</strong>?
+              </span>
+              <span>
+                Tu Mejor (PB): <strong className="text-slate-200 font-mono">{pbBest ?? '—'}</strong>
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {([1, 2, 3, 0] as const).map((h) => {
                 const delta = h === 0 ? -currentTarget.doublePoints : h * currentTarget.doublePoints;
                 return (
                   <button
                     key={h}
                     type="button"
                     onClick={() => handleRecordHits(h)}
-                    className={`py-4 px-3 rounded-xl border text-center transition active:scale-[0.98] ${
+                    className={`min-h-[108px] px-3 rounded-xl border text-center transition active:scale-[0.99] flex flex-col items-center justify-center ${
                       h === 0
-                        ? 'bg-[#07090e] border-slate-800 hover:border-slate-600 text-slate-200'
+                        ? 'bg-[#161015] border-rose-900/40 hover:border-rose-700/70 text-rose-200'
                         : 'bg-[#07090e] border-slate-700 hover:border-[#00e676] text-white'
                     }`}
                   >
-                    <span className="block text-xl font-black font-mono">
-                      {h} {h === 1 ? 'Dardo' : 'Dardos'}
+                    <span className="block text-2xl font-black font-mono">
+                      {h === 0 ? 'Sin acierto' : h}
                     </span>
                     <span
                       className={`block text-xs font-mono mt-1 ${
@@ -337,6 +345,12 @@ export const Bobs27Drill: React.FC<Bobs27DrillProps> = ({
               })}
             </div>
           </div>
+
+          <Bobs27SheetCollapsible
+            targets={BOBS27_TARGETS}
+            steps={steps}
+            currentIndex={currentIndex}
+          />
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-﻿# Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
+# Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
 ## [Sesión 82] - 2026-12-22

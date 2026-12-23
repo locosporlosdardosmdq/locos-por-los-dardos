@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 85] - 2026-12-23
+- **Objetivo:** Acreditación masiva por casillas en `/torneos/[id]/inscripcion` y jugador invitado con nombre libre, sin estadísticas.
+- **Cambios:** `MultiSelectCheckboxDropdown` + nuevos `TournamentGuestBatchField.tsx` y `TournamentPaymentTransferBox.tsx`; invitados `guest-*` / `isGuest` (ya no crean perfil en `/api/jugadores`); blindaje en `storage.ts` (`isExplicitGuestPlayer`), `RECORD_MATCH`, `DartScorer`, `club-boards.ts`, tabla de liga y `tournament-honors.ts`; badge "Invitado" en lista de inscriptos.
+- **Estado:** `npx tsc --noEmit` OK, push a `dev`.
+
 ## [Sesión 84] - 2026-12-23
 - **Objetivo:** Año duplicado (2027 2026) en el título del Gran Torneo y QR de dianas imprimibles en una sola hoja A4.
 - **Cambios:** `TournamentHeroBanner.tsx` y `GrandTournamentEnrollModal.tsx` solo agregan `heroSettings.year` si el título no trae ya un año; nueva ruta `/diana/carteles` (`BoardQrPrintSheet.tsx`, grilla 2x2 A4, `@page` sin márgenes, auto-print) abierta desde `ClubBoardsQrPosterSheet.tsx`.

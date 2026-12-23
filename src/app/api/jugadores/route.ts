@@ -358,7 +358,13 @@ export async function POST(request: NextRequest) {
     // Acción especial: Impactar resultado de partida oficial (Individual, Torneo Local, Liga Local o Liga Nacional) en ambos jugadores
     if (body.action === 'RECORD_MATCH' && body.match) {
       const rawMatch: SavedMatch = body.match;
-      if (rawMatch.isVsCpu || !Array.isArray(rawMatch.players) || rawMatch.players.length < 2) {
+      const allGuests =
+        Array.isArray(rawMatch.players) &&
+        rawMatch.players.length > 0 &&
+        rawMatch.players.every(
+          (p) => p?.isGuest === true || String(p?.id || '').trim().toLowerCase().startsWith('guest-')
+        );
+      if (rawMatch.isVsCpu || allGuests || !Array.isArray(rawMatch.players) || rawMatch.players.length < 2) {
         return NextResponse.json({ success: true, skipped: true });
       }
 

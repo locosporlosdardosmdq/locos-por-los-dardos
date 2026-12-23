@@ -767,10 +767,11 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
     ) || (currentUser.fullName?.toLowerCase() === playerData.name.toLowerCase() ? currentUser : null);
 
     const newPlayerItem = {
-      id: matchedProfile?.id || `enrolled-${Date.now()}`,
+      id: matchedProfile?.id || `guest-${Date.now()}`,
       name: matchedProfile?.fullName || playerData.name,
       nickname: matchedProfile?.nickname || playerData.name,
       avatarUrl: matchedProfile?.avatarUrl || '/logos/logo-mdq.png',
+      isGuest: !matchedProfile,
       seed: (currentTournament.enrolledPlayers?.length || 0) + 1,
       avg: matchedProfile?.estimatedAvg || 45,
       nationality: matchedProfile?.nationality || 'Argentina',
@@ -804,34 +805,6 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
       if (updatedTourney) saveTournamentToCloud(updatedTourney);
       return updated;
     });
-
-    // Si es un jugador nuevo ingresado por nombre personalizado, generar automáticamente su perfil federado en la nube (Opción C)
-    if (!matchedProfile && playerData.name.trim()) {
-      fetch('/api/jugadores', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          profile: {
-            fullName: playerData.name.trim(),
-            nickname: playerData.name.trim().split(' ')[0],
-            city: currentTournament.city || 'Mar del Plata',
-            province: currentTournament.province || 'Buenos Aires',
-            club: 'Darderos Mar del Plata',
-            estimatedAvg: 45.0,
-            category: 'INTERMEDIA',
-            role: 'PLAYER',
-            status: 'ACTIVE'
-          }
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.success && data.profile) {
-          setCommunityPlayers(prev => {
-            if (prev.some(p => p.id === data.profile.id)) return prev;
-            return [...prev, data.profile];
-          });
-        }
-      }).catch(err => console.warn('[Auto Player Creation Cloud Error]', err));
-    }
 
     setShowEnrollModal(false);
   };
@@ -1638,8 +1611,16 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
       isDoubles: Boolean(currentTournament?.isDoubles || currentTournament?.title.toLowerCase().includes('pareja') || currentTournament?.title.toLowerCase().includes('dupla')),
       isVsCpu: false,
       cpuDifficulty: 'MEDIUM',
-      player1: { id: match.player1Id, name: match.player1Name },
-      player2: { id: match.player2Id, name: match.player2Name },
+      player1: {
+        id: match.player1Id,
+        name: match.player1Name,
+        isGuest: String(match.player1Id || '').trim().toLowerCase().startsWith('guest-'),
+      },
+      player2: {
+        id: match.player2Id,
+        name: match.player2Name,
+        isGuest: String(match.player2Id || '').trim().toLowerCase().startsWith('guest-'),
+      },
       player1Name: match.player1Name,
       player2Name: match.player2Name,
       tournamentId: currentTournament.id,
@@ -1904,8 +1885,22 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
       isDoubles: Boolean(currentTournament?.isDoubles || currentTournament?.title.toLowerCase().includes('pareja') || currentTournament?.title.toLowerCase().includes('dupla')),
       isVsCpu: false,
       cpuDifficulty: 'MEDIUM',
-      player1: { id: match.player1.id, name: match.player1.name, avatarUrl: match.player1.avatarUrl },
-      player2: { id: match.player2.id, name: match.player2.name, avatarUrl: match.player2.avatarUrl },
+      player1: {
+        id: match.player1.id,
+        name: match.player1.name,
+        avatarUrl: match.player1.avatarUrl,
+        isGuest:
+          Boolean(match.player1.isGuest) ||
+          String(match.player1.id || '').trim().toLowerCase().startsWith('guest-'),
+      },
+      player2: {
+        id: match.player2.id,
+        name: match.player2.name,
+        avatarUrl: match.player2.avatarUrl,
+        isGuest:
+          Boolean(match.player2.isGuest) ||
+          String(match.player2.id || '').trim().toLowerCase().startsWith('guest-'),
+      },
       player1Name: match.player1.name,
       player2Name: match.player2.name,
       tournamentId: currentTournament.id,
@@ -2048,7 +2043,17 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
           if (lg.id !== targetLeagueId && lg.name !== currentTournament.leagueName) return lg;
           const updatedStandings = [...(lg.standings || [])];
 
-          const upsertStanding = (pInfo: { id: string; name: string }, isWin: boolean, matchAvg: number) => {
+          const upsertStanding = (
+            pInfo: { id: string; name: string; isGuest?: boolean },
+            isWin: boolean,
+            matchAvg: number
+          ) => {
+            if (
+              pInfo.isGuest ||
+              String(pInfo.id || '').trim().toLowerCase().startsWith('guest-')
+            ) {
+              return;
+            }
             const ptsEarned = (isWin ? 15 : 5) * mult;
             const idx = updatedStandings.findIndex(
               s => s.playerId === pInfo.id || s.playerName.toLowerCase() === pInfo.name.toLowerCase()
@@ -3137,7 +3142,10 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                           </p>
                         </div>
                         <button
-                          onClick={() => router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/inscripcion`)}
+                          onClick={() => {
+                            const qs = activeDeskToken ? `?deskToken=${encodeURIComponent(activeDeskToken)}` : '';
+                            router.push(`/torneos/${encodeURIComponent(currentTournament.id)}/inscripcion${qs}`);
+                          }}
                           className="px-3 py-1.5 rounded-lg bg-[#00e676] hover:bg-[#00c864] text-[#07090e] font-semibold text-xs transition-colors"
                         >
                           + Acreditar nuevo
@@ -3171,8 +3179,19 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
                                     {idx + 1}
                                   </div>
                                   <div className="min-w-0">
-                                    <div className="text-xs font-black text-white truncate">{p.name}</div>
-                                    <div className="text-[10px] text-slate-400 truncate">@{p.nickname} • AVG {p.avg}</div>
+                                    <div className="text-xs font-black text-white truncate flex items-center gap-1.5">
+                                      <span className="truncate">{p.name}</span>
+                                      {(p.isGuest || String(p.id || '').startsWith('guest-')) && (
+                                        <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-semibold text-slate-300 shrink-0">
+                                          Invitado
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[10px] text-slate-400 truncate">
+                                      {p.isGuest || String(p.id || '').startsWith('guest-')
+                                        ? 'Invitado • Sin estadísticas'
+                                        : `@${p.nickname} • AVG ${p.avg}`}
+                                    </div>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0">

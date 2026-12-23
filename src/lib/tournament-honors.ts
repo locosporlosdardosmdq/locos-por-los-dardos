@@ -44,11 +44,13 @@ export function extractOfficialTournamentHonors(
   };
 
   const matchPlayerIds = (slot: any, fallbackId?: string, fallbackName?: string): string[] => {
-    const candidates: Array<{ id?: string; name?: string }> = [];
+    const candidates: Array<{ id?: string; name?: string; isGuest?: boolean }> = [];
     if (slot) {
-      candidates.push({ id: slot.id, name: slot.name });
+      candidates.push({ id: slot.id, name: slot.name, isGuest: slot.isGuest });
       if (Array.isArray(slot.teamMembers)) {
-        slot.teamMembers.forEach((tm: any) => candidates.push({ id: tm.id, name: tm.name }));
+        slot.teamMembers.forEach((tm: any) =>
+          candidates.push({ id: tm.id, name: tm.name, isGuest: tm.isGuest })
+        );
       }
     } else if (fallbackId || fallbackName) {
       candidates.push({ id: fallbackId, name: fallbackName });
@@ -56,6 +58,9 @@ export function extractOfficialTournamentHonors(
 
     const matched = new Set<string>();
     for (const c of candidates) {
+      if (c.isGuest === true || (c.id && String(c.id).trim().toLowerCase().startsWith('guest-'))) {
+        continue;
+      }
       const cName = normToken(c.name);
       for (const pl of players) {
         if (c.id && pl.id === c.id) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Tournament, AssociationBankAccount, PlayerProfile } from '@/lib/types';
 import {
@@ -24,19 +24,13 @@ import {
 } from '@/lib/storage';
 import {
   SelectDropdown,
+  MultiSelectCheckboxDropdown,
   CalmCheckboxRow,
   CalmSelectOption,
 } from '@/components/ui/CalmSelect';
-import {
-  ArrowLeft,
-  Check,
-  Copy,
-  AlertTriangle,
-  MessageCircle,
-  UserPlus,
-} from 'lucide-react';
-
-const CUSTOM_PLAYER_VALUE = '__CUSTOM_GUEST__';
+import { TournamentGuestBatchField } from '@/components/torneos/TournamentGuestBatchField';
+import { TournamentPaymentTransferBox } from '@/components/torneos/TournamentPaymentTransferBox';
+import { ArrowLeft, Check, AlertTriangle, UserPlus, X } from 'lucide-react';
 
 export default function InscripcionTorneoPage() {
   const params = useParams<{ id: string }>();
@@ -52,9 +46,12 @@ export default function InscripcionTorneoPage() {
     getStoredAssociationBankAccount(DEFAULT_ASSOCIATION_BANK_ACCOUNT)
   );
 
-  // Selección de jugador mediante SelectDropdown con buscador
-  const [selectedPlayerId, setSelectedPlayerId] = useState<string>(currentUser.id || '');
-  const [customPlayerName, setCustomPlayerName] = useState<string>('');
+  // Selección múltiple de jugadores registrados + cola de invitados sin estadísticas
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
+  const didInitSelectionRef = useRef(false);
+  const [includeGuest, setIncludeGuest] = useState<boolean>(false);
+  const [draftGuestName, setDraftGuestName] = useState<string>('');
+  const [queuedGuestNames, setQueuedGuestNames] = useState<string[]>([]);
   const [useWebcam, setUseWebcam] = useState<boolean>(true);
 
   // Parejas y PIN
@@ -65,8 +62,14 @@ export default function InscripcionTorneoPage() {
   // Feedback inline sin alert()
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const deskQuerySuffix = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    const sp = new URLSearchParams(window.location.search);
+    const dt = sp.get('deskToken');
+    return dt ? `?deskToken=${encodeURIComponent(dt)}` : '';
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -74,11 +77,7 @@ export default function InscripcionTorneoPage() {
     const foundLocal = local.find((t: Tournament) => t.id === id || t.slug === id);
     if (foundLocal) {
       setTournament(foundLocal);
-      if (foundLocal.doublesPairingMode === 'PRE_FORMED') {
-        setPairingChoice('PRE_FORMED');
-      } else {
-        setPairingChoice('BLIND_DRAW');
-      }
+      setPairingChoice(foundLocal.doublesPairingMode === 'PRE_FORMED' ? 'PRE_FORMED' : 'BLIND_DRAW');
       setLoading(false);
     }
 
@@ -89,18 +88,14 @@ export default function InscripcionTorneoPage() {
           const foundCloud = cloud.find((t: Tournament) => t.id === id || t.slug === id);
           if (foundCloud) {
             setTournament(foundCloud);
-            if (foundCloud.doublesPairingMode === 'PRE_FORMED') {
-              setPairingChoice('PRE_FORMED');
-            }
+            if (foundCloud.doublesPairingMode === 'PRE_FORMED') setPairingChoice('PRE_FORMED');
           }
         }
       })
       .finally(() => setLoading(false));
 
     fetchRegisteredPlayersFromCloud().then((players) => {
-      if (players && players.length > 0) {
-        setAvailablePlayers(players);
-      }
+      if (players && players.length > 0) setAvailablePlayers(players);
     });
 
     fetchAssociationBankAccountFromCloud().then((cloudBank) => {
@@ -118,8 +113,21 @@ export default function InscripcionTorneoPage() {
     return { ids, names };
   }, [tournament]);
 
+  // Preseleccionar al usuario actual únicamente si aún no está inscripto y no opera desde Mesa de Control
+  useEffect(() => {
+    if (!tournament || didInitSelectionRef.current) return;
+    didInitSelectionRef.current = true;
+    const isDeskTokenMode = typeof window !== 'undefined' && window.location.search.includes('deskToken=');
+    const alreadyEnrolled =
+      (currentUser.id && enrolledIdsAndNames.ids.has(currentUser.id)) ||
+      (currentUser.fullName && enrolledIdsAndNames.names.has(currentUser.fullName.toLowerCase()));
+    if (!alreadyEnrolled && !isDeskTokenMode && currentUser.id) {
+      setSelectedPlayerIds([currentUser.id]);
+    }
+  }, [tournament, currentUser, enrolledIdsAndNames]);
+
   const playerOptions: CalmSelectOption<string>[] = useMemo(() => {
-    const opts: CalmSelectOption<string>[] = availablePlayers.map((p) => {
+    return availablePlayers.map((p) => {
       const alreadyIn =
         enrolledIdsAndNames.ids.has(p.id) ||
         (p.fullName ? enrolledIdsAndNames.names.has(p.fullName.toLowerCase()) : false);
@@ -131,25 +139,40 @@ export default function InscripcionTorneoPage() {
         disabled: alreadyIn,
       };
     });
-
-    opts.push({
-      value: CUSTOM_PLAYER_VALUE,
-      label: '+ Ingresar nuevo jugador o invitado manual...',
-      description: 'Crea e inscribe al competidor directamente en el padrón.',
-    });
-
-    return opts;
   }, [availablePlayers, enrolledIdsAndNames]);
 
+  const effectiveGuestNames = useMemo(() => {
+    if (!includeGuest) return [];
+    const list = [...queuedGuestNames];
+    const trimmedDraft = draftGuestName.trim();
+    if (trimmedDraft && !list.some((n) => n.toLowerCase() === trimmedDraft.toLowerCase())) {
+      list.push(trimmedDraft);
+    }
+    return list;
+  }, [includeGuest, queuedGuestNames, draftGuestName]);
+
+  const selectedProfiles = useMemo(() => {
+    return selectedPlayerIds
+      .map(
+        (pid) =>
+          availablePlayers.find((p) => p.id === pid) ||
+          (currentUser.id === pid ? currentUser : null)
+      )
+      .filter((p): p is PlayerProfile => Boolean(p));
+  }, [selectedPlayerIds, availablePlayers, currentUser]);
+
+  const totalPendingCount = selectedProfiles.length + effectiveGuestNames.length;
+
   const teammateOptions: CalmSelectOption<string>[] = useMemo(() => {
+    const excluded = new Set(selectedPlayerIds);
     return availablePlayers
-      .filter((p) => p.id !== selectedPlayerId)
+      .filter((p) => !excluded.has(p.id))
       .map((p) => ({
         value: p.id,
         label: `${p.fullName || p.nickname} (@${p.nickname})`,
         description: p.city || p.club,
       }));
-  }, [availablePlayers, selectedPlayerId]);
+  }, [availablePlayers, selectedPlayerIds]);
 
   const pairingModeOptions: CalmSelectOption<'PRE_FORMED' | 'BLIND_DRAW'>[] = useMemo(() => {
     const mode = tournament?.doublesPairingMode || 'BOTH';
@@ -158,108 +181,146 @@ export default function InscripcionTorneoPage() {
       list.push({
         value: 'BLIND_DRAW',
         label: 'Sorteo a ciegas (bolsa de sorteo)',
-        description: 'El sistema sorteará tu compañero entre los jugadores sin dupla.',
+        description: 'El sistema sorteará compañero entre los jugadores sin dupla.',
       });
     }
     if (mode === 'BOTH' || mode === 'PRE_FORMED') {
       list.push({
         value: 'PRE_FORMED',
         label: 'Pareja pre-armada (elegir compañero)',
-        description: 'Vincula directamente a tu compañero de equipo.',
+        description: 'Vincula directamente a los integrantes de la dupla.',
       });
     }
     return list;
   }, [tournament?.doublesPairingMode]);
 
-  const copyField = (text: string, key: string) => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedField(key);
-      setTimeout(() => setCopiedField(null), 2000);
+  const handleAddDraftGuest = () => {
+    const clean = draftGuestName.trim();
+    if (!clean) return;
+    if (enrolledIdsAndNames.names.has(clean.toLowerCase())) {
+      setErrorMessage(`"${clean}" ya figura inscripto en este torneo.`);
+      return;
     }
+    if (!queuedGuestNames.some((n) => n.toLowerCase() === clean.toLowerCase())) {
+      setQueuedGuestNames((prev) => [...prev, clean]);
+    }
+    setDraftGuestName('');
+    setErrorMessage(null);
   };
 
   const handleEnroll = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
-
     if (!tournament) return;
 
     if (tournament.status !== 'REGISTRATION_OPEN') {
       setErrorMessage('La inscripción de este torneo se encuentra cerrada.');
       return;
     }
-
     if (tournament.joinPasswordRequired && tournament.joinPasswordHash) {
       if (tournamentPinInput.trim() !== tournament.joinPasswordHash.trim()) {
         setErrorMessage('El PIN o contraseña del torneo es incorrecto.');
         return;
       }
     }
-
-    const isCustom = selectedPlayerId === CUSTOM_PLAYER_VALUE;
-    const matchedProfile = !isCustom
-      ? availablePlayers.find((p) => p.id === selectedPlayerId) ||
-        (currentUser.id === selectedPlayerId ? currentUser : null)
-      : null;
-
-    const resolvedName = isCustom
-      ? customPlayerName.trim()
-      : (matchedProfile?.fullName || matchedProfile?.nickname || '').trim();
-
-    if (!resolvedName) {
-      setErrorMessage('Selecciona un jugador registrado o escribe el nombre del invitado.');
+    if (totalPendingCount === 0) {
+      setErrorMessage('Marca al menos un jugador de la lista o ingresa un jugador invitado.');
+      return;
+    }
+    if (tournament.isDoubles && pairingChoice === 'PRE_FORMED' && totalPendingCount === 1 && !selectedTeammateId) {
+      setErrorMessage('Selecciona el compañero de dupla o elige Sorteo a ciegas.');
       return;
     }
 
     const currentEnrolled = tournament.enrolledPlayers || [];
-    if (
-      currentEnrolled.some(
-        (p) =>
-          (matchedProfile && p.id === matchedProfile.id) ||
-          p.name.toLowerCase() === resolvedName.toLowerCase()
-      )
-    ) {
-      setErrorMessage(`"${resolvedName}" ya está inscripto en este torneo.`);
-      return;
-    }
+    const seenNames = new Set(currentEnrolled.map((p) => p.name.toLowerCase()));
+    const seenIds = new Set(currentEnrolled.map((p) => p.id));
 
-    if (tournament.isDoubles && pairingChoice === 'PRE_FORMED' && !selectedTeammateId) {
-      setErrorMessage('Selecciona tu compañero de dupla o elige Sorteo a ciegas.');
-      return;
+    for (const prof of selectedProfiles) {
+      const pName = (prof.fullName || prof.nickname || '').trim();
+      if (seenIds.has(prof.id) || seenNames.has(pName.toLowerCase())) {
+        setErrorMessage(`"${pName}" ya está inscripto en este torneo.`);
+        return;
+      }
+    }
+    for (const gName of effectiveGuestNames) {
+      if (seenNames.has(gName.toLowerCase())) {
+        setErrorMessage(`El invitado "${gName}" ya coincide con un participante inscripto.`);
+        return;
+      }
     }
 
     setIsSubmitting(true);
-
-    const mate =
-      tournament.isDoubles && pairingChoice === 'PRE_FORMED' && selectedTeammateId
+    const nowTs = Date.now();
+    const nowIso = new Date(nowTs).toISOString();
+    const singleMate =
+      tournament.isDoubles && pairingChoice === 'PRE_FORMED' && totalPendingCount === 1 && selectedTeammateId
         ? availablePlayers.find((p) => p.id === selectedTeammateId)
         : undefined;
 
-    const newEnrolledItem = {
-      id: matchedProfile?.id || `enrolled-${Date.now()}`,
-      name: resolvedName,
-      nickname: matchedProfile?.nickname || resolvedName.split(' ')[0],
-      avatarUrl: matchedProfile?.avatarUrl || '/logos/logo-mdq.png',
-      seed: currentEnrolled.length + 1,
-      avg: matchedProfile?.estimatedAvg || 45,
-      nationality: matchedProfile?.nationality || 'Argentina',
-      countryCode: matchedProfile?.countryCode || 'AR',
-      enrolledAt: new Date().toISOString(),
-      teammateId: mate?.id,
-      teammateName: mate ? mate.fullName || mate.nickname : undefined,
-      pairingStatus: tournament.isDoubles
-        ? mate
-          ? ('CONFIRMED' as const)
-          : ('BLIND_DRAW' as const)
-        : undefined,
-    };
+    type EnrolledEntry = NonNullable<Tournament['enrolledPlayers']>[number];
+    const batchItems: EnrolledEntry[] = [];
 
+    selectedProfiles.forEach((prof, idx) => {
+      const resolvedName = (prof.fullName || prof.nickname || 'Jugador').trim();
+      batchItems.push({
+        id: prof.id,
+        name: resolvedName,
+        nickname: prof.nickname || resolvedName.split(' ')[0],
+        avatarUrl: prof.avatarUrl || '/logos/logo-mdq.png',
+        isGuest: false,
+        hasWebcam: tournament.type === 'ONLINE' || tournament.type === 'MIXTO' ? useWebcam : undefined,
+        seed: currentEnrolled.length + idx + 1,
+        avg: prof.estimatedAvg || 45,
+        nationality: prof.nationality || 'Argentina',
+        countryCode: prof.countryCode || 'AR',
+        enrolledAt: nowIso,
+      });
+    });
+
+    effectiveGuestNames.forEach((gName, gIdx) => {
+      batchItems.push({
+        id: `guest-${nowTs}-${gIdx + 1}`,
+        name: gName,
+        nickname: gName.split(' ')[0],
+        avatarUrl: '/logos/logo-mdq.png',
+        isGuest: true,
+        hasWebcam: tournament.type === 'ONLINE' || tournament.type === 'MIXTO' ? useWebcam : undefined,
+        seed: currentEnrolled.length + selectedProfiles.length + gIdx + 1,
+        avg: 45,
+        nationality: 'Argentina',
+        countryCode: 'AR',
+        enrolledAt: nowIso,
+      });
+    });
+
+    // Asignación de duplas cuando el torneo es por parejas
+    if (tournament.isDoubles) {
+      if (pairingChoice === 'PRE_FORMED' && batchItems.length === 1 && singleMate) {
+        batchItems[0].teammateId = singleMate.id;
+        batchItems[0].teammateName = singleMate.fullName || singleMate.nickname;
+        batchItems[0].pairingStatus = 'CONFIRMED';
+      } else if (pairingChoice === 'PRE_FORMED' && batchItems.length === 2) {
+        batchItems[0].teammateId = batchItems[1].id;
+        batchItems[0].teammateName = batchItems[1].name;
+        batchItems[0].pairingStatus = 'CONFIRMED';
+        batchItems[1].teammateId = batchItems[0].id;
+        batchItems[1].teammateName = batchItems[0].name;
+        batchItems[1].pairingStatus = 'CONFIRMED';
+      } else {
+        batchItems.forEach((item) => {
+          item.pairingStatus = 'BLIND_DRAW';
+        });
+      }
+    }
+
+    const nextEnrolled = [...currentEnrolled, ...batchItems];
     const updatedTourney: Tournament = {
       ...tournament,
-      enrolledPlayers: [...currentEnrolled, newEnrolledItem],
-      registeredCount: currentEnrolled.length + 1,
+      enrolledPlayers: nextEnrolled,
+      registeredCount: nextEnrolled.length,
+      maxParticipants: Math.max(tournament.maxParticipants || 16, nextEnrolled.length),
     };
 
     const stored = getStoredTournaments(MOCK_TOURNAMENTS);
@@ -270,41 +331,30 @@ export default function InscripcionTorneoPage() {
     saveStoredTournaments(nextList);
     await saveTournamentToCloud(updatedTourney);
 
-    // Si es un jugador nuevo ingresado manualmente, registrar su perfil federado básico
-    if (isCustom && resolvedName) {
-      fetch('/api/jugadores', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          profile: {
-            fullName: resolvedName,
-            nickname: resolvedName.split(' ')[0],
-            city: tournament.city || 'Mar del Plata',
-            province: tournament.province || 'Buenos Aires',
-            club: 'Darderos Mar del Plata',
-            estimatedAvg: 45.0,
-            category: 'INTERMEDIA',
-            role: 'PLAYER',
-            status: 'ACTIVE',
-          },
-        }),
-      }).catch(() => {});
-    }
-
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('lpld_tournaments_updated'));
     }
 
     setTournament(updatedTourney);
-    setCustomPlayerName('');
+    setSelectedPlayerIds([]);
+    setDraftGuestName('');
+    setQueuedGuestNames([]);
     setIsSubmitting(false);
-    setSuccessMessage(`Inscripción confirmada para ${resolvedName}.`);
+
+    const namesAdded = batchItems.map((b) => b.name);
+    setSuccessMessage(
+      batchItems.length === 1
+        ? `Acreditación confirmada para ${namesAdded[0]}.`
+        : `Se acreditaron ${batchItems.length} participantes en un solo paso (${namesAdded.slice(0, 3).join(', ')}${
+            namesAdded.length > 3 ? ` y ${namesAdded.length - 3} más` : ''
+          }).`
+    );
   };
 
   if (loading && !tournament) {
     return (
       <div className="max-w-2xl mx-auto p-8 text-center text-sm text-slate-400">
-        Cargando formulario de inscripción...
+        Cargando formulario de acreditación...
       </div>
     );
   }
@@ -324,31 +374,15 @@ export default function InscripcionTorneoPage() {
     );
   }
 
-  const isPaidTournament = tournament.isPaid !== false && (tournament.entryFeeArs || 0) > 0;
-  const entryFee = tournament.entryFeeArs || 0;
-  const enrolledCount = tournament.enrolledPlayers?.length || 0;
-
-  const selectedLabelName =
-    selectedPlayerId === CUSTOM_PLAYER_VALUE
-      ? customPlayerName || 'Jugador'
-      : availablePlayers.find((p) => p.id === selectedPlayerId)?.fullName ||
-        currentUser.fullName ||
-        'Jugador';
-
-  const whatsappUrl = `https://wa.me/${bankAccount.adminWhatsAppPhone}?text=${encodeURIComponent(
-    `Hola ${bankAccount.adminWhatsAppName}, envío comprobante de inscripción al torneo "${tournament.title}".\n• Jugador: ${selectedLabelName}\n• Monto: $${entryFee.toLocaleString('es-AR')} ARS`
-  )}`;
-
   const isDeskOrAdmin =
-    isUserAdmin(currentUser?.email) ||
-    (typeof window !== 'undefined' && window.location.search.includes('deskToken='));
+    isUserAdmin(currentUser?.email) || Boolean(deskQuerySuffix);
 
   if (membershipHydrated && !membershipStatus.hasFeatureAccess && !isDeskOrAdmin) {
     return (
       <div className="w-full max-w-2xl mx-auto px-3 sm:px-6 py-6 space-y-4">
         <button
           type="button"
-          onClick={() => router.push(`/torneos/${encodeURIComponent(tournament.id)}`)}
+          onClick={() => router.push(`/torneos/${encodeURIComponent(tournament.id)}${deskQuerySuffix}`)}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f1422] border border-slate-800 text-xs text-slate-300 hover:text-white"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -359,23 +393,26 @@ export default function InscripcionTorneoPage() {
     );
   }
 
+  const isPaidTournament = tournament.isPaid !== false && (tournament.entryFeeArs || 0) > 0;
+  const enrolledCount = tournament.enrolledPlayers?.length || 0;
+  const participantsSummary =
+    [...selectedProfiles.map((p) => p.fullName || p.nickname), ...effectiveGuestNames].join(', ') ||
+    currentUser.fullName ||
+    'Jugador';
+
   return (
     <div className="w-full max-w-2xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
-      {/* Cabecera limpia */}
       <header className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <button
           type="button"
-          onClick={() => router.push(`/torneos/${tournament.id}`)}
+          onClick={() => router.push(`/torneos/${encodeURIComponent(tournament.id)}${deskQuerySuffix}`)}
           className="px-3.5 py-2 rounded-lg bg-[#0f1422] hover:bg-slate-800 border border-slate-800 text-xs sm:text-sm font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Volver al torneo</span>
         </button>
-
         <div className="text-right min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-white truncate">
-            {tournament.title}
-          </h1>
+          <h1 className="text-sm sm:text-base font-bold text-white truncate">{tournament.title}</h1>
           <p className="text-xs text-slate-400">
             Inscriptos: {enrolledCount} / {tournament.maxParticipants}
           </p>
@@ -397,7 +434,7 @@ export default function InscripcionTorneoPage() {
           </div>
           <button
             type="button"
-            onClick={() => router.push(`/torneos/${tournament.id}`)}
+            onClick={() => router.push(`/torneos/${encodeURIComponent(tournament.id)}${deskQuerySuffix}`)}
             className="px-3 py-1 rounded bg-[#0f1422] border border-slate-700 text-xs text-white hover:bg-slate-800 flex-shrink-0"
           >
             Ver cuadro
@@ -411,52 +448,90 @@ export default function InscripcionTorneoPage() {
       >
         <section className="p-4 sm:p-6 space-y-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Acreditación de participante
+            Acreditación de participantes
           </h2>
 
-          <SelectDropdown
-            label="Jugador a inscribir"
-            value={selectedPlayerId}
-            onChange={setSelectedPlayerId}
+          <MultiSelectCheckboxDropdown
+            label="Jugadores registrados a acreditar"
+            hint="Marca las casillas de verificación para acreditar uno o varios jugadores en un solo paso."
+            values={selectedPlayerIds}
+            onChange={setSelectedPlayerIds}
             options={playerOptions}
+            placeholder="Seleccionar uno o varios jugadores..."
             searchable
             searchPlaceholder="Buscar por nombre o apodo..."
           />
 
-          {selectedPlayerId === CUSTOM_PLAYER_VALUE && (
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Nombre y apellido del jugador invitado *
-              </label>
-              <input
-                type="text"
-                value={customPlayerName}
-                onChange={(e) => setCustomPlayerName(e.target.value)}
-                placeholder="Ej: Juan Pérez"
-                autoFocus
-                className="w-full h-10 rounded-lg bg-[#0f1422] border border-slate-700 focus:border-slate-500 px-3.5 text-sm text-white placeholder-slate-500 focus:outline-none"
-              />
+          {selectedProfiles.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {selectedProfiles.map((prof) => (
+                <span
+                  key={prof.id}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0f1422] border border-slate-800 text-xs text-slate-200"
+                >
+                  <span className="truncate max-w-[190px]">{prof.fullName || prof.nickname}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedPlayerIds((prev) => prev.filter((item) => item !== prof.id))
+                    }
+                    className="text-slate-400 hover:text-white transition-colors"
+                    aria-label={`Quitar ${prof.fullName || prof.nickname}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
             </div>
           )}
 
-          {tournament.isDoubles && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <SelectDropdown
-                label="Modalidad de pareja"
-                value={pairingChoice}
-                onChange={setPairingChoice}
-                options={pairingModeOptions}
-              />
+          <TournamentGuestBatchField
+            enabled={includeGuest}
+            onToggleEnabled={(next) => {
+              setIncludeGuest(next);
+              if (!next) {
+                setDraftGuestName('');
+                setQueuedGuestNames([]);
+              }
+            }}
+            draftName={draftGuestName}
+            onDraftNameChange={setDraftGuestName}
+            queuedGuestNames={queuedGuestNames}
+            onAddDraftToQueue={handleAddDraftGuest}
+            onRemoveQueuedGuest={(name) =>
+              setQueuedGuestNames((prev) => prev.filter((item) => item !== name))
+            }
+          />
 
-              {pairingChoice === 'PRE_FORMED' && (
+          {tournament.isDoubles && (
+            <div className="space-y-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <SelectDropdown
-                  label="Compañero de dupla"
-                  value={selectedTeammateId}
-                  onChange={setSelectedTeammateId}
-                  options={teammateOptions}
-                  searchable
-                  placeholder="Elegir compañero..."
+                  label="Modalidad de pareja"
+                  value={pairingChoice}
+                  onChange={setPairingChoice}
+                  options={pairingModeOptions}
                 />
+                {pairingChoice === 'PRE_FORMED' && totalPendingCount <= 1 && (
+                  <SelectDropdown
+                    label="Compañero de dupla"
+                    value={selectedTeammateId}
+                    onChange={setSelectedTeammateId}
+                    options={teammateOptions}
+                    searchable
+                    placeholder="Elegir compañero..."
+                  />
+                )}
+              </div>
+              {pairingChoice === 'PRE_FORMED' && totalPendingCount === 2 && (
+                <p className="text-[11px] text-slate-400">
+                  Los 2 participantes seleccionados quedarán vinculados entre sí como dupla confirmada.
+                </p>
+              )}
+              {pairingChoice === 'PRE_FORMED' && totalPendingCount >= 3 && (
+                <p className="text-[11px] text-slate-400">
+                  Al acreditar 3 o más participantes juntos, ingresan a la bolsa de sorteo de parejas.
+                </p>
               )}
             </div>
           )}
@@ -486,78 +561,28 @@ export default function InscripcionTorneoPage() {
         </section>
 
         {isPaidTournament && (
-          <section className="p-4 sm:p-6 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Datos para transferencia de inscripción
-              </h2>
-              <span className="text-sm font-bold text-white">
-                ${entryFee.toLocaleString('es-AR')} ARS
-              </span>
-            </div>
-
-            <div className="rounded-lg bg-[#0f1422] border border-slate-800 divide-y divide-slate-800/80 text-xs">
-              <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-slate-400">Alias</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-slate-100">{bankAccount.alias}</span>
-                  <button
-                    type="button"
-                    onClick={() => copyField(bankAccount.alias, 'ALIAS')}
-                    className="text-slate-400 hover:text-white"
-                  >
-                    {copiedField === 'ALIAS' ? (
-                      <Check className="w-3.5 h-3.5 text-[#00e676]" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-              <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-slate-400">CBU / CVU</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-slate-100">{bankAccount.cbuCvu}</span>
-                  <button
-                    type="button"
-                    onClick={() => copyField(bankAccount.cbuCvu, 'CBU')}
-                    className="text-slate-400 hover:text-white"
-                  >
-                    {copiedField === 'CBU' ? (
-                      <Check className="w-3.5 h-3.5 text-[#00e676]" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-              <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-slate-400">Titular</span>
-                <span className="text-slate-200">{bankAccount.holderName}</span>
-              </div>
-            </div>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-xs text-slate-300 hover:text-white underline underline-offset-4"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-[#00e676]" />
-              <span>Enviar comprobante por WhatsApp a {bankAccount.adminWhatsAppName}</span>
-            </a>
-          </section>
+          <TournamentPaymentTransferBox
+            tournamentTitle={tournament.title}
+            entryFeeArs={tournament.entryFeeArs || 0}
+            participantsSummary={participantsSummary}
+            participantsCount={totalPendingCount}
+            bankAccount={bankAccount}
+          />
         )}
 
         <section className="p-4 sm:p-6">
           <button
             type="submit"
-            disabled={isSubmitting || tournament.status !== 'REGISTRATION_OPEN'}
+            disabled={isSubmitting || tournament.status !== 'REGISTRATION_OPEN' || totalPendingCount === 0}
             className="w-full h-11 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
           >
             <UserPlus className="w-4 h-4" />
             <span>
-              {isSubmitting ? 'Procesando inscripción...' : 'Confirmar inscripción al torneo'}
+              {isSubmitting
+                ? 'Procesando acreditación...'
+                : totalPendingCount > 1
+                ? `Confirmar acreditación (${totalPendingCount} participantes)`
+                : 'Confirmar acreditación al torneo'}
             </span>
           </button>
         </section>

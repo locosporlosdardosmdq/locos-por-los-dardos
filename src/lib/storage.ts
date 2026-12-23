@@ -50,6 +50,7 @@ export interface SavedMatchPlayer {
   id?: string;
   name: string;
   nickname?: string;
+  isGuest?: boolean;
   score: number;
   avg: number;
   first9Avg?: number;
@@ -204,8 +205,19 @@ function normalizeIdentityToken(str?: string): string {
     .trim();
 }
 
+export function isExplicitGuestPlayer(
+  mp?: { id?: string | null; isGuest?: boolean | null } | null
+): boolean {
+  if (!mp) return false;
+  if (mp.isGuest === true) return true;
+  const rawId = typeof mp.id === 'string' ? mp.id.trim().toLowerCase() : '';
+  return rawId.startsWith('guest-');
+}
+
 export function doesMatchPlayerBelongToProfile(mp: SavedMatchPlayer, profile: any): boolean {
   if (!mp || !profile) return false;
+  // Blindaje estricto: los jugadores invitados nunca acumulan ni contaminan estadísticas de perfiles registrados, aún con homonimia
+  if (isExplicitGuestPlayer(mp)) return false;
   if (mp.id && profile.id && mp.id === profile.id && mp.id !== 'p1-local' && mp.id !== 'p2-local') {
     return true;
   }

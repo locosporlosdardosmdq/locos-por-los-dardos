@@ -282,6 +282,9 @@ export const DartScorer: React.FC<DartScorerProps> = ({
             id: activeConfig.player1.id,
             name: activeConfig.player1.name,
             nickname: activeConfig.player1.nickname,
+            isGuest:
+              Boolean(activeConfig.player1.isGuest) ||
+              String(activeConfig.player1.id || '').trim().toLowerCase().startsWith('guest-'),
             score: statsPayload.highFinishP1,
             avg: parseFloat(result.avgP1 || '0'),
             first9Avg: parseFloat(result.first9P1 || '0'),
@@ -301,6 +304,9 @@ export const DartScorer: React.FC<DartScorerProps> = ({
             id: activeConfig.player2.id,
             name: activeConfig.player2.name,
             nickname: activeConfig.player2.nickname,
+            isGuest:
+              Boolean(activeConfig.player2.isGuest) ||
+              String(activeConfig.player2.id || '').trim().toLowerCase().startsWith('guest-'),
             score: statsPayload.highFinishP2,
             avg: parseFloat(result.avgP2 || '0'),
             first9Avg: parseFloat(result.first9P2 || '0'),

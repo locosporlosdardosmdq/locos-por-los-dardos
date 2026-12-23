@@ -284,6 +284,7 @@ export interface ParticipantPlayer {
   teammateId?: string;
   teammateName?: string;
   teammateNickname?: string;
+  isGuest?: boolean;
   isBot?: boolean;
   botAvg?: number;
   botLevel?: AdaptiveBotLevel;
@@ -416,19 +417,21 @@ export interface TournamentBracketMatch {
     id: string;
     name: string;
     avatarUrl: string;
+    isGuest?: boolean;
     seed?: number;
     nationality?: string;
     countryCode?: string;
-    teamMembers?: Array<{ id: string; name: string; avatarUrl?: string }>;
+    teamMembers?: Array<{ id: string; name: string; avatarUrl?: string; isGuest?: boolean }>;
   };
   player2?: {
     id: string;
     name: string;
     avatarUrl: string;
+    isGuest?: boolean;
     seed?: number;
     nationality?: string;
     countryCode?: string;
-    teamMembers?: Array<{ id: string; name: string; avatarUrl?: string }>;
+    teamMembers?: Array<{ id: string; name: string; avatarUrl?: string; isGuest?: boolean }>;
   };
   scoreP1: number;
   scoreP2: number;
@@ -594,6 +597,7 @@ export interface Tournament {
     countryCode?: string;
     avg?: number;
     hasWebcam?: boolean;
+    isGuest?: boolean;
     isBye?: boolean;
     enrolledAt?: string;
     teammateId?: string;

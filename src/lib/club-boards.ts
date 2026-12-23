@@ -569,11 +569,13 @@ export function buildMatchConfigForClubBoard(
       id: match.player1.id,
       name: match.player1.name,
       avatarUrl: match.player1.avatarUrl || '/logos/logo-mdq.png',
+      isGuest: String(match.player1.id || '').trim().toLowerCase().startsWith('guest-'),
     },
     player2: {
       id: match.player2.id,
       name: match.player2.name,
       avatarUrl: match.player2.avatarUrl || '/logos/logo-mdq.png',
+      isGuest: String(match.player2.id || '').trim().toLowerCase().startsWith('guest-'),
     },
     player1Name: match.player1.name,
     player2Name: match.player2.name,

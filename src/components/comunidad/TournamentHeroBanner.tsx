@@ -144,7 +144,7 @@ export const TournamentHeroBanner: React.FC = () => {
               {(() => {
                 const rawTitle = heroSettings.title || '';
                 const city = heroSettings.highlightCity || '';
-                const year = heroSettings.year || '';
+                const year = /\b(19|20)\d{2}\b/.test(`${rawTitle} ${city}`) ? '' : (heroSettings.year || '');
 
                 if (city && rawTitle.toLowerCase().includes(city.toLowerCase())) {
                   const regex = new RegExp(`(${city})`, 'gi');
@@ -158,7 +158,7 @@ export const TournamentHeroBanner: React.FC = () => {
                           part
                         )
                       )}
-                      {year && !rawTitle.includes(year) ? ` ${year}` : ''}
+                      {year ? ` ${year}` : ''}
                     </>
                   );
                 }

@@ -66,12 +66,19 @@ export const ClubBoardsQrPosterSheet: React.FC<ClubBoardsQrPosterSheetProps> = (
         <button
           type="button"
           onClick={() => {
-            if (typeof window !== 'undefined') window.print();
+            if (typeof window === 'undefined') return;
+            const qs = new URLSearchParams({
+              n: String(Math.min(4, Math.max(1, boardStates.length))),
+              slug: cleanSlug,
+              venue: venueName || 'Locos por los Dardos',
+            });
+            if (lockToSingleTournament) qs.set('tid', tournamentId);
+            window.open(`/diana/carteles?${qs.toString()}`, '_blank');
           }}
           className="px-3 py-1.5 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-xs font-black text-[#07090e] flex items-center gap-1.5"
         >
           <Printer className="w-3.5 h-3.5" />
-          <span>Imprimir carteles QR</span>
+          <span>Imprimir carteles QR (A4)</span>
         </button>
       </div>
 

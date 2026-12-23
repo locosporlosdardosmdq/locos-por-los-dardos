@@ -461,7 +461,7 @@ Adjunto a continuación el comprobante de pago para la acreditación oficial. ¡
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-0.5">
-                {heroSettings.title} {heroSettings.highlightCity} {heroSettings.year}
+                {heroSettings.title} {heroSettings.highlightCity} {/\b(19|20)\d{2}\b/.test(`${heroSettings.title} ${heroSettings.highlightCity}`) ? '' : heroSettings.year}
               </h2>
               <p className="text-xs text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                 <span className="flex items-center gap-1">

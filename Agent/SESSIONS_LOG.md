@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 84] - 2026-12-23
+- **Objetivo:** Año duplicado (2027 2026) en el título del Gran Torneo y QR de dianas imprimibles en una sola hoja A4.
+- **Cambios:** `TournamentHeroBanner.tsx` y `GrandTournamentEnrollModal.tsx` solo agregan `heroSettings.year` si el título no trae ya un año; nueva ruta `/diana/carteles` (`BoardQrPrintSheet.tsx`, grilla 2x2 A4, `@page` sin márgenes, auto-print) abierta desde `ClubBoardsQrPosterSheet.tsx`.
+- **Estado:** `npx tsc --noEmit` OK, push a `dev`.
+
 ## [Sesión 83] - 2026-12-23
 - **Objetivo:** Resolver filtración de foto y logo de `ICEMAN` en perfiles de otros jugadores (ej. Gabriel Rubio / `ZEUS`, Víctor Albaitero / `CARPO`) y habilitar el borrado real de foto en PostgreSQL.
 - **Cambios:** Creado `src/lib/player-media.ts` (`isIcemanIdentity`, `sanitizePlayerMedia`, `resolveSafePlayerAvatar`); eliminado fallback `/images/iceman-perfil.png` en `/api/auth`, `DartScorer`, `MatchGameSettings`, `OnlineRoomModal`, `TournamentManager`, `TournamentSettingsForm` y `SuperadminPlayerRow`; corregido `COALESCE` en `POST /api/jugadores` para soportar `clearPhoto` y limpiar assets ajenos; auto-saneamiento de `localStorage` en `storage.ts` y `RegisterAndProfile.tsx` + blindaje en `UltimateDartsCard.tsx` y `PlayerDirectory.tsx`; saneadas filas contaminadas en Supabase `profiles`.

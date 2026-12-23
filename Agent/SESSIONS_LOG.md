@@ -1,6 +1,12 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 86] - 2026-12-23
+- **Objetivo:** Torneo "Fin de Año 2026" mostraba 4 zonas aunque la config decía 3 zonas / hasta 5 por zona.
+- **Causa:** el sorteo guardado (`groupStageData.isDrawn`) tenía prioridad sobre la configuración y nunca se regeneraba.
+- **Cambios:** `hasPlayedGroupMatches` en `group-stage-engine.ts`; `TournamentSettingsForm.tsx` descarta el sorteo si cambió la config de zonas y no hay cruces jugados; `TournamentGroupStage.tsx` re-distribuye automáticamente un sorteo obsoleto sin partidos jugados.
+- **Estado:** `npx tsc --noEmit` OK, push a `dev`.
+
 ## [Sesión 85] - 2026-12-23
 - **Objetivo:** Acreditación masiva por casillas en `/torneos/[id]/inscripcion` y jugador invitado con nombre libre, sin estadísticas.
 - **Cambios:** `MultiSelectCheckboxDropdown` + nuevos `TournamentGuestBatchField.tsx` y `TournamentPaymentTransferBox.tsx`; invitados `guest-*` / `isGuest` (ya no crean perfil en `/api/jugadores`); blindaje en `storage.ts` (`isExplicitGuestPlayer`), `RECORD_MATCH`, `DartScorer`, `club-boards.ts`, tabla de liga y `tournament-honors.ts`; badge "Invitado" en lista de inscriptos.

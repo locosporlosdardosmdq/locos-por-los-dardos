@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { hasPlayedGroupMatches } from '@/lib/group-stage-engine';
 import {
   Tournament,
   TournamentFormat,
@@ -886,8 +887,16 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         playersPerGroup: format === 'ROUND_ROBIN' ? playersPerGroup : initialTournament.playersPerGroup,
         qualifiersPerGroup:
           format === 'ROUND_ROBIN' ? qualifiersPerGroup : initialTournament.qualifiersPerGroup,
+        // Si cambió la configuración de zonas y aún no se jugó ningún cruce, descartar el sorteo previo
+        // para que las zonas se regeneren con la nueva configuración (evita zonas "fantasma" obsoletas).
         groupStageData:
-          format === 'ROUND_ROBIN' && !initialTournament.groupStageData?.isDrawn
+          format === 'ROUND_ROBIN' &&
+          (!initialTournament.groupStageData?.isDrawn ||
+            (!hasPlayedGroupMatches(initialTournament.groupStageData?.zonesState) &&
+              (groupsCount !== initialTournament.groupsCount ||
+                groupSizingMode !== initialTournament.groupSizingMode ||
+                playersPerGroup !== initialTournament.playersPerGroup ||
+                maxParticipants !== initialTournament.maxParticipants)))
             ? undefined
             : initialTournament.groupStageData,
         isPaid,

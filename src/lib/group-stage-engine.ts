@@ -178,6 +178,16 @@ export function distributeIntoZones(
   return state;
 }
 
+/** Indica si algún partido de zona ya fue jugado o tiene resultado cargado. */
+export function hasPlayedGroupMatches(zonesState?: Record<number, ZoneData> | null): boolean {
+  if (!zonesState) return false;
+  return Object.values(zonesState).some((z) =>
+    (z?.matches || []).some(
+      (m: any) => m.status === 'FINISHED' || m.status === 'LIVE' || (m.scoreP1 || 0) > 0 || (m.scoreP2 || 0) > 0
+    )
+  );
+}
+
 export function generatePlayoffCrossMatches(
   zoneRankings: Record<number, GroupPlayer[]>,
   totalZones: number,

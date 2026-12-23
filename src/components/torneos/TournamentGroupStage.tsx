@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { SelectDropdown, CalmSelectOption } from '@/components/ui/CalmSelect';
 import { MatchDispatcherModal } from './MatchDispatcherModal';
 import { TournamentZoneCard } from './TournamentZoneCard';
@@ -12,6 +12,7 @@ import {
   ZoneData,
   buildPairsFromEnrolled,
   distributeIntoZones,
+  hasPlayedGroupMatches,
   generatePlayoffCrossMatches,
   sortZoneStandings,
 } from '@/lib/group-stage-engine';
@@ -172,6 +173,42 @@ export const TournamentGroupStage: React.FC<TournamentGroupStageProps> = ({
     computedDynamicZones,
     tournamentStatus,
     targetPlayersPerZone,
+  ]);
+
+  // Si el sorteo guardado quedó obsoleto respecto de la configuración (ej. 4 zonas guardadas y ahora 3)
+  // y todavía no se jugó ningún cruce, re-distribuir automáticamente con la configuración vigente.
+  const staleDrawHandledRef = useRef(false);
+  useEffect(() => {
+    if (!isDrawn || isReadOnly || !isAdmin || staleDrawHandledRef.current) return;
+    const savedZonesCount = Object.keys(zonesState).length;
+    if (savedZonesCount === 0 || savedZonesCount === computedDynamicZones) return;
+    if (hasPlayedGroupMatches(zonesState)) return;
+    const pool = isDoublesTournament && pairsList.length > 0 ? pairsList : enrolledPlayers;
+    if (pool.length === 0) return;
+    staleDrawHandledRef.current = true;
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const newZones = distributeIntoZones(shuffled, computedDynamicZones, false, targetPlayersPerZone);
+    setZonesState(newZones);
+    setStatusNotice(
+      `Zonas actualizadas a la configuración vigente: ${computedDynamicZones} zonas (antes ${savedZonesCount}).`
+    );
+    onSaveGroupData?.({
+      isDrawn: true,
+      pairs: isDoublesTournament ? pairsList : undefined,
+      zonesState: newZones,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [
+    isDrawn,
+    isReadOnly,
+    isAdmin,
+    zonesState,
+    computedDynamicZones,
+    isDoublesTournament,
+    pairsList,
+    enrolledPlayers,
+    targetPlayersPerZone,
+    onSaveGroupData,
   ]);
 
   const zoneFilterOptions: CalmSelectOption<string>[] = useMemo(

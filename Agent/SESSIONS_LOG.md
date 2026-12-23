@@ -1,6 +1,11 @@
 # Registro Compacto de Sesiones (Máx. 8-10 líneas por sesión)
 > Historial completo de Sesiones 01 a 67 archivado en `Agent/archive/SESSIONS_01_67.md`.
 
+## [Sesión 83] - 2026-12-23
+- **Objetivo:** Resolver filtración de foto y logo de `ICEMAN` en perfiles de otros jugadores (ej. Gabriel Rubio / `ZEUS`, Víctor Albaitero / `CARPO`) y habilitar el borrado real de foto en PostgreSQL.
+- **Cambios:** Creado `src/lib/player-media.ts` (`isIcemanIdentity`, `sanitizePlayerMedia`, `resolveSafePlayerAvatar`); eliminado fallback `/images/iceman-perfil.png` en `/api/auth`, `DartScorer`, `MatchGameSettings`, `OnlineRoomModal`, `TournamentManager`, `TournamentSettingsForm` y `SuperadminPlayerRow`; corregido `COALESCE` en `POST /api/jugadores` para soportar `clearPhoto` y limpiar assets ajenos; auto-saneamiento de `localStorage` en `storage.ts` y `RegisterAndProfile.tsx` + blindaje en `UltimateDartsCard.tsx` y `PlayerDirectory.tsx`; saneadas filas contaminadas en Supabase `profiles`.
+- **Estado:** `npx tsc --noEmit` OK (0 errores), `Agent/CONTEXT.md` `< 8 KB` verificado y push a `dev`.
+
 ## [Sesión 82] - 2026-12-22
 - **Objetivo:** Sumar a `/entrenamiento` los juegos estilo *My Dart Training* + **Rutina Semanal de 45 min** (4 hojas Excel), corregir el tope fijo de 3 jugadores en tablas de zonas (4 zonas × 4 jugadores) y aplicar estética *Calm Sport UI* con desplegables `CalmSelect` en torneos.
 - **Cambios:** Creados `ScoringTargetDrill.tsx` (100 al 20 / Cover Shot), `Catch40Drill.tsx` (61–100), `HighscoreDrill.tsx` (7/10/15R), `WeeklyRoutine45View.tsx`, `WeeklyProgressCyclePanel.tsx`, `Bobs27SheetCollapsible.tsx`, `training-routine-45m.ts`, `group-stage-engine.ts` y `TournamentZoneCard.tsx` (todos `< 350` líneas); ampliado `AroundTheClockDrill.tsx` a 6 modos/5 segmentos; corregido `distributeIntoZones` (`targetPlayersPerZone` en vez de `3`) y sincronizado `TournamentSettingsForm.tsx`; migrados selectores/herramientas de `TournamentGroupStage.tsx` y `TournamentManager.tsx` a `SelectDropdown` conservando colores de puntos en tablas.

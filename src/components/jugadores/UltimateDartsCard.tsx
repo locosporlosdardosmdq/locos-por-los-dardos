@@ -6,6 +6,7 @@ import { Target, ArrowUpRight } from 'lucide-react';
 import { calculateCategory } from '@/lib/constants';
 import { PlayerCardFrontPins } from './PlayerBadgesShowcase';
 import { PlayerPodiumCounts } from '@/lib/types';
+import { sanitizePlayerMedia } from '@/lib/player-media';
 
 export type HistoryCompetitionType = 'INDIVIDUAL' | 'STANDALONE_TOURNAMENT' | 'LOCAL_LEAGUE' | 'NATIONAL_LEAGUE' | 'TOURNAMENT' | 'LEAGUE';
 
@@ -546,51 +547,59 @@ export const UltimateDartsCard: React.FC<UltimateDartsCardProps> = ({
             </g>
 
             {/* RETRATO FOTOGRÁFICO DEL JUGADOR (Posicionado a la derecha, pose PDC) */}
-            {(player.photoUrl || (player.avatarUrl && !player.avatarUrl.includes('/logos/logo-mdq'))) ? (
-              <g>
-                <image 
-                  href={player.photoUrl || player.avatarUrl} 
-                  x="85" 
-                  y="20" 
-                  width="240" 
-                  height="260" 
-                  preserveAspectRatio="xMidYMin meet"
-                />
-                {/* Degradado inferior para fundir el corte del torso */}
-                <rect x="0" y="195" width="340" height="75" fill={`url(#${fadeGradId})`} />
-              </g>
-            ) : (
-              <g>
-                <rect x="130" y="55" width="140" height="170" rx="20" fill="#000000" opacity="0.35" />
-                <text 
-                  x="200" 
-                  y="155" 
-                  textAnchor="middle" 
-                  fill={theme.accentColor} 
-                  fontSize="48" 
-                  fontWeight="900" 
-                  fontFamily="'Impact', 'Arial Black', sans-serif"
-                >
-                  {player.nickname.slice(0, 2).toUpperCase()}
-                </text>
-              </g>
-            )}
+            {(() => {
+              const cardMedia = sanitizePlayerMedia(player);
+              const portraitHref = cardMedia.photoUrl || cardMedia.avatarUrl;
+              return portraitHref ? (
+                <g>
+                  <image 
+                    href={portraitHref} 
+                    x="85" 
+                    y="20" 
+                    width="240" 
+                    height="260" 
+                    preserveAspectRatio="xMidYMin meet"
+                  />
+                  {/* Degradado inferior para fundir el corte del torso */}
+                  <rect x="0" y="195" width="340" height="75" fill={`url(#${fadeGradId})`} />
+                </g>
+              ) : (
+                <g>
+                  <rect x="130" y="55" width="140" height="170" rx="20" fill="#000000" opacity="0.35" />
+                  <text 
+                    x="200" 
+                    y="155" 
+                    textAnchor="middle" 
+                    fill={theme.accentColor} 
+                    fontSize="48" 
+                    fontWeight="900" 
+                    fontFamily="'Impact', 'Arial Black', sans-serif"
+                  >
+                    {(player.nickname || player.name || 'JG').slice(0, 2).toUpperCase()}
+                  </text>
+                </g>
+              );
+            })()}
 
             {/* LOGO PERSONAL DEL JUGADOR (Muy pequeño y distinguido en la esquina superior derecha) */}
-            {(player.logoUrl || player.nickname === 'ICEMAN' || player.id === 'user-iceman-admin') && (
-              <g transform="translate(270, 36)">
-                {/* Base circular con relieve y borde sutil */}
-                <circle cx="16" cy="16" r="16" fill="#07090e" stroke={theme.borderColor} strokeWidth="1.2" filter={`url(#text-shadow-${cardId})`} />
-                <image 
-                  href={player.logoUrl || '/logos/logo-iceman-card.png'} 
-                  x="3" 
-                  y="3" 
-                  width="26" 
-                  height="26" 
-                  preserveAspectRatio="xMidYMid meet" 
-                />
-              </g>
-            )}
+            {(() => {
+              const cardMedia = sanitizePlayerMedia(player);
+              if (!cardMedia.logoUrl) return null;
+              return (
+                <g transform="translate(270, 36)">
+                  {/* Base circular con relieve y borde sutil */}
+                  <circle cx="16" cy="16" r="16" fill="#07090e" stroke={theme.borderColor} strokeWidth="1.2" filter={`url(#text-shadow-${cardId})`} />
+                  <image 
+                    href={cardMedia.logoUrl} 
+                    x="3" 
+                    y="3" 
+                    width="26" 
+                    height="26" 
+                    preserveAspectRatio="xMidYMid meet" 
+                  />
+                </g>
+              );
+            })()}
 
             {/* COLUMNA SUPERIOR IZQUIERDA: LOGRO / PUESTO, BANDERA Y 180S */}
             <g transform="translate(38, 50)">

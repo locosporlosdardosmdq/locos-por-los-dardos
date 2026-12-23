@@ -69,6 +69,12 @@ import { TrainingProfileScopeCard } from '@/components/perfil/TrainingProfileSco
 import { ProfileMembershipStatusBanner } from '@/components/perfil/ProfileMembershipStatusBanner';
 import { loadTrainingState } from '@/lib/training-storage';
 import { getReferralAssociationContext } from '@/lib/associations';
+import { isIcemanIdentity, sanitizePlayerMedia } from '@/lib/player-media';
+
+function resolveProfileCustomPhoto(p?: Partial<PlayerProfile> | null): string | null {
+  if (!p) return null;
+  return sanitizePlayerMedia(p).photoUrl || null;
+}
 
 export const RegisterAndProfile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'PROFILE' | 'REGISTER_EDIT' | 'HARDWARE'>('PROFILE');
@@ -101,20 +107,23 @@ export const RegisterAndProfile: React.FC = () => {
   // Sincronizar estado cuando se actualiza el perfil en storage
   useEffect(() => {
     const handleProfileUpdate = (e: any) => {
-      if (e.detail) {
-        setProfile(e.detail);
-        setFullName(e.detail.fullName);
-        setNickname(e.detail.nickname);
-        setEmail(e.detail.email);
-        if (e.detail.birthDate) setBirthDate(e.detail.birthDate);
-        setNationality(e.detail.nationality || 'Argentina');
-        setCountryCode(e.detail.countryCode || 'AR');
-        setProvince(e.detail.province);
-        setCity(e.detail.city);
-        setEstimatedAvg(e.detail.estimatedAvg);
-        if (e.detail.dartBrand) setDartBrand(e.detail.dartBrand);
-        if (e.detail.preferredDartWeight) setPreferredWeight(e.detail.preferredDartWeight);
-      }
+      const nextProf: PlayerProfile = e?.detail || MOCK_CURRENT_USER;
+      setProfile(nextProf);
+      setCustomPhoto(resolveProfileCustomPhoto(nextProf));
+      setFullName(nextProf.fullName || '');
+      setNickname(nextProf.nickname || '');
+      setEmail(nextProf.email || '');
+      setPhone(nextProf.phone || '');
+      setBirthDate(nextProf.birthDate || '');
+      setNationality(nextProf.nationality || 'Argentina');
+      setCountryCode(nextProf.countryCode || 'AR');
+      setProvince(nextProf.province || 'Buenos Aires');
+      setCity(nextProf.city || 'Mar del Plata');
+      setEstimatedAvg(nextProf.estimatedAvg || 40);
+      setSelectedCategory(nextProf.category || 'INTERMEDIA');
+      setBio(nextProf.bio || '');
+      setDartBrand(nextProf.dartBrand || 'TARGET 90%');
+      setPreferredWeight(nextProf.preferredDartWeight || 24);
     };
     window.addEventListener('lpld_profile_updated', handleProfileUpdate);
     return () => window.removeEventListener('lpld_profile_updated', handleProfileUpdate);
@@ -322,8 +331,15 @@ export const RegisterAndProfile: React.FC = () => {
             ...(Array.isArray(curr.recentHistory) ? curr.recentHistory : []),
             ...(Array.isArray(cloudMatch.recentHistory) ? cloudMatch.recentHistory : [])
           ];
+          const sanitizedCloudMedia = sanitizePlayerMedia(cloudMatch);
+          const sanitizedLocalMedia = sanitizePlayerMedia(curr);
+          const resolvedPhoto = sanitizedCloudMedia.photoUrl || sanitizedLocalMedia.photoUrl;
+          const resolvedAvatar = sanitizedCloudMedia.avatarUrl || sanitizedLocalMedia.avatarUrl || '';
           const mergedRaw = {
             ...curr,
+            photoUrl: resolvedPhoto,
+            avatarUrl: resolvedAvatar,
+            logoUrl: sanitizedCloudMedia.logoUrl || sanitizedLocalMedia.logoUrl,
             stats: (cloudMatch.stats?.matchesPlayed || 0) >= (curr.stats?.matchesPlayed || 0) ? cloudMatch.stats : curr.stats,
             scopedStats: {
               ...(cloudMatch.scopedStats || {}),
@@ -337,6 +353,7 @@ export const RegisterAndProfile: React.FC = () => {
           };
           const { profile: cleanMerged } = sanitizeAndDeduplicateProfileMatches(mergedRaw, getSavedMatches());
           setProfile(cleanMerged);
+          setCustomPhoto(resolveProfileCustomPhoto(cleanMerged));
         }
       })
       .catch(() => {});
@@ -443,7 +460,7 @@ export const RegisterAndProfile: React.FC = () => {
   const [autoRemoveBg, setAutoRemoveBg] = useState(true);
   const [photoCutoutStatus, setPhotoCutoutStatus] = useState<string | null>(null);
   const [customPhoto, setCustomPhoto] = useState<string | null>(() => {
-    return profile.photoUrl || null;
+    return resolveProfileCustomPhoto(profile);
   });
 
   const applyProcessedPortrait = async (rawSrc: string, removeBg: boolean) => {
@@ -498,10 +515,7 @@ export const RegisterAndProfile: React.FC = () => {
     setCustomPhoto(null);
     const updatedProfile = { ...profile, photoUrl: undefined, avatarUrl: '' };
     setProfile(updatedProfile);
-    saveCurrentPlayerProfile(updatedProfile);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('lpld_profile_updated', { detail: updatedProfile }));
-    }
+    saveCurrentPlayerProfile({ ...updatedProfile, clearPhoto: true });
   };
 
   const hasOfficialMatchesPlayed = (profile.stats?.matchesPlayed || 0) > 0 && (profile.stats?.overallAvg || 0) > 0;
@@ -558,8 +572,25 @@ export const RegisterAndProfile: React.FC = () => {
     const resolvedPrimaryAssoc =
       profile.primaryAssociationId ||
       (!profile.isProfileComplete && referral ? referral.slug : undefined);
+    const targetIdentity = { email, nickname, fullName };
+    const isTargetIceman = isIcemanIdentity(targetIdentity);
+    const identityChangedFromCurrent =
+      Boolean(profile.email && email && profile.email.trim().toLowerCase() !== email.trim().toLowerCase()) ||
+      (!isTargetIceman && profile.id === 'user-iceman-admin');
+    const safeMedia = sanitizePlayerMedia({
+      ...targetIdentity,
+      avatarUrl: identityChangedFromCurrent ? undefined : profile.avatarUrl,
+      photoUrl: identityChangedFromCurrent ? undefined : (customPhoto ?? profile.photoUrl),
+      logoUrl: identityChangedFromCurrent ? undefined : profile.logoUrl,
+    });
+    const safeId =
+      !isTargetIceman && profile.id === 'user-iceman-admin'
+        ? `player-${Date.now()}`
+        : profile.id;
+
     const updated: PlayerProfile = {
       ...profile,
+      id: safeId,
       fullName,
       nickname,
       email,
@@ -570,6 +601,9 @@ export const RegisterAndProfile: React.FC = () => {
       countryCode,
       province,
       city,
+      avatarUrl: safeMedia.avatarUrl || '',
+      photoUrl: safeMedia.photoUrl,
+      logoUrl: safeMedia.logoUrl,
       ...(resolvedPrimaryAssoc
         ? {
             primaryAssociationId: resolvedPrimaryAssoc,
@@ -582,9 +616,16 @@ export const RegisterAndProfile: React.FC = () => {
       preferredDartWeight: preferredWeight,
       dartBrand: dartBrand.trim(),
       isProfileComplete: true,
-      role: isAdmin ? 'ADMIN' : (profile.role || 'PLAYER')
+      role: isTargetIceman
+        ? 'SUPERADMIN'
+        : isAdmin
+        ? 'ADMIN'
+        : profile.role === 'SUPERADMIN'
+        ? 'PLAYER'
+        : (profile.role || 'PLAYER')
     };
     setProfile(updated);
+    setCustomPhoto(resolveProfileCustomPhoto(updated));
     saveCurrentPlayerProfile(updated);
     setSaveSuccess(true);
     setTimeout(() => {
@@ -595,6 +636,7 @@ export const RegisterAndProfile: React.FC = () => {
 
   const handleSwitchToIceman = () => {
     setProfile(USER_ICEMAN);
+    setCustomPhoto(USER_ICEMAN.photoUrl || null);
     setFullName(USER_ICEMAN.fullName);
     setNickname(USER_ICEMAN.nickname);
     setEmail(USER_ICEMAN.email);
@@ -614,18 +656,24 @@ export const RegisterAndProfile: React.FC = () => {
   const flag = getCountryFlag(profile.countryCode || profile.nationality);
   const isProfileAdmin = isUserAdmin(profile);
 
-  const isIcemanUser = (profile.nickname?.toUpperCase() === 'ICEMAN') || (profile.email?.toLowerCase() === 'marianodeux@gmail.com');
-  const userPhotoSrc = customPhoto || 
-    (profile.photoUrl && !profile.photoUrl.includes('iceman') ? profile.photoUrl : undefined) ||
-    (isIcemanUser ? (profile.avatarUrl || '/images/iceman-perfil.png') : (profile.avatarUrl && !profile.avatarUrl.includes('iceman') ? profile.avatarUrl : undefined));
+  const sanitizedCardMedia = sanitizePlayerMedia({
+    id: profile.id,
+    email: profile.email,
+    nickname: profile.nickname,
+    fullName: profile.fullName,
+    avatarUrl: profile.avatarUrl,
+    photoUrl: customPhoto ?? profile.photoUrl,
+    logoUrl: profile.logoUrl,
+  });
+  const userPhotoSrc = sanitizedCardMedia.photoUrl;
 
   const currentUserCardData: UltimateDartsCardData = {
     id: profile.id,
     name: profile.fullName || profile.nickname,
     nickname: profile.nickname,
-    avatarUrl: isIcemanUser ? (profile.avatarUrl || '/images/iceman-perfil.png') : (profile.avatarUrl && !profile.avatarUrl.includes('iceman') ? profile.avatarUrl : undefined),
-    photoUrl: userPhotoSrc,
-    logoUrl: profile.logoUrl || (isIcemanUser ? '/logos/logo-iceman-card.png' : undefined),
+    avatarUrl: sanitizedCardMedia.avatarUrl,
+    photoUrl: sanitizedCardMedia.photoUrl,
+    logoUrl: sanitizedCardMedia.logoUrl,
     nationality: profile.nationality || 'Argentina',
     countryCode: profile.countryCode || 'AR',
     province: profile.province,
@@ -927,7 +975,7 @@ export const RegisterAndProfile: React.FC = () => {
                     />
                   </label>
 
-                  {(customPhoto || (profile.photoUrl && !profile.photoUrl.includes('/logos/logo-mdq'))) && (
+                  {sanitizedCardMedia.photoUrl && (
                     <button
                       type="button"
                       disabled={uploadingPhoto}
@@ -938,7 +986,7 @@ export const RegisterAndProfile: React.FC = () => {
                     </button>
                   )}
 
-                  {customPhoto && (
+                  {sanitizedCardMedia.photoUrl && (
                     <button
                       type="button"
                       onClick={handleRemovePhoto}

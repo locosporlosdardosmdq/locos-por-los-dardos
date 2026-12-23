@@ -43,6 +43,7 @@ import {
   saveTournamentToCloud,
 } from '@/lib/storage';
 import { useActiveAssociation } from '@/lib/use-active-association';
+import { resolveSafePlayerAvatar } from '@/lib/player-media';
 import {
   SelectDropdown,
   MultiSelectCheckboxDropdown,
@@ -662,7 +663,7 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
         id: currentUser.id,
         name: currentUser.fullName || currentUser.nickname,
         nickname: currentUser.nickname,
-        avatarUrl: currentUser.avatarUrl || '/images/iceman-perfil.png',
+        avatarUrl: resolveSafePlayerAvatar(currentUser),
         seed: 1,
         nationality: currentUser.nationality || 'Argentina',
         countryCode: currentUser.countryCode || 'AR',
@@ -750,7 +751,7 @@ export const TournamentSettingsForm: React.FC<TournamentSettingsFormProps> = ({
             id: currentUser.id,
             name: currentUser.fullName || currentUser.nickname,
             nickname: currentUser.nickname,
-            avatarUrl: currentUser.avatarUrl || '/images/iceman-perfil.png',
+            avatarUrl: resolveSafePlayerAvatar(currentUser),
             seed: 1,
             avg: currentUser.estimatedAvg || 48,
             nationality: currentUser.nationality || 'Argentina',

@@ -7,6 +7,7 @@ import { MatchConfig, LandingShowcaseSettings, GrandTournamentRegistration, Play
 import { getAdminRequestHeaders } from './client-auth';
 import { calculateCategory } from './constants';
 import { getStoredMembershipConfig, resolvePlayerMembershipStatus } from './membership';
+import { isExclusiveIcemanAsset, isIcemanIdentity } from './player-media';
 import {
   enqueueMatchForCloudSync,
   enqueueOfflineSyncItem,
@@ -1410,13 +1411,43 @@ export function clearSyncQueue(): void {
   localStorage.removeItem(STORAGE_KEYS.OFFLINE_QUEUE);
 }
 
+function scrubForeignIcemanMedia(rawProfile: any): { cleaned: any; changed: boolean } {
+  if (!rawProfile || typeof rawProfile !== 'object') {
+    return { cleaned: rawProfile, changed: false };
+  }
+  if (isIcemanIdentity(rawProfile)) {
+    return { cleaned: rawProfile, changed: false };
+  }
+  let changed = false;
+  const next = { ...rawProfile };
+  if (isExclusiveIcemanAsset(next.avatarUrl)) {
+    next.avatarUrl = '';
+    changed = true;
+  }
+  if (isExclusiveIcemanAsset(next.photoUrl)) {
+    delete next.photoUrl;
+    changed = true;
+  }
+  if (isExclusiveIcemanAsset(next.logoUrl)) {
+    delete next.logoUrl;
+    changed = true;
+  }
+  return { cleaned: changed ? next : rawProfile, changed };
+}
+
 // --- Persistencia de Perfil de Jugador ---
 export function getCurrentPlayerProfile(defaultProfile?: any): any {
   if (typeof window === 'undefined') return defaultProfile;
   try {
     const data = localStorage.getItem(STORAGE_KEYS.CURRENT_PLAYER);
     if (!data) return defaultProfile;
-    const parsed = JSON.parse(data);
+    const rawParsed = JSON.parse(data);
+    const { cleaned: parsed, changed: scrubbedIceman } = scrubForeignIcemanMedia(rawParsed);
+    if (scrubbedIceman) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CURRENT_PLAYER, JSON.stringify(parsed));
+      } catch {}
+    }
 
     // Auto-migración si el perfil en localStorage tiene datos de prueba antiguos
     if (parsed && (parsed.avatarUrl === '/logos/logo-mdq.png' || parsed.stats?.overallAvg === 50.0 || parsed.photoUrl?.includes('logo-mdq'))) {
@@ -1447,9 +1478,17 @@ export function getCurrentPlayerProfile(defaultProfile?: any): any {
   }
 }
 
-export function saveCurrentPlayerProfile(profile: any): void {
+export function saveCurrentPlayerProfile(inputProfile: any): void {
   if (typeof window === 'undefined') return;
   try {
+    const clearPhotoRequested = Boolean(inputProfile?.clearPhoto);
+    const { cleaned: scrubbed } = scrubForeignIcemanMedia(inputProfile);
+    const { clearPhoto: _transientClearFlag, ...profile } = scrubbed || {};
+    if (clearPhotoRequested) {
+      profile.avatarUrl = '';
+      delete profile.photoUrl;
+    }
+
     localStorage.setItem(STORAGE_KEYS.CURRENT_PLAYER, JSON.stringify(profile));
     // Guardar el último jugador conectado en este dispositivo para recuperación rápida al cerrar sesión
     localStorage.setItem(STORAGE_KEYS.LAST_PLAYER, JSON.stringify(profile));
@@ -1458,11 +1497,13 @@ export function saveCurrentPlayerProfile(profile: any): void {
     try {
       const existingRaw = localStorage.getItem(STORAGE_KEYS.RECENT_ACCOUNTS);
       let recent: any[] = existingRaw ? JSON.parse(existingRaw) : [];
-      recent = recent.filter(p => (
-        (p.id && p.id !== profile.id) &&
-        (p.email && p.email.toLowerCase() !== (profile.email || '').toLowerCase()) &&
-        (p.nickname && p.nickname.toLowerCase() !== (profile.nickname || '').toLowerCase())
-      ));
+      recent = recent
+        .map((item) => scrubForeignIcemanMedia(item).cleaned)
+        .filter(p => (
+          (p.id && p.id !== profile.id) &&
+          (p.email && p.email.toLowerCase() !== (profile.email || '').toLowerCase()) &&
+          (p.nickname && p.nickname.toLowerCase() !== (profile.nickname || '').toLowerCase())
+        ));
       recent.unshift(profile);
       localStorage.setItem(STORAGE_KEYS.RECENT_ACCOUNTS, JSON.stringify(recent.slice(0, 5)));
     } catch {}
@@ -1476,11 +1517,15 @@ export function saveCurrentPlayerProfile(profile: any): void {
       return;
     }
 
+    const syncPayload = clearPhotoRequested
+      ? { ...profile, photoUrl: null, avatarUrl: '', clearPhoto: true }
+      : profile;
+
     // Sincronizar asíncronamente con Supabase en la nube
     fetch('/api/jugadores', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAdminRequestHeaders() },
-      body: JSON.stringify({ profile })
+      body: JSON.stringify({ profile: syncPayload })
     }).then(async (res) => {
       if (!res.ok) {
         console.warn('[Storage Cloud Sync] Servidor respondió con status:', res.status);
@@ -1512,7 +1557,14 @@ export function getLastPlayerProfile(): any | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.LAST_PLAYER);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const { cleaned, changed } = scrubForeignIcemanMedia(JSON.parse(raw));
+    if (changed) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.LAST_PLAYER, JSON.stringify(cleaned));
+      } catch {}
+    }
+    return cleaned;
   } catch {
     return null;
   }
@@ -1522,7 +1574,10 @@ export function getRecentAccounts(): any[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.RECENT_ACCOUNTS);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => scrubForeignIcemanMedia(item).cleaned);
   } catch {
     return [];
   }

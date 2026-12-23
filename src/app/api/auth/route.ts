@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
 import { PlayerProfile } from '@/lib/types';
+import { sanitizePlayerMedia } from '@/lib/player-media';
 
 export async function POST(request: NextRequest) {
   try {
@@ -101,7 +102,7 @@ export async function POST(request: NextRequest) {
               club, association_role
             ) VALUES (
               $1, $2, $3, 'Buenos Aires', 'Mar del Plata',
-              '/logos/logo-mdq.png', 'Argentina', 'AR', 45.0,
+              NULL, 'Argentina', 'AR', 45.0,
               'INTERMEDIA', 'ACTIVE', false, 24, 'TARGET 90%',
               'Darderos Mar del Plata', 'Competidor Oficial'
             ) RETURNING *;`,
@@ -116,6 +117,13 @@ export async function POST(request: NextRequest) {
           );
 
           const createdRow = autoProf.rows[0];
+          const fallbackMedia = sanitizePlayerMedia({
+            id: createdRow.id,
+            email: uRow.email,
+            nickname: createdRow.nickname,
+            fullName: createdRow.full_name,
+            avatarUrl: createdRow.avatar_url,
+          });
           const fallbackProfile: PlayerProfile = {
             id: createdRow.id,
             email: uRow.email,
@@ -126,7 +134,7 @@ export async function POST(request: NextRequest) {
             city: createdRow.city || 'Mar del Plata',
             nationality: 'Argentina',
             countryCode: 'AR',
-            avatarUrl: createdRow.avatar_url || '/logos/logo-mdq.png',
+            avatarUrl: fallbackMedia.avatarUrl || '',
             estimatedAvg: 45.0,
             category: 'INTERMEDIA',
             isVerified: false,
@@ -180,6 +188,16 @@ export async function POST(request: NextRequest) {
           { status: 403 }
         );
       }
+      const sanitizedMedia = sanitizePlayerMedia({
+        id: row.id,
+        email: row.email,
+        nickname: row.nickname,
+        fullName: row.full_name,
+        avatarUrl: row.avatar_url,
+        photoUrl: row.photo_url,
+        logoUrl: row.logo_url,
+      });
+
       const userProfile: PlayerProfile = {
         id: row.id,
         email: row.email,
@@ -190,9 +208,9 @@ export async function POST(request: NextRequest) {
         city: row.city || 'Mar del Plata',
         nationality: row.nationality || 'Argentina',
         countryCode: row.country_code || 'AR',
-        avatarUrl: row.avatar_url || '/images/iceman-perfil.png',
-        photoUrl: row.photo_url || undefined,
-        logoUrl: row.logo_url || undefined,
+        avatarUrl: sanitizedMedia.avatarUrl || '',
+        photoUrl: sanitizedMedia.photoUrl,
+        logoUrl: sanitizedMedia.logoUrl,
         estimatedAvg: parseFloat(row.initial_estimated_avg || '45.0'),
         category: row.category || 'INTERMEDIA',
         isVerified: !!row.is_verified,

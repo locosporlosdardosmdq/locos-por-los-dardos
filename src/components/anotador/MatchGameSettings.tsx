@@ -9,6 +9,7 @@ import {
   PlayerProfile,
 } from '@/lib/types';
 import { DEFAULT_NEW_PLAYER, USER_ICEMAN } from '@/lib/constants';
+import { resolveSafePlayerAvatar } from '@/lib/player-media';
 import { getCurrentPlayerProfile, fetchRegisteredPlayersFromCloud } from '@/lib/storage';
 import { CalmCheckboxRow } from '@/components/ui/CalmSelect';
 import {
@@ -69,7 +70,7 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
       id: active.id || 'player-local',
       name: active.fullName || 'Jugador Local',
       nickname: active.nickname || 'Tú',
-      avatarUrl: active.avatarUrl || active.photoUrl || '/images/iceman-perfil.png',
+      avatarUrl: resolveSafePlayerAvatar(active),
     };
   });
 
@@ -100,7 +101,7 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
         id: active.id,
         name: active.fullName,
         nickname: active.nickname,
-        avatarUrl: active.avatarUrl || active.photoUrl || '/images/iceman-perfil.png',
+        avatarUrl: resolveSafePlayerAvatar(active),
       });
     }
     const handleProfileUpdate = (e: any) => {
@@ -109,7 +110,7 @@ export const MatchGameSettings: React.FC<MatchGameSettingsProps> = ({
           id: e.detail.id,
           name: e.detail.fullName,
           nickname: e.detail.nickname,
-          avatarUrl: e.detail.avatarUrl || e.detail.photoUrl || '/images/iceman-perfil.png',
+          avatarUrl: resolveSafePlayerAvatar(e.detail),
         });
       }
     };

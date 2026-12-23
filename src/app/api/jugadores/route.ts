@@ -6,6 +6,7 @@ import { calculateAgeFromBirthDate, calculateCategory } from '@/lib/constants';
 import { isAuthorizedAdmin } from '@/lib/server-auth';
 import { applyMatchToPlayerProfile, sanitizeAndDeduplicateProfileMatches, SavedMatch } from '@/lib/storage';
 import { extractOfficialTournamentHonors, resolveOfficialAvgAndCategory } from '@/lib/player-badges';
+import { isExclusiveIcemanAsset, sanitizePlayerMedia } from '@/lib/player-media';
 import {
   DEFAULT_MEMBERSHIP_CONFIG,
   MEMBERSHIP_SETTINGS_DB_KEY,
@@ -173,7 +174,9 @@ export async function GET(request: NextRequest) {
         photoUrl: isIcemanRow 
           ? (row.photo_url || '/images/iceman-perfil.png') 
           : realPhoto,
-        logoUrl: row.logo_url || (isIcemanRow ? '/logos/logo-iceman-card.png' : undefined),
+        logoUrl: isIcemanRow
+          ? (row.logo_url || '/logos/logo-iceman-card.png')
+          : (row.logo_url && !isExclusiveIcemanAsset(row.logo_url) ? row.logo_url : undefined),
         estimatedAvg: declaredAvg,
         category: effectiveCategory,
         status: row.status || 'ACTIVE',
@@ -648,11 +651,24 @@ export async function POST(request: NextRequest) {
       : (profile.category || calculateCategory(estimatedAvg));
     const birthDate = profile.birthDate || null;
     const computedAge = profile.age || (birthDate ? calculateAgeFromBirthDate(birthDate) : null);
+    const isTargetIceman = email === 'marianodeux@gmail.com';
+    const wantsClearPhoto =
+      Boolean((profile as any).clearPhoto) ||
+      profile.photoUrl === null ||
+      profile.photoUrl === '';
+    const sanitizedMedia = sanitizePlayerMedia({
+      email,
+      nickname,
+      fullName,
+      avatarUrl: wantsClearPhoto ? undefined : profile.avatarUrl,
+      photoUrl: wantsClearPhoto ? undefined : profile.photoUrl,
+      logoUrl: profile.logoUrl,
+    });
 
     let profileId: string;
     if (profileRes.rows.length > 0) {
       profileId = profileRes.rows[0].id;
-      // Actualización defensiva con COALESCE para no pisar datos existentes si el payload es parcial
+      // Actualización defensiva con COALESCE + soporte explícito de borrado de foto y limpieza de assets ajenos de Iceman
       await pool.query(
         `UPDATE profiles SET
           nickname = COALESCE($1, nickname),
@@ -660,9 +676,23 @@ export async function POST(request: NextRequest) {
           phone = COALESCE($3, phone),
           province = COALESCE($4, province),
           city = COALESCE($5, city),
-          avatar_url = COALESCE($6, avatar_url),
-          photo_url = COALESCE($7, photo_url),
-          logo_url = COALESCE($8, logo_url),
+          avatar_url = CASE
+            WHEN $23::boolean THEN NULL
+            WHEN $6::text IS NOT NULL THEN $6
+            WHEN NOT $24::boolean AND LOWER(COALESCE(avatar_url, '')) LIKE '%iceman%' THEN NULL
+            ELSE avatar_url
+          END,
+          photo_url = CASE
+            WHEN $23::boolean THEN NULL
+            WHEN $7::text IS NOT NULL THEN $7
+            WHEN NOT $24::boolean AND LOWER(COALESCE(photo_url, '')) LIKE '%iceman%' THEN NULL
+            ELSE photo_url
+          END,
+          logo_url = CASE
+            WHEN $8::text IS NOT NULL THEN $8
+            WHEN NOT $24::boolean AND LOWER(COALESCE(logo_url, '')) LIKE '%iceman%' THEN NULL
+            ELSE logo_url
+          END,
           nationality = COALESCE($9, nationality),
           country_code = COALESCE($10, country_code),
           initial_estimated_avg = COALESCE($11, initial_estimated_avg),
@@ -684,9 +714,9 @@ export async function POST(request: NextRequest) {
           profile.phone || null,
           profile.province || null,
           profile.city || null,
-          profile.avatarUrl || null,
-          profile.photoUrl || null,
-          profile.logoUrl || null,
+          isTargetIceman ? (profile.avatarUrl || null) : (sanitizedMedia.avatarUrl || null),
+          isTargetIceman ? (profile.photoUrl || null) : (sanitizedMedia.photoUrl || null),
+          isTargetIceman ? (profile.logoUrl || null) : (sanitizedMedia.logoUrl || null),
           profile.nationality || null,
           profile.countryCode || null,
           estimatedAvg || null,
@@ -700,7 +730,9 @@ export async function POST(request: NextRequest) {
           profile.associationRole || null,
           computedAge || null,
           birthDate || null,
-          profileId
+          profileId,
+          wantsClearPhoto,
+          isTargetIceman,
         ]
       );
     } else {
@@ -721,9 +753,9 @@ export async function POST(request: NextRequest) {
           profile.phone || null,
           profile.province || 'Buenos Aires',
           profile.city || 'Mar del Plata',
-          (nickname.toLowerCase() === 'iceman' || email.toLowerCase() === 'marianodeux@gmail.com') ? (profile.avatarUrl || '/images/iceman-perfil.png') : (profile.avatarUrl || null),
-          profile.photoUrl || null,
-          profile.logoUrl || null,
+          isTargetIceman ? (sanitizedMedia.avatarUrl || '/images/iceman-perfil.png') : (sanitizedMedia.avatarUrl || null),
+          isTargetIceman ? (sanitizedMedia.photoUrl || '/images/iceman-perfil.png') : (sanitizedMedia.photoUrl || null),
+          isTargetIceman ? (sanitizedMedia.logoUrl || '/logos/logo-iceman-card.png') : (sanitizedMedia.logoUrl || null),
           profile.nationality || 'Argentina',
           profile.countryCode || 'AR',
           estimatedAvg,

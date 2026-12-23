@@ -6,7 +6,8 @@ import { X01Board } from './X01Board';
 import { CricketBoard } from './CricketBoard';
 import { MatchPdcStatsModal } from './MatchPdcStatsModal';
 import { MatchConfig } from '@/lib/types';
-import { USER_ICEMAN } from '@/lib/constants';
+import { DEFAULT_NEW_PLAYER } from '@/lib/constants';
+import { resolveSafePlayerAvatar } from '@/lib/player-media';
 import { saveCompletedMatch, getActiveMatchSession, clearActiveMatchSession, ActiveMatchSession, getCurrentPlayerProfile, reconcileSavedMatchesWithProfile, computeBestSetDartsFromLegs } from '@/lib/storage';
 import { recordAdaptiveBotTrainingOutcome } from '@/lib/training-storage';
 import { resolveBotLevelFromConfig } from '@/lib/adaptive-bot';
@@ -29,7 +30,7 @@ export const DartScorer: React.FC<DartScorerProps> = ({
 }) => {
   const { t } = useI18n();
   // Configuración por defecto
-  const localUser = getCurrentPlayerProfile(USER_ICEMAN);
+  const localUser = getCurrentPlayerProfile(DEFAULT_NEW_PLAYER);
   const defaultMatchConfig: MatchConfig = {
     gameType: 'X01',
     startingScore: 501,
@@ -47,7 +48,7 @@ export const DartScorer: React.FC<DartScorerProps> = ({
       id: localUser.id || 'player-local',
       name: localUser.fullName || 'Jugador Local',
       nickname: localUser.nickname || 'Tú',
-      avatarUrl: localUser.avatarUrl || localUser.photoUrl || '/images/iceman-perfil.png'
+      avatarUrl: resolveSafePlayerAvatar(localUser)
     },
     player2: {
       id: 'guest-rival',

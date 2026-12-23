@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { MatchConfig, ParticipantPlayer, PlayerProfile } from '@/lib/types';
 import { getCurrentPlayerProfile } from '@/lib/storage';
 import { DEFAULT_NEW_PLAYER } from '@/lib/constants';
+import { resolveSafePlayerAvatar } from '@/lib/player-media';
 import { OnlineRoom, normalizeRoomCode } from '@/lib/online-rooms';
 import { hostPeerRoom, joinPeerRoom, setActiveWebRtcHandler } from '@/lib/webrtc-room';
 import { 
@@ -53,7 +54,7 @@ export const OnlineRoomModal: React.FC<OnlineRoomModalProps> = ({
     id: activeProfile.id || `player-${Date.now()}`,
     name: activeProfile.fullName || 'Jugador Local',
     nickname: activeProfile.nickname || 'Jugador',
-    avatarUrl: activeProfile.avatarUrl || activeProfile.photoUrl || '/images/iceman-perfil.png'
+    avatarUrl: resolveSafePlayerAvatar(activeProfile)
   };
 
   const autoJoinAttemptedRef = React.useRef(false);

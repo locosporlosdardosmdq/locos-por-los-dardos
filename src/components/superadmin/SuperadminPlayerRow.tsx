@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { resolveOfficialAvgAndCategory } from '@/lib/player-badges';
+import { sanitizePlayerMedia } from '@/lib/player-media';
 import { LEVEL_FILTER_OPTIONS, formatIsolatedTrainingSummary } from '@/lib/player-filters';
 import { SelectDropdown, CalmSelectOption } from '@/components/ui/CalmSelect';
 import { ResolvedMembershipStatus } from '@/lib/membership';
@@ -113,14 +114,33 @@ export const SuperadminPlayerRow: React.FC<SuperadminPlayerRowProps> = ({
         {/* 1. Jugador & Fecha de Alta */}
         <td className="py-2.5 px-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-slate-700 bg-[#07090e] flex-shrink-0">
-              <Image
-                src={player.photoUrl || '/images/iceman-perfil.png'}
-                alt={player.name}
-                fill
-                className="object-contain"
-              />
-            </div>
+            {(() => {
+              const rowMedia = sanitizePlayerMedia({
+                id: player.id,
+                email: player.email,
+                nickname: player.nickname,
+                name: player.name,
+                photoUrl: player.photoUrl,
+                avatarUrl: player.avatarUrl,
+              });
+              const thumbSrc = rowMedia.photoUrl || rowMedia.avatarUrl;
+              return (
+                <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-slate-700 bg-[#07090e] flex items-center justify-center flex-shrink-0">
+                  {thumbSrc ? (
+                    <Image
+                      src={thumbSrc}
+                      alt={player.name}
+                      fill
+                      className="object-contain"
+                    />
+                  ) : (
+                    <span className="text-[10px] font-bold text-slate-400">
+                      {(player.nickname || player.name || 'JG').slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-semibold text-white truncate max-w-[140px]">

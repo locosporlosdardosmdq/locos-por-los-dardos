@@ -44,6 +44,7 @@ import {
 import { matchBroadcast, BroadcastMatchPayload } from '@/lib/broadcast';
 import { getAdminRequestHeaders } from '@/lib/client-auth';
 import { findCanonicalPlayer } from '@/lib/players-data';
+import { resolveSafePlayerAvatar } from '@/lib/player-media';
 import { UltimateDartsCardData } from '@/components/jugadores/UltimateDartsCard';
 import { TournamentBracket } from './TournamentBracket';
 import { TournamentGroupStage, GroupMatch } from './TournamentGroupStage';
@@ -142,10 +143,10 @@ import { TournamentPodiumView } from './TournamentPodiumView';
 function createTournamentParticipants(maxCount: number, firstPlayer?: PlayerProfile): Participant[] {
   if (!firstPlayer) return [];
   return [{
-    id: firstPlayer.id || 'user-iceman-admin',
-    name: firstPlayer.fullName || firstPlayer.nickname || 'Mariano Deux (ICEMAN)',
-    nickname: firstPlayer.nickname || 'ICEMAN',
-    avatarUrl: firstPlayer.avatarUrl || '/images/iceman-perfil.png',
+    id: firstPlayer.id || 'player-seed-1',
+    name: firstPlayer.fullName || firstPlayer.nickname || 'Jugador 1',
+    nickname: firstPlayer.nickname || 'Jugador',
+    avatarUrl: resolveSafePlayerAvatar(firstPlayer),
     seed: 1,
     nationality: firstPlayer.nationality || 'Argentina',
     countryCode: firstPlayer.countryCode || 'AR'
@@ -732,7 +733,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
         id: currentUser.id,
         name: currentUser.fullName,
         nickname: currentUser.nickname,
-        avatarUrl: currentUser.avatarUrl || '/images/iceman-perfil.png',
+        avatarUrl: resolveSafePlayerAvatar(currentUser),
         seed: 1,
         avg: currentUser.estimatedAvg || 48,
         hasWebcam: true,
@@ -2172,7 +2173,7 @@ export const TournamentManager: React.FC<TournamentManagerProps> = ({
           id: currentUser.id,
           name: currentUser.fullName,
           nickname: currentUser.nickname,
-          avatarUrl: currentUser.avatarUrl || '/images/iceman-perfil.png',
+          avatarUrl: resolveSafePlayerAvatar(currentUser),
           seed: 1,
           avg: currentUser.estimatedAvg || 48,
           nationality: currentUser.nationality || 'Argentina',

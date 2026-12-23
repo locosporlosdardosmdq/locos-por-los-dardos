@@ -3,12 +3,15 @@ import { UltimateDartsCardData } from '@/components/jugadores/UltimateDartsCard'
 import { CANONICAL_PLAYERS } from '@/lib/players-data';
 import { calculateAgeFromBirthDate } from '@/lib/constants';
 import { extractOfficialTournamentHonors, resolveOfficialAvgAndCategory } from '@/lib/player-badges';
+import { isExclusiveIcemanAsset, isIcemanIdentity } from '@/lib/player-media';
 
 export function mapDbRowToCard(row: any, ext?: any): UltimateDartsCardData {
-  const isIcemanRow =
-    row.nickname?.toLowerCase() === 'iceman' ||
-    row.email?.toLowerCase() === 'marianodeux@gmail.com' ||
-    row.full_name?.toLowerCase().includes('mariano deux');
+  const isIcemanRow = isIcemanIdentity({
+    id: row.id,
+    email: row.email,
+    nickname: row.nickname,
+    fullName: row.full_name,
+  });
 
   const isGenericOrIceman = (u?: string | null) =>
     !u || u.includes('iceman') || u.includes('/logos/logo-mdq');
@@ -46,7 +49,9 @@ export function mapDbRowToCard(row: any, ext?: any): UltimateDartsCardData {
     photoUrl: isIcemanRow 
       ? (row.photo_url || '/images/iceman-perfil.png') 
       : realPhoto,
-    logoUrl: row.logo_url || (isIcemanRow ? '/logos/logo-iceman-card.png' : undefined),
+    logoUrl: isIcemanRow
+      ? (row.logo_url || '/logos/logo-iceman-card.png')
+      : (row.logo_url && !isExclusiveIcemanAsset(row.logo_url) ? row.logo_url : undefined),
     nationality: row.nationality || 'Argentina',
     countryCode: row.country_code || 'AR',
     province: row.province || 'Buenos Aires',

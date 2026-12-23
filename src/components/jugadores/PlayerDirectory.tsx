@@ -6,6 +6,7 @@ import { UltimateDartsCard, UltimateDartsCardData, RankingMode } from './Ultimat
 import { CANONICAL_PLAYERS } from '@/lib/players-data';
 import { getCurrentPlayerProfile } from '@/lib/storage';
 import { resolveOfficialAvgAndCategory } from '@/lib/player-badges';
+import { sanitizePlayerMedia } from '@/lib/player-media';
 import {
   LEVEL_FILTER_OPTIONS,
   buildCountryFilterOptions,
@@ -31,20 +32,23 @@ export function mapPlayerToCard(p: any): UltimateDartsCardData {
     stats: p.stats,
   });
 
-  const realPhoto =
-    p.photoUrl && !p.photoUrl.includes('/logos/logo-mdq')
-      ? p.photoUrl
-      : p.avatarUrl && !p.avatarUrl.includes('/logos/logo-mdq')
-      ? p.avatarUrl
-      : undefined;
+  const safeMedia = sanitizePlayerMedia({
+    id: p.id,
+    email: p.email,
+    nickname: p.nickname,
+    fullName: p.fullName || p.name,
+    avatarUrl: p.avatarUrl,
+    photoUrl: p.photoUrl,
+    logoUrl: p.logoUrl,
+  });
 
   return {
     id: p.id,
     name: p.fullName || p.name || p.nickname || 'Jugador',
     nickname: p.nickname || p.fullName || 'Jugador',
-    avatarUrl: realPhoto || p.avatarUrl || '/logos/logo-mdq.png',
-    photoUrl: realPhoto,
-    logoUrl: p.logoUrl,
+    avatarUrl: safeMedia.avatarUrl || '/logos/logo-mdq.png',
+    photoUrl: safeMedia.photoUrl,
+    logoUrl: safeMedia.logoUrl,
     nationality: p.nationality || 'Argentina',
     countryCode: p.countryCode || 'AR',
     province: p.province || 'Buenos Aires',
